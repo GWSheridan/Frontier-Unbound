@@ -1,0 +1,26 @@
+{
+  "parent": "frontierunbound:progression/civilisation",
+  "display": {
+    "icon": {
+      "id": "minecraft:beacon",
+      "components": {
+        "minecraft:item_model": "frontierunbound:stage/empire"
+      }
+    },
+    "title": {
+      "translate": "frontierunbound.stage.empire.title"
+    },
+    "description": {
+      "translate": "frontierunbound.stage.empire.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "frontier_stage": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

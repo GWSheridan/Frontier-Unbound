@@ -1,0 +1,26 @@
+{
+  "display": {
+    "icon": {
+      "id": "minecraft:compass",
+      "components": {
+        "minecraft:item_model": "frontierunbound:stage/origins"
+      }
+    },
+    "title": {
+      "translate": "frontierunbound.stage.origins.title"
+    },
+    "description": {
+      "translate": "frontierunbound.stage.origins.description"
+    },
+    "frame": "task",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false,
+    "background": "frontierunbound:gui/frontier_map"
+  },
+  "criteria": {
+    "frontier_stage": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

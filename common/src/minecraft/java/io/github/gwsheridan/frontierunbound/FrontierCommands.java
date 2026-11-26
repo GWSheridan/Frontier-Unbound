@@ -1,0 +1,181 @@
+package io.github.gwsheridan.frontierunbound;
+
+import static net.minecraft.commands.Commands.argument;
+import static net.minecraft.commands.Commands.literal;
+
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.LongArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
+import io.github.gwsheridan.frontierunbound.progression.Difficulty;
+import java.io.IOException;
+import java.util.Locale;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.permissions.Permissions;
+
+public final class FrontierCommands {
+    private static final DynamicCommandExceptionType ERROR =
+        new DynamicCommandExceptionType(message -> Component.literal(message.toString()));
+
+    private FrontierCommands() {
+    }
+
+    public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+        dispatcher.register(literal("frontier")
+            .executes(context -> stats(context.getSource()))
+            .then(literal("help").executes(context -> help(context.getSource())))
+            .then(literal("stats").executes(context -> stats(context.getSource())))
+            .then(literal("border").executes(context -> stats(context.getSource())))
+            .then(literal("level").executes(context -> stats(context.getSource())))
+            .then(literal("leaderboard").executes(context -> leaderboard(context.getSource())))
+            .then(literal("admin")
+                .requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_ADMIN))
+                .then(literal("activate")
+                    .executes(context -> say(context.getSource(), "Activation restricts Overworld access. Review the starting width and gather online players at world spawn before running /frontier admin activate confirm."))
+                    .then(literal("confirm").executes(context -> activate(context.getSource()))))
+                .then(literal("validate").executes(context -> validate(context.getSource())))
+                .then(literal("backup").executes(context -> backup(context.getSource())))
+                .then(literal("export").executes(context -> export(context.getSource())))
+                .then(literal("addxp").then(argument("amount", LongArgumentType.longArg(1))
+                    .executes(context -> addXp(context.getSource(), null, LongArgumentType.getLong(context, "amount")))
+                    .then(argument("player", EntityArgument.player())
+                        .executes(context -> addXp(context.getSource(), EntityArgument.getPlayer(context, "player").getUUID(),
+                            LongArgumentType.getLong(context, "amount"))))))
+                .then(literal("difficulty").then(argument("preset", StringArgumentType.word())
+                    .suggests((context, builder) -> {
+                        for (Difficulty value : Difficulty.values()) {
+                            if (value.id().startsWith(builder.getRemainingLowerCase())) {
+                                builder.suggest(value.id());
+                            }
+                        }
+                        return builder.buildFuture();
+                    })
+                    .executes(context -> difficulty(context.getSource(), StringArgumentType.getString(context, "preset"), false))
+                    .then(literal("confirm").executes(context ->
+                        difficulty(context.getSource(), StringArgumentType.getString(context, "preset"), true)))))));
+    }
+
+    private static int stats(CommandSourceStack source) throws CommandSyntaxException {
+        var frontier = session(source);
+        var progress = frontier.progress();
+        if (progress == null) {
+            if (frontier.loadError() != null) {
+                throw ERROR.create(frontier.loadError());
+            }
+            return say(source, "Frontier progression is inactive in this world.");
+        }
+        var settings = progress.settings();
+        var milestones = settings.milestones();
+        int next = progress.milestone() + 1;
+        String nextExpansion = next == milestones.size() ? "Full progression reached."
+            : "Next milestone at " + settings.requirement(milestones.get(next)) + " FXP.";
+        return say(source, "%s · %s · %d × %d blocks · %d FXP earned · %d spendable. %s".formatted(
+            progress.stage().name(), settings.difficulty().id(), progress.width(), progress.width(),
+            progress.earnedXp(), progress.spendableXp(), nextExpansion));
+    }
+
+    private static int help(CommandSourceStack source) {
+        say(source, "/frontier stats, /frontier border, /frontier level, /frontier leaderboard");
+        if (source.permissions().hasPermission(Permissions.COMMANDS_ADMIN)) {
+            say(source, "/frontier admin activate, validate, backup, export, addxp, difficulty");
+        }
+        return 1;
+    }
+
+    private static int leaderboard(CommandSourceStack source) throws CommandSyntaxException {
+        var contributions = active(source).progress().contributions();
+        if (contributions.isEmpty()) {
+            return say(source, "No Frontier contributions yet.");
+        }
+        contributions.entrySet().stream()
+            .sorted(java.util.Map.Entry.<java.util.UUID, Long>comparingByValue().reversed()
+                .thenComparing(java.util.Map.Entry.comparingByKey()))
+            .limit(10).forEach(entry -> {
+                var player = source.getServer().getPlayerList().getPlayer(entry.getKey());
+                String name = player == null ? entry.getKey().toString() : player.getScoreboardName();
+                say(source, name + " · " + entry.getValue() + " FXP");
+            });
+        return 1;
+    }
+
+    private static int activate(CommandSourceStack source) throws CommandSyntaxException {
+        try {
+            session(source).activate(true);
+            source.sendSuccess(() -> Component.literal("Frontier progression activated."), true);
+            return 1;
+        } catch (IOException | IllegalStateException e) {
+            throw ERROR.create(e.getMessage());
+        }
+    }
+
+    private static int validate(CommandSourceStack source) throws CommandSyntaxException {
+        try {
+            var settings = FrontierServer.readSettings();
+            return say(source, "Frontier settings are valid. " + settings.milestones().size()
+                + " milestones, " + settings.rewards().size() + " reward rules.");
+        } catch (IOException e) {
+            throw ERROR.create(e.getCause() == null ? e.getMessage() : e.getCause().getMessage());
+        }
+    }
+
+    private static int backup(CommandSourceStack source) throws CommandSyntaxException {
+        try {
+            return say(source, "Frontier progression backed up to " + active(source).backup());
+        } catch (IOException e) {
+            throw ERROR.create(e.getMessage());
+        }
+    }
+
+    private static int export(CommandSourceStack source) throws CommandSyntaxException {
+        try {
+            return say(source, "Frontier settings exported to " + session(source).writePreset());
+        } catch (IOException e) {
+            throw ERROR.create(e.getMessage());
+        }
+    }
+
+    private static int addXp(CommandSourceStack source, java.util.UUID target, long amount) throws CommandSyntaxException {
+        var frontier = active(source);
+        long granted = frontier.award(target, amount);
+        frontier.flush();
+        source.sendSuccess(() -> Component.literal("Granted " + granted + " Frontier XP."), true);
+        return granted > 0 ? 1 : 0;
+    }
+
+    private static int difficulty(CommandSourceStack source, String preset, boolean confirmed) throws CommandSyntaxException {
+        try {
+            var selected = Difficulty.valueOf(preset.toUpperCase(Locale.ROOT));
+            var frontier = active(source);
+            frontier.changeDifficulty(selected, confirmed);
+            frontier.flush();
+            source.sendSuccess(() -> Component.literal("Frontier difficulty set to " + selected.id() + "."), true);
+            return 1;
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            throw ERROR.create(e.getMessage());
+        }
+    }
+
+    private static FrontierServer session(CommandSourceStack source) throws CommandSyntaxException {
+        var frontier = FrontierServer.get(source.getServer());
+        if (frontier == null) {
+            throw ERROR.create("Frontier is still loading.");
+        }
+        return frontier;
+    }
+
+    private static FrontierServer active(CommandSourceStack source) throws CommandSyntaxException {
+        var frontier = session(source);
+        if (frontier.progress() == null) {
+            throw ERROR.create(frontier.loadError() == null ? "Frontier progression is inactive." : frontier.loadError());
+        }
+        return frontier;
+    }
+
+    private static int say(CommandSourceStack source, String message) {
+        source.sendSuccess(() -> Component.literal(message), false);
+        return 1;
+    }
+}

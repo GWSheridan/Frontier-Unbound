@@ -1,0 +1,41 @@
+# Frontier Unbound
+
+**Every achievement opens a new frontier. Every action shapes your world.**
+
+Frontier Unbound is a survival progression mod by **GWSHERIDAN** for Minecraft Java Edition 26.3. Earn Frontier XP through survival play to expand the Overworld from a single starting column through ten territory stages.
+
+The development alpha uses a cooperative progression ledger and the native square world border. It includes seven difficulty presets, a configurable multiplier for Custom, per-world difficulty locks, a native progression advancement tab, and server-side JSON configuration.
+
+## Playing the alpha
+
+Use Java 25 and install the JAR for your loader in the `mods` directory. Fabric also needs [Fabric API](https://github.com/FabricMC/fabric). Use a disposable save for alpha testing.
+
+In a new world, the mod looks for dry ground near the vanilla spawn and starts at Origins. Stand in the starting column and gather the block beneath you to earn the first expansion. The default starter kit supplies basic tools, food, logs and torches. Use `/frontier stats` to see the current stage, territory and next threshold.
+
+Installation, configuration and gameplay guides are available in the [Frontier Unbound Wiki](https://github.com/GWSheridan/Frontier-Unbound/wiki).
+
+Existing worlds require opt-in. `/frontier admin activate` explains the territory change. An administrator can then run `/frontier admin activate confirm` once the starting location and width are suitable. Activation can put existing builds outside the accessible territory.
+
+## Configuration
+
+Copy the [bundled settings](common/src/main/resources/data/frontierunbound/default-settings.json) to `config/frontierunbound.json` before creating or activating a world. `/frontier admin validate` checks the file. On activation, the server saves a snapshot of those settings with world progression under `data/frontierunbound/progression.json` in the world directory.
+
+Set `difficulty` to `PEACEFUL`, `CASUAL`, `NORMAL`, `HARD`, `EXTREME`, `NIGHTMARE`, `LEGENDARY` or `CUSTOM`. Custom uses `customMultiplier`. The difficulty lock accepts `UNLOCKED`, `SOFT`, or `PERMANENT`. Review the preset before activating a permanent lock. A soft lock requires `/frontier admin difficulty <preset> confirm`. Difficulty changes preserve the highest unlocked milestone.
+
+Reward rules match in file order. A selector can be an exact registry ID, `#namespace:tag`, `namespace:*` or `*`. Set an optional `dimension` to scope the rule. The first matching rule supplies the FXP, so a specific zero-value rule can exclude an entry before a broader rule.
+
+`/frontier admin export` writes the current settings snapshot. `/frontier admin backup` creates a timestamped copy of the current progression in the world directory.
+
+## Building
+
+Run `./gradlew buildAllLoaders` with Java 25. On Windows use `gradlew.bat buildAllLoaders`. Each loader writes its playable JAR to its own `build/libs` directory. The shared progression tests run with `./gradlew :common:check`.
+
+| Component | Version |
+| --- | --- |
+| Minecraft Java Edition | 26.3 |
+| NeoForge / ModDevGradle | 26.3.0.118 / 2.0.149 |
+| Forge / ForgeGradle | 66.1.9 / 7.0.41 |
+| Fabric Loader / Fabric API / Loom | 0.20.1 / 0.167.0+26.3 / 1.19.4 |
+| Gradle | 9.9.2 |
+
+Licensed under the [MIT License](LICENSE).

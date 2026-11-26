@@ -1,0 +1,24 @@
+plugins {
+    id 'base'
+}
+
+subprojects {
+    group = 'io.github.gwsheridan.frontierunbound'
+    version = rootProject.mod_version
+
+    plugins.withId('java') {
+        java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+        tasks.withType(JavaCompile).configureEach {
+            options.encoding = 'UTF-8'
+        }
+        tasks.withType(AbstractArchiveTask).configureEach {
+            preserveFileTimestamps = false
+            reproducibleFileOrder = true
+        }
+    }
+}
+
+tasks.register('buildAllLoaders') {
+    group = 'build'
+    dependsOn ':common:check', ':neoforge:build', ':forge:build', ':fabric:build'
+}

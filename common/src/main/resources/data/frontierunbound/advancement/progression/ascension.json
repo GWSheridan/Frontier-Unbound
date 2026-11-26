@@ -1,0 +1,26 @@
+{
+  "parent": "frontierunbound:progression/empire",
+  "display": {
+    "icon": {
+      "id": "minecraft:nether_star",
+      "components": {
+        "minecraft:item_model": "frontierunbound:stage/ascension"
+      }
+    },
+    "title": {
+      "translate": "frontierunbound.stage.ascension.title"
+    },
+    "description": {
+      "translate": "frontierunbound.stage.ascension.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "frontier_stage": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

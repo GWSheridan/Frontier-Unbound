@@ -1,0 +1,27 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "MIT"
+
+[[mods]]
+modId = "frontierunbound"
+version = "${mod_version}"
+displayName = "Frontier Unbound"
+authors = "GWSHERIDAN"
+description = "Every achievement opens a new frontier. Every action shapes your world."
+
+[[mixins]]
+config = "frontierunbound.mixins.json"
+
+[[dependencies.frontierunbound]]
+modId = "neoforge"
+type = "required"
+versionRange = "[${neo_version},)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.frontierunbound]]
+modId = "minecraft"
+type = "required"
+versionRange = "[${minecraft_version}]"
+ordering = "NONE"
+side = "BOTH"

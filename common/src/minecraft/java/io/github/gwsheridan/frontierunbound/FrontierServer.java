@@ -1,0 +1,463 @@
+package io.github.gwsheridan.frontierunbound;
+
+import io.github.gwsheridan.frontierunbound.progression.Difficulty;
+import io.github.gwsheridan.frontierunbound.progression.FrontierSettings;
+import io.github.gwsheridan.frontierunbound.progression.FrontierSettings.Activity;
+import io.github.gwsheridan.frontierunbound.progression.ProgressFiles;
+import io.github.gwsheridan.frontierunbound.progression.WorldProgress;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Instant;
+import java.util.HashMap;
+import java.util.IdentityHashMap;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
+import net.minecraft.advancements.AdvancementHolder;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.TagKey;
+import net.minecraft.util.Prediction;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.dimension.DimensionType;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.storage.LevelData;
+import net.minecraft.world.level.storage.LevelResource;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+public final class FrontierServer {
+    public static final String MOD_ID = "frontierunbound";
+    private static final Logger LOG = LoggerFactory.getLogger(MOD_ID);
+    private static final Path SERVER_SETTINGS = Path.of("config", MOD_ID + ".json");
+    private static final Map<MinecraftServer, FrontierServer> SESSIONS = new IdentityHashMap<>();
+    private static final int SAVE_INTERVAL = 200;
+    private static final int SPAWN_SEARCH_RADIUS = 12;
+    private final MinecraftServer server;
+    private final Path save;
+    private final boolean newWorld;
+    private final Map<UUID, Observation> lastObserved = new HashMap<>();
+    private WorldProgress progress;
+    private String loadError;
+    private boolean dirty;
+    private boolean saveFailed;
+
+    private FrontierServer(MinecraftServer server) {
+        this.server = server;
+        this.save = server.getWorldPath(LevelResource.DATA).resolve(MOD_ID).resolve("progression.json");
+        this.newWorld = isNewWorld(server);
+        if (!Files.notExists(save)) {
+            try {
+                progress = ProgressFiles.readWorld(save);
+            } catch (IOException e) {
+                loadError = "Saved Frontier progression could not be read. See the server log.";
+                LOG.error("Failed to read Frontier data at {}", save, e);
+            }
+        }
+    }
+
+    private static boolean isNewWorld(MinecraftServer server) {
+        if (server.getWorldData().overworldData().isInitialized()) {
+            return false;
+        }
+        Path root = server.getWorldPath(LevelResource.ROOT);
+        Path overworld = DimensionType.getStorageFolder(Level.OVERWORLD, root);
+        // The dedicated server writes level.dat before it initializes the spawn.
+        for (Path regions : new Path[] {overworld.resolve("region"), root.resolve("region")}) {
+            if (!Files.notExists(regions)) {
+                try (var entries = Files.newDirectoryStream(regions, "*.mca")) {
+                    if (entries.iterator().hasNext()) {
+                        return false;
+                    }
+                } catch (IOException e) {
+                    LOG.warn("Could not verify that {} has no existing terrain", regions, e);
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    public static void starting(MinecraftServer server) {
+        SESSIONS.put(server, new FrontierServer(server));
+    }
+
+    public static void started(MinecraftServer server) {
+        FrontierServer frontier = SESSIONS.computeIfAbsent(server, FrontierServer::new);
+        if (frontier.progress != null) {
+            frontier.applyBorder(false);
+            LOG.info("Frontier progression restored at {} blocks and {} FXP", frontier.progress.width(), frontier.progress.earnedXp());
+        } else if (frontier.newWorld && frontier.loadError == null && !server.getWorldData().isDebugWorld()) {
+            try {
+                frontier.activate(false);
+            } catch (IOException | IllegalStateException e) {
+                LOG.warn("Frontier activation is pending. {}", e.getMessage());
+            }
+        }
+    }
+
+    public static void stopping(MinecraftServer server) {
+        FrontierServer frontier = SESSIONS.get(server);
+        if (frontier != null) {
+            frontier.flush();
+        }
+    }
+
+    public static void stopped(MinecraftServer server) {
+        SESSIONS.remove(server);
+    }
+
+    public static FrontierServer get(MinecraftServer server) {
+        return SESSIONS.get(server);
+    }
+
+    public WorldProgress progress() {
+        return progress;
+    }
+
+    public String loadError() {
+        return loadError;
+    }
+
+    public void activate(boolean confirmed) throws IOException {
+        if (loadError != null) {
+            throw new IllegalStateException(loadError);
+        }
+        if (progress != null) {
+            throw new IllegalStateException("Frontier progression is already active.");
+        }
+        if (!newWorld && !confirmed) {
+            throw new IllegalStateException("Activating Frontier will restrict access to existing builds. Use /frontier admin activate confirm to proceed.");
+        }
+        FrontierSettings settings = readSettings();
+        ServerLevel level = server.overworld();
+        var border = level.getWorldBorder();
+        if (!confirmed && border.getSize() < FrontierSettings.VANILLA_WIDTH) {
+            throw new IllegalStateException("The Overworld already has a custom border. Activation requires confirmation.");
+        }
+        BlockPos pos = findOrigin(level);
+        if (pos == null) {
+            throw new IllegalStateException("No dry, solid starting column was found near the Overworld spawn. Move the world spawn to safe ground and retry.");
+        }
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            double radius = settings.startingWidth() / 2.0;
+            if (player.level() != level || Math.abs(player.getX() - (pos.getX() + 0.5)) >= radius
+                || Math.abs(player.getZ() - (pos.getZ() + 0.5)) >= radius) {
+                throw new IllegalStateException("Every online player must be inside the starting territory before activation. Proposed centre: "
+                    + pos.toShortString());
+            }
+        }
+        WorldProgress activation = WorldProgress.start(settings, new WorldProgress.Origin(pos.getX(), pos.getY(), pos.getZ()));
+        ProgressFiles.writeWorld(save, activation);
+        progress = activation;
+        if (newWorld) {
+            level.setRespawnData(LevelData.RespawnData.of(Level.OVERWORLD, pos, 0, 0));
+        }
+        applyBorder(false);
+        server.getPlayerList().getPlayers().forEach(this::onJoin);
+        LOG.info("Frontier activated at {} with {} difficulty and width {}", pos.toShortString(),
+            settings.difficulty().id(), progress.width());
+    }
+
+    public static FrontierSettings readSettings() throws IOException {
+        if (!Files.notExists(SERVER_SETTINGS)) {
+            return ProgressFiles.readSettings(SERVER_SETTINGS);
+        }
+        try (var input = Objects.requireNonNull(FrontierServer.class.getResourceAsStream("/data/frontierunbound/default-settings.json"));
+             var reader = new InputStreamReader(input, StandardCharsets.UTF_8)) {
+            return ProgressFiles.readSettings(reader);
+        }
+    }
+
+    public Path writePreset() throws IOException {
+        if (progress == null && loadError != null) {
+            throw new IOException(loadError);
+        }
+        Path output = save.resolveSibling("exported-settings.json");
+        ProgressFiles.writeSettings(output, progress == null ? readSettings() : progress.settings());
+        return server.getWorldPath(LevelResource.ROOT).relativize(output);
+    }
+
+    public Path backup() throws IOException {
+        if (progress == null) {
+            throw new IllegalStateException("No readable Frontier progression is active.");
+        }
+        String timestamp = Instant.now().toString().replace(':', '-');
+        Path backup = save.resolveSibling("backups").resolve("progression-" + timestamp + ".json");
+        ProgressFiles.writeWorld(backup, progress);
+        return server.getWorldPath(LevelResource.ROOT).relativize(backup);
+    }
+
+    private static BlockPos findOrigin(ServerLevel level) {
+        BlockPos anchor = level.getRespawnData().pos();
+        if (safeStanding(level, anchor)) {
+            return anchor;
+        }
+        for (BlockPos candidate : BlockPos.spiralAround(anchor, SPAWN_SEARCH_RADIUS, Direction.EAST, Direction.SOUTH)) {
+            BlockPos surface = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, candidate);
+            if (safeStanding(level, surface)) {
+                return surface;
+            }
+        }
+        return null;
+    }
+
+    private static boolean safeStanding(ServerLevel level, BlockPos pos) {
+        BlockPos ground = pos.below();
+        BlockState support = level.getBlockState(ground);
+        return level.isInWorldBounds(pos.above()) && level.getBlockState(pos).isAir()
+            && level.getBlockState(pos.above()).isAir() && support.getFluidState().isEmpty()
+            && support.isFaceSturdy(level, ground, Direction.UP)
+            && !support.is(Blocks.MAGMA_BLOCK) && !support.is(Blocks.CACTUS)
+            && !support.is(Blocks.CAMPFIRE) && !support.is(Blocks.SOUL_CAMPFIRE);
+    }
+
+    public BlockPos spawnOverride(ServerLevel level) {
+        if (progress == null || level != server.overworld()) {
+            return null;
+        }
+        var origin = progress.origin();
+        BlockPos column = new BlockPos(origin.x(), origin.y(), origin.z());
+        if (safeStanding(level, column)) {
+            return column;
+        }
+        BlockPos surface = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column);
+        return safeStanding(level, surface) ? surface : null;
+    }
+
+    private void applyBorder(boolean animate) {
+        ServerLevel level = server.overworld();
+        var border = level.getWorldBorder();
+        var origin = progress.origin();
+        int width = progress.width();
+        boolean full = width == FrontierSettings.VANILLA_WIDTH;
+        border.setCenter(full ? 0 : origin.x() + 0.5, full ? 0 : origin.z() + 0.5);
+        if (animate && !full && progress.settings().animationTicks() > 0 && width > border.getSize()) {
+            long now = level.getGameTime();
+            border.lerpSizeBetween(border.getSize(), width, progress.settings().animationTicks(), now);
+        } else {
+            border.setSize(width);
+        }
+    }
+
+    public void onJoin(ServerPlayer player) {
+        if (progress == null) {
+            return;
+        }
+        if (progress.settings().starterKit() && progress.width() < 16 && eligible(player)
+            && progress.claim("starter/" + player.getUUID())) {
+            dirty = true;
+            for (ItemStack stack : new ItemStack[] {new ItemStack(Items.WOODEN_PICKAXE), new ItemStack(Items.WOODEN_AXE),
+                new ItemStack(Items.OAK_LOG, 4), new ItemStack(Items.BREAD, 4), new ItemStack(Items.TORCH, 4)}) {
+                player.getInventory().placeItemBackInInventory(stack, Prediction.SERVER_ONLY);
+            }
+        }
+        syncAdvancements(player);
+    }
+
+    public void onLeave(ServerPlayer player) {
+        lastObserved.remove(player.getUUID());
+    }
+
+    public void tick() {
+        if (progress == null) {
+            return;
+        }
+        int tick = server.getTickCount();
+        if (tick % 20 == 0) {
+            for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+                if (eligible(player)) {
+                    observe(player);
+                }
+            }
+        }
+        if (tick % SAVE_INTERVAL == 0) {
+            flush();
+        }
+    }
+
+    private void observe(ServerPlayer player) {
+        ServerLevel level = player.level();
+        if (level == server.overworld() && level.getWorldBorder().getDistanceToBorder(player) < 0) {
+            return;
+        }
+        String dimension = level.dimension().identifier().toString();
+        var biome = level.getBiome(player.blockPosition());
+        biome.unwrapKey().ifPresent(key -> {
+            String id = key.identifier().toString();
+            Observation observation = new Observation(dimension, id);
+            Observation previous = lastObserved.put(player.getUUID(), observation);
+            if (previous == null || observation.equals(previous) || progress.milestone() == 0) {
+                return;
+            }
+            long dimensionXp = progress.settings().reward(Activity.DIMENSION, dimension, dimension, tag -> false);
+            awardOnce(player, "dimension/" + dimension, dimensionXp);
+            long biomeXp = progress.settings().reward(Activity.BIOME, id, dimension,
+                tag -> biome.is(TagKey.create(Registries.BIOME, Identifier.parse(tag))));
+            awardOnce(player, "biome/" + dimension + "/" + id, biomeXp);
+        });
+    }
+
+    public void placed(ServerLevel level, BlockPos pos, BlockState state) {
+        if (progress != null && blockReward(Activity.MINE, level, state) > 0
+            && progress.trackPlacement(level.dimension().identifier().toString(), pos.asLong())) {
+            dirty = true;
+        }
+    }
+
+    public void mined(ServerPlayer player, BlockPos pos, BlockState oldState, boolean correctTool) {
+        if (progress == null) {
+            return;
+        }
+        ServerLevel level = player.level();
+        boolean placed = progress.removePlacement(level.dimension().identifier().toString(), pos.asLong());
+        dirty |= placed;
+        if (!eligible(player) || !inTerritory(level, pos)) {
+            return;
+        }
+        long reward = 0;
+        if (oldState.getBlock() instanceof CropBlock crop && crop.isMaxAge(oldState)) {
+            reward = blockReward(Activity.HARVEST, level, oldState);
+        } else if (!placed && correctTool) {
+            reward = blockReward(Activity.MINE, level, oldState);
+        }
+        var origin = progress.origin();
+        if (!placed && level == server.overworld() && progress.width() == 1
+            && pos.getX() == origin.x() && pos.getZ() == origin.z() && pos.getY() == origin.y() - 1) {
+            long firstExpansion = progress.settings().requirement(progress.settings().milestones().get(1));
+            awardOnce(player, "origin/survey", Math.max(0, firstExpansion - progress.earnedXp()));
+        } else {
+            award(player.getUUID(), reward);
+        }
+    }
+
+    private long blockReward(Activity activity, ServerLevel level, BlockState state) {
+        return progress.settings().reward(activity, BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString(),
+            level.dimension().identifier().toString(),
+            tag -> state.is(TagKey.create(Registries.BLOCK, Identifier.parse(tag))));
+    }
+
+    public void killed(LivingEntity entity, DamageSource source) {
+        if (progress == null || !(source.getEntity() instanceof ServerPlayer player) || !eligible(player)
+            || !inTerritory(player.level(), entity.blockPosition())) {
+            return;
+        }
+        var type = entity.getType();
+        long xp = progress.settings().reward(Activity.KILL, BuiltInRegistries.ENTITY_TYPE.getKey(type).toString(),
+            player.level().dimension().identifier().toString(),
+            tag -> type.builtInRegistryHolder().is(TagKey.create(Registries.ENTITY_TYPE, Identifier.parse(tag))));
+        award(player.getUUID(), xp);
+    }
+
+    public void advancement(ServerPlayer player, AdvancementHolder advancement) {
+        if (progress == null || !eligible(player) || advancement.value().display().isEmpty()
+            || advancement.id().getNamespace().equals(MOD_ID)) {
+            return;
+        }
+        long xp = progress.settings().reward(Activity.ADVANCEMENT, advancement.id().toString(),
+            player.level().dimension().identifier().toString(), tag -> false);
+        awardOnce(player, "advancement/" + player.getUUID() + "/" + advancement.id(), xp);
+    }
+
+    private void awardOnce(ServerPlayer player, String key, long amount) {
+        if (amount > 0 && progress.claim(key)) {
+            dirty = true;
+            award(player.getUUID(), amount);
+        }
+    }
+
+    public long award(UUID player, long amount) {
+        if (progress == null) {
+            throw new IllegalStateException("Frontier progression is inactive.");
+        }
+        int previousWidth = progress.width();
+        String previousStage = progress.stage().stage();
+        long credited = progress.award(player, amount);
+        dirty |= credited > 0;
+        updateTerritory(previousWidth, previousStage);
+        return credited;
+    }
+
+    public void changeDifficulty(Difficulty selected, boolean confirmed) {
+        int previousWidth = progress.width();
+        String previousStage = progress.stage().stage();
+        progress.changeDifficulty(selected, confirmed);
+        dirty = true;
+        updateTerritory(previousWidth, previousStage);
+    }
+
+    private void updateTerritory(int previousWidth, String previousStage) {
+        if (progress.width() != previousWidth) {
+            applyBorder(true);
+        }
+        if (!progress.stage().stage().equals(previousStage)) {
+            var message = Component.translatable("frontierunbound.stage.reached", progress.stage().name());
+            server.getPlayerList().broadcastSystemMessage(message, false);
+            server.getPlayerList().getPlayers().forEach(this::syncAdvancements);
+        }
+    }
+
+    private void syncAdvancements(ServerPlayer player) {
+        var milestones = progress.settings().milestones();
+        for (int index = 0; index <= progress.milestone(); index++) {
+            String id = milestones.get(index).stage();
+            if (id != null) {
+                var advancement = server.getAdvancements().get(Identifier.fromNamespaceAndPath(MOD_ID, "progression/" + id));
+                if (advancement != null && !player.getAdvancements().getOrStartProgress(advancement).isDone()) {
+                    player.getAdvancements().award(advancement, "frontier_stage");
+                }
+            }
+        }
+    }
+
+    public void flush() {
+        if (dirty) {
+            try {
+                ProgressFiles.writeWorld(save, progress);
+                dirty = false;
+                saveFailed = false;
+            } catch (IOException e) {
+                if (!saveFailed) {
+                    LOG.error("Could not save Frontier progression to {}", save, e);
+                }
+                saveFailed = true;
+            }
+        }
+    }
+
+    public boolean allowsOriginSurvey(ServerLevel level, BlockPos pos) {
+        if (progress == null || level != server.overworld() || progress.width() >= 16) {
+            return false;
+        }
+        var origin = progress.origin();
+        return pos.getX() == origin.x() && pos.getZ() == origin.z() && Math.abs(pos.getY() - origin.y()) <= 2;
+    }
+
+    private static boolean eligible(ServerPlayer player) {
+        return !player.isCreative() && !player.isSpectator();
+    }
+
+    private boolean inTerritory(ServerLevel level, BlockPos pos) {
+        return level != server.overworld() || level.getWorldBorder().isWithinBounds(pos);
+    }
+
+    private record Observation(String dimension, String biome) {
+    }
+}

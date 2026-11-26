@@ -1,0 +1,39 @@
+plugins {
+    id 'java'
+    id 'net.minecraftforge.gradle' version "${forge_gradle_version}"
+}
+
+apply from: rootProject.file('gradle/loader.gradle')
+
+// Forge locates the mod descriptor and compiled classes together during development runs.
+def prepareRunMod = tasks.register('prepareRunMod', Sync) {
+    from sourceSets.main.output
+    into layout.buildDirectory.dir('run-mod')
+}
+sourceSets.main.runtimeClasspath = configurations.runtimeClasspath + files(prepareRunMod)
+
+minecraft {
+    runs {
+        configureEach {
+            workingDir = layout.projectDirectory.dir('runs/' + name)
+            args '-mixin.config=frontierunbound.mixins.json'
+        }
+        register('client')
+        register('server') { args '--nogui' }
+    }
+}
+
+repositories {
+    minecraft.mavenizer(it)
+    maven fg.forgeMaven
+    maven fg.minecraftLibsMaven
+    mavenCentral()
+}
+
+dependencies {
+    implementation minecraft.dependency("net.minecraftforge:forge:${minecraft_version}-${forge_version}")
+}
+
+tasks.named('jar') {
+    manifest.attributes('MixinConfigs': 'frontierunbound.mixins.json')
+}

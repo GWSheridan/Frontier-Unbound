@@ -1,0 +1,18 @@
+plugins {
+    id 'net.fabricmc.fabric-loom' version "${fabric_loom_version}"
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+}
+
+loom {
+    runs {
+        server { runDir = 'runs/server' }
+        client { runDir = 'runs/client' }
+    }
+}
+
+apply from: rootProject.file('gradle/loader.gradle')

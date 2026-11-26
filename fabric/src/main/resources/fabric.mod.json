@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "frontierunbound",
+  "version": "${mod_version}",
+  "name": "Frontier Unbound",
+  "description": "Every achievement opens a new frontier. Every action shapes your world.",
+  "authors": ["GWSHERIDAN"],
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["io.github.gwsheridan.frontierunbound.fabric.FabricEntrypoint"]
+  },
+  "mixins": ["frontierunbound.mixins.json"],
+  "depends": {
+    "minecraft": "${minecraft_version}",
+    "java": ">=25",
+    "fabricloader": ">=${fabric_loader_version}",
+    "fabric-api": ">=${fabric_api_version}"
+  }
+}

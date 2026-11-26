@@ -1,0 +1,26 @@
+{
+  "parent": "frontierunbound:progression/ascension",
+  "display": {
+    "icon": {
+      "id": "minecraft:dragon_egg",
+      "components": {
+        "minecraft:item_model": "frontierunbound:stage/unbound"
+      }
+    },
+    "title": {
+      "translate": "frontierunbound.stage.unbound.title"
+    },
+    "description": {
+      "translate": "frontierunbound.stage.unbound.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "frontier_stage": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

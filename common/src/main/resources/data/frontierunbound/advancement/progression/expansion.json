@@ -1,0 +1,26 @@
+{
+  "parent": "frontierunbound:progression/settlement",
+  "display": {
+    "icon": {
+      "id": "minecraft:cartography_table",
+      "components": {
+        "minecraft:item_model": "frontierunbound:stage/expansion"
+      }
+    },
+    "title": {
+      "translate": "frontierunbound.stage.expansion.title"
+    },
+    "description": {
+      "translate": "frontierunbound.stage.expansion.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "frontier_stage": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

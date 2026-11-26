@@ -1,0 +1,26 @@
+{
+  "parent": "frontierunbound:progression/kingdom",
+  "display": {
+    "icon": {
+      "id": "minecraft:bookshelf",
+      "components": {
+        "minecraft:item_model": "frontierunbound:stage/civilisation"
+      }
+    },
+    "title": {
+      "translate": "frontierunbound.stage.civilisation.title"
+    },
+    "description": {
+      "translate": "frontierunbound.stage.civilisation.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "frontier_stage": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

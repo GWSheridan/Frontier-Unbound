@@ -1,0 +1,119 @@
+package io.github.gwsheridan.frontierunbound.progression;
+
+import java.math.BigDecimal;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Objects;
+import java.util.function.Predicate;
+import java.util.regex.Pattern;
+
+public record FrontierSettings(int version, Difficulty difficulty, BigDecimal customMultiplier,
+                               LockMode difficultyLock, int startingWidth, int maximumWidth,
+                               int animationTicks, boolean starterKit, List<Milestone> milestones,
+                               List<RewardRule> rewards) {
+    public static final int VERSION = 1;
+    public static final int VANILLA_WIDTH = 59_999_968;
+    private static final Pattern RESOURCE_ID = Pattern.compile("[a-z0-9_.-]+:[a-z0-9_./-]+");
+    private static final Pattern STAGE_ID = Pattern.compile("[a-z0-9_]+");
+
+    public FrontierSettings {
+        if (version != VERSION) {
+            throw new IllegalArgumentException("Unsupported settings version " + version);
+        }
+        Objects.requireNonNull(difficulty, "difficulty");
+        Objects.requireNonNull(difficultyLock, "difficultyLock");
+        if (customMultiplier == null || customMultiplier.compareTo(new BigDecimal("0.001")) < 0
+            || customMultiplier.compareTo(new BigDecimal("10000")) > 0 || customMultiplier.scale() > 6) {
+            throw new IllegalArgumentException("Custom multiplier must be between 0.001 and 10000 with at most six decimals");
+        }
+        if (startingWidth < 1 || maximumWidth < startingWidth || maximumWidth > VANILLA_WIDTH
+            || animationTicks < 0 || animationTicks > 1200) {
+            throw new IllegalArgumentException("Invalid border widths or animation duration");
+        }
+        milestones = List.copyOf(Objects.requireNonNull(milestones, "milestones"));
+        rewards = List.copyOf(Objects.requireNonNull(rewards, "rewards"));
+        if (milestones.size() < 2 || milestones.size() > 1000 || rewards.size() > 10000) {
+            throw new IllegalArgumentException("Expected 2–1000 milestones and at most 10000 reward rules");
+        }
+        Milestone origin = milestones.getFirst();
+        if (origin.xp != 0 || origin.width != 1 || origin.stage == null || milestones.getLast().stage == null) {
+            throw new IllegalArgumentException("The first milestone must be a stage at 0 FXP and width 1, and the last must be a stage");
+        }
+        var stages = new HashSet<String>();
+        long xp = -1;
+        int width = 0;
+        for (Milestone milestone : milestones) {
+            if (milestone.xp <= xp || milestone.width <= width
+                || (milestone.stage != null && !stages.add(milestone.stage))) {
+                throw new IllegalArgumentException("Milestone FXP and widths must increase, and stage IDs must be unique");
+            }
+            xp = milestone.xp;
+            width = milestone.width;
+        }
+    }
+
+    public FrontierSettings withDifficulty(Difficulty selected) {
+        return new FrontierSettings(version, selected, customMultiplier, difficultyLock, startingWidth,
+            maximumWidth, animationTicks, starterKit, milestones, rewards);
+    }
+
+    public long requirement(Milestone milestone) {
+        return difficulty.requirement(milestone.xp, customMultiplier);
+    }
+
+    public int width(Milestone milestone) {
+        return Math.clamp(milestone.width, startingWidth, maximumWidth);
+    }
+
+    public long reward(Activity activity, String entry, String dimension, Predicate<String> hasTag) {
+        for (RewardRule rule : rewards) {
+            if (rule.activity == activity && (rule.dimension == null || rule.dimension.equals(dimension))
+                && rule.matches(entry, hasTag)) {
+                return rule.xp;
+            }
+        }
+        return 0;
+    }
+
+    public enum Activity {
+        MINE, HARVEST, KILL, ADVANCEMENT, BIOME, DIMENSION
+    }
+
+    public enum LockMode {
+        UNLOCKED, SOFT, PERMANENT
+    }
+
+    public record Milestone(long xp, int width, String stage, String name) {
+        public Milestone {
+            if (xp < 0 || width < 1 || width > VANILLA_WIDTH
+                || (stage == null) != (name == null)
+                || (stage != null && (!STAGE_ID.matcher(stage).matches() || name.isBlank() || name.length() > 80))) {
+                throw new IllegalArgumentException("Invalid progression milestone");
+            }
+        }
+    }
+
+    public record RewardRule(Activity activity, String selector, String dimension, long xp) {
+        public RewardRule {
+            Objects.requireNonNull(activity, "activity");
+            Objects.requireNonNull(selector, "selector");
+            if (xp < 0 || (dimension != null && !RESOURCE_ID.matcher(dimension).matches())) {
+                throw new IllegalArgumentException("Invalid reward amount or dimension");
+            }
+            if (!selector.equals("*") && !selector.matches("[a-z0-9_.-]+:\\*")
+                && !RESOURCE_ID.matcher(selector.startsWith("#") ? selector.substring(1) : selector).matches()) {
+                throw new IllegalArgumentException("Invalid reward selector " + selector);
+            }
+        }
+
+        private boolean matches(String entry, Predicate<String> hasTag) {
+            if (selector.startsWith("#")) {
+                return hasTag.test(selector.substring(1));
+            }
+            if (selector.endsWith(":*")) {
+                return entry.startsWith(selector.substring(0, selector.length() - 1));
+            }
+            return selector.equals("*") || selector.equals(entry);
+        }
+    }
+}
