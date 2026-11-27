@@ -12,7 +12,8 @@ public final class WorldProgress {
     public static final int DIRECTIONAL_VERSION = 2;
     public static final int CHUNK_VERSION = 3;
     public static final int DIMENSION_VERSION = 4;
-    public static final int UPGRADE_VERSION = 5;
+    public static final int SURVEY_VERSION = 5;
+    public static final int UPGRADE_VERSION = 6;
 
     private final int version;
     private FrontierSettings settings;
@@ -36,12 +37,13 @@ public final class WorldProgress {
         this.settings = Objects.requireNonNull(settings, "settings");
         this.origin = Objects.requireNonNull(origin, "origin");
         this.upgrades = upgrades == null || upgrades.isEmpty() ? null : Set.copyOf(upgrades);
+        boolean legacySurvey = version == SURVEY_VERSION && Set.of(SurveyUpgrade.ID).equals(this.upgrades)
+            && UpgradeDefinition.legacySurvey(settings.surveyUpgrade()).equals(upgrade(SurveyUpgrade.ID));
         int expectedVersion = this.upgrades == null ? versionFor(settings) : UPGRADE_VERSION;
-        if (version != expectedVersion || (settings.expansionMode() == FrontierSettings.ExpansionMode.DIRECTIONAL) != (bounds != null)
+        if ((version != expectedVersion && !legacySurvey)
+            || (settings.expansionMode() == FrontierSettings.ExpansionMode.DIRECTIONAL) != (bounds != null)
             || (settings.expansionMode() == FrontierSettings.ExpansionMode.CHUNK) != (chunks != null)
             || settings.dimensions().enabled() != (dimensions != null)
-            || (this.upgrades != null && (!this.upgrades.equals(Set.of(SurveyUpgrade.ID)) || chunks == null
-                || chunks.bootstrap()))
             || earnedXp < 0 || spendableXp < 0 || spendableXp > earnedXp
             || milestone < 0 || milestone >= settings.milestones().size()) {
             throw new IllegalArgumentException("Invalid Frontier progression data");
@@ -51,6 +53,16 @@ public final class WorldProgress {
         this.milestone = milestone;
         this.bounds = bounds;
         this.chunks = chunks;
+        if (this.upgrades != null) {
+            for (String id : this.upgrades) {
+                var definition = upgrade(id);
+                if (definition == null || !this.upgrades.containsAll(definition.requires())
+                    || (definition.effect() == UpgradeDefinition.Effect.CHUNK_DISCOUNT
+                        && (chunks == null || chunks.bootstrap()))) {
+                    throw new IllegalArgumentException("Invalid saved world upgrade " + id);
+                }
+            }
+        }
         this.dimensions = dimensions == null ? null : new HashMap<>(dimensions);
         if (this.dimensions != null) {
             if (this.dimensions.size() > DimensionRules.MAX_DIMENSIONS) {
@@ -154,43 +166,114 @@ public final class WorldProgress {
             return null;
         }
         var rules = settings.chunkRules();
-        if (upgrades != null) {
-            rules = new ChunkRules(rules.bootstrapCost(), settings.surveyUpgrade().discountedCost(rules.cost()),
-                rules.maxChunks(), rules.adjacency());
-        }
-        return new ChunkMap(chunks, rules);
+        return new ChunkMap(chunks, new ChunkRules(rules.bootstrapCost(), neighbouringChunkCost(),
+            rules.maxChunks(), rules.adjacency()));
     }
 
-    public SurveyUpgrade.Status surveyStatus() {
-        if (upgrades != null) {
-            return SurveyUpgrade.Status.OWNED;
+    public UpgradeDefinition upgrade(String id) {
+        for (var definition : settings.upgrades()) {
+            if (definition.id().equals(id)) {
+                return definition;
+            }
         }
-        if (chunks == null) {
-            return SurveyUpgrade.Status.WRONG_MODE;
-        }
-        var rules = settings.chunkRules();
-        if (chunks.unlocked().size() >= rules.maxChunks()) {
-            return SurveyUpgrade.Status.TERRITORY_FULL;
-        }
-        if (chunks.bootstrap()) {
-            return SurveyUpgrade.Status.STARTING_CHUNK;
-        }
-        return settings.surveyUpgrade().discountedCost(rules.cost()) < rules.cost()
-            ? SurveyUpgrade.Status.AVAILABLE : SurveyUpgrade.Status.NO_DISCOUNT;
+        return null;
     }
 
-    public WorldProgress purchasedSurveyCopy(long quotedCost) {
-        if (surveyStatus() != SurveyUpgrade.Status.AVAILABLE) {
-            throw new IllegalStateException("Survey Lines is unavailable.");
+    public boolean ownsUpgrade(String id) {
+        return upgrades != null && upgrades.contains(id);
+    }
+
+    public UpgradeDefinition.Status upgradeStatus(UpgradeDefinition definition) {
+        if (ownsUpgrade(definition.id())) {
+            return UpgradeDefinition.Status.OWNED;
         }
-        if (quotedCost != settings.surveyUpgrade().price()) {
+        if (definition.effect() == UpgradeDefinition.Effect.CHUNK_DISCOUNT) {
+            if (chunks == null) {
+                return UpgradeDefinition.Status.WRONG_MODE;
+            }
+            var rules = settings.chunkRules();
+            if (chunks.unlocked().size() >= rules.maxChunks()) {
+                return UpgradeDefinition.Status.TERRITORY_FULL;
+            }
+            if (chunks.bootstrap()) {
+                return UpgradeDefinition.Status.STARTING_CHUNK;
+            }
+        }
+        for (String required : definition.requires()) {
+            if (!ownsUpgrade(required)) {
+                return UpgradeDefinition.Status.PREREQUISITE;
+            }
+        }
+        if (definition.effect() == UpgradeDefinition.Effect.CHUNK_DISCOUNT
+            && projectedChunkCost(definition) == neighbouringChunkCost()) {
+            return UpgradeDefinition.Status.NO_EFFECT;
+        }
+        return UpgradeDefinition.Status.AVAILABLE;
+    }
+
+    public WorldProgress purchasedUpgradeCopy(String id, long quotedCost, NexusTier tier) {
+        var definition = upgrade(id);
+        if (definition == null) {
+            throw new IllegalStateException("Unknown world upgrade " + id + ".");
+        }
+        if (!tier.supports(definition.tier())) {
+            throw new IllegalStateException("Use a Nexus of the required tier within reach.");
+        }
+        var status = upgradeStatus(definition);
+        if (status != UpgradeDefinition.Status.AVAILABLE) {
+            throw new IllegalStateException(switch (status) {
+                case OWNED -> definition.name() + " is already unlocked.";
+                case PREREQUISITE -> "Unlock the required world upgrades first.";
+                case WRONG_MODE -> "This upgrade requires Chunk Unlocks territory mode.";
+                case STARTING_CHUNK -> "Unlock the full starting chunk first.";
+                case TERRITORY_FULL -> "This world has reached its chunk limit.";
+                case NO_EFFECT -> "This upgrade would not reduce the current chunk price.";
+                case AVAILABLE -> throw new AssertionError(status);
+            });
+        }
+        if (quotedCost != definition.price()) {
             throw new IllegalStateException("The upgrade price changed. Review the upgrade again.");
         }
         if (spendableXp < quotedCost) {
             throw new IllegalStateException("There is not enough spendable Frontier XP.");
         }
+        var purchased = new HashSet<>(upgrades == null ? Set.<String>of() : upgrades);
+        purchased.add(id);
         return new WorldProgress(UPGRADE_VERSION, settings, origin, earnedXp, spendableXp - quotedCost, milestone,
-            contributions, claims, placedBlocks, bounds, chunks, dimensions, Set.of(SurveyUpgrade.ID));
+            contributions, claims, placedBlocks, bounds, chunks, dimensions, purchased);
+    }
+
+    public long neighbouringChunkCost() {
+        return UpgradeDefinition.discountedCost(settings.chunkRules().cost(), strongestEffect(UpgradeDefinition.Effect.CHUNK_DISCOUNT));
+    }
+
+    public long projectedChunkCost(UpgradeDefinition definition) {
+        int percent = Math.max(definition.value(), strongestEffect(UpgradeDefinition.Effect.CHUNK_DISCOUNT));
+        return UpgradeDefinition.discountedCost(settings.chunkRules().cost(), percent);
+    }
+
+    public long improvedBlockReward(FrontierSettings.Activity activity, long reward) {
+        if (reward <= 0) {
+            return reward;
+        }
+        var effect = switch (activity) {
+            case MINE -> UpgradeDefinition.Effect.MINING_BONUS;
+            case HARVEST -> UpgradeDefinition.Effect.HARVEST_BONUS;
+            default -> throw new IllegalArgumentException("Expected a mining or harvest reward");
+        };
+        return reward + Math.min(Long.MAX_VALUE - reward, strongestEffect(effect));
+    }
+
+    private int strongestEffect(UpgradeDefinition.Effect effect) {
+        int strongest = 0;
+        if (upgrades != null) {
+            for (var definition : settings.upgrades()) {
+                if (definition.effect() == effect && upgrades.contains(definition.id())) {
+                    strongest = Math.max(strongest, definition.value());
+                }
+            }
+        }
+        return strongest;
     }
 
     public boolean customTerritory() {

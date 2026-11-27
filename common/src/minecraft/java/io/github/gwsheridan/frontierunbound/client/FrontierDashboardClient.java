@@ -33,9 +33,9 @@ public final class FrontierDashboardClient {
             }
             FrontierBorder.apply(minecraft.level.getWorldBorder(), bounds, chunks);
             var listener = minecraft.getConnection();
-            if (listener != null && FrontierDashboardNetwork.consumeNexusRequest(listener.getConnection())
-                && minecraft.gui.screen() == null) {
-                minecraft.gui.setScreen(new NexusScreen());
+            var tier = listener == null ? null : FrontierDashboardNetwork.consumeNexusRequest(listener.getConnection());
+            if (tier != null && minecraft.gui.screen() == null) {
+                minecraft.gui.setScreen(new NexusScreen(tier));
             }
         }
         while (OPEN.consumeClick()) {

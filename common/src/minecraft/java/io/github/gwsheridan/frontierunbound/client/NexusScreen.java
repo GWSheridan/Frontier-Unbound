@@ -1,6 +1,7 @@
 package io.github.gwsheridan.frontierunbound.client;
 
 import io.github.gwsheridan.frontierunbound.NexusBlock;
+import io.github.gwsheridan.frontierunbound.progression.NexusTier;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
@@ -14,32 +15,39 @@ public final class NexusScreen extends Screen {
     static final int GOLD = 0xffe9bb6b;
     static final int TEXT = 0xfff5e8c5;
     static final int MUTED = 0xffc4d8ca;
-    private final ItemStack icon = new ItemStack(NexusBlock.item());
+    private final NexusTier tier;
+    private final ItemStack icon;
     private int left;
     private int top;
     private int panelWidth;
     private Button territory;
     private Button upgrades;
 
-    NexusScreen() {
-        super(Component.translatable("block.frontierunbound.nexus_basic"));
+    NexusScreen(NexusTier tier) {
+        super(Component.translatable("block.frontierunbound.nexus_" + tier.id()));
+        this.tier = tier;
+        this.icon = new ItemStack(NexusBlock.item(tier));
     }
 
     @Override
     protected void init() {
+        boolean compact = height < 174 || width < 270;
         panelWidth = Math.min(282, width - 16);
         left = (width - panelWidth) / 2;
-        top = Math.max(4, (height - 174) / 2);
+        top = Math.max(2, (height - (compact ? 116 : 174)) / 2);
+        int buttonHeight = compact ? 16 : 20;
+        int firstButton = compact ? Math.min(top + 53, height - 58) : top + 100;
+        int gap = compact ? 20 : 25;
         int half = (panelWidth - 6) / 2;
-        addRenderableWidget(Button.builder(label("dashboard"), button -> minecraft.gui.setScreen(new DashboardScreen(this)))
-            .bounds(left, top + 100, half, 20).build());
-        territory = addRenderableWidget(Button.builder(label("territory"), button -> openTerritory())
-            .bounds(left + half + 6, top + 100, panelWidth - half - 6, 20).build());
+        addRenderableWidget(Button.builder(label(compact ? "dashboard_short" : "dashboard"), button ->
+            minecraft.gui.setScreen(new DashboardScreen(this))).bounds(left, firstButton, half, buttonHeight).build());
+        territory = addRenderableWidget(Button.builder(label(compact ? "territory_short" : "territory"), button -> openTerritory())
+            .bounds(left + half + 6, firstButton, panelWidth - half - 6, buttonHeight).build());
         upgrades = addRenderableWidget(Button.builder(label("upgrades"), button ->
-            minecraft.gui.setScreen(new SurveyUpgradeScreen(this)))
-            .bounds(left, top + 125, panelWidth, 20).build());
+            minecraft.gui.setScreen(new UpgradeTreeScreen(this, tier)))
+            .bounds(left, firstButton + gap, panelWidth, buttonHeight).build());
         addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, button -> onClose())
-            .bounds(left, top + 150, panelWidth, 20).build());
+            .bounds(left, firstButton + gap * 2, panelWidth, buttonHeight).build());
         tick();
     }
 
@@ -66,15 +74,22 @@ public final class NexusScreen extends Screen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float tickDelta) {
+        if (width != graphics.guiWidth() || height != graphics.guiHeight()) {
+            resize(graphics.guiWidth(), graphics.guiHeight());
+        }
+        boolean compact = height < 174 || width < 270;
         graphics.centeredText(font, title, width / 2, top + 6, GOLD);
-        graphics.fill(left, top + 27, left + panelWidth, top + 89, PANEL);
-        graphics.item(icon, width / 2 - 8, top + 35);
+        graphics.fill(left, top + (compact ? 20 : 27), left + panelWidth, top + (compact ? 49 : 89), PANEL);
+        if (!compact) {
+            graphics.item(icon, width / 2 - 8, top + 35);
+        }
         var overview = FrontierDashboardClient.overview();
         var summary = overview == null ? label("inactive") : label("stage", overview.stage());
-        graphics.centeredText(font, summary, width / 2, top + 59, TEXT);
+        graphics.centeredText(font, font.plainSubstrByWidth(summary.getString(), panelWidth - 16),
+            width / 2, top + (compact ? 25 : 59), TEXT);
         if (overview != null) {
             graphics.centeredText(font, label("balance", FrontierDashboardClient.format(overview.spendable())),
-                width / 2, top + 73, MUTED);
+                width / 2, top + (compact ? 38 : 73), MUTED);
         }
         super.extractRenderState(graphics, mouseX, mouseY, tickDelta);
     }

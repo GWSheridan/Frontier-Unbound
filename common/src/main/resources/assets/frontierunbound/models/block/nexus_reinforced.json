@@ -1,0 +1,28 @@
+{
+  "parent": "minecraft:block/orientable_with_bottom",
+  "textures": {
+    "front": "frontierunbound:block/nexus_reinforced_front",
+    "side": "frontierunbound:block/nexus_reinforced_side",
+    "top": "frontierunbound:block/nexus_reinforced_top",
+    "bottom": "frontierunbound:block/nexus_reinforced_bottom"
+  },
+  "display": {
+    "gui": {
+      "rotation": [
+        30,
+        145,
+        0
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.63,
+        0.63,
+        0.63
+      ]
+    }
+  }
+}

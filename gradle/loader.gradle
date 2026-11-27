@@ -42,12 +42,22 @@ tasks.register('verifyPlayableJar') {
                     throw new GradleException("Missing metadata value '${value}' in ${entry.name}")
                 }
             }
-            ['LICENSE', 'assets/frontierunbound/lang/en_us.json', 'frontierunbound.mixins.json',
-             'data/frontierunbound/advancement/progression/origins.json',
-             'assets/frontierunbound/blockstates/nexus_basic.json', 'assets/frontierunbound/items/nexus_basic.json',
-             'assets/frontierunbound/models/block/nexus_basic.json',
-             'assets/frontierunbound/textures/block/nexus_basic_front.png.mcmeta',
-             'data/frontierunbound/recipe/nexus_basic.json', 'data/frontierunbound/loot_table/blocks/nexus_basic.json'].each { path ->
+            def requiredResources = ['LICENSE', 'assets/frontierunbound/lang/en_us.json', 'frontierunbound.mixins.json',
+                                     'data/frontierunbound/advancement/progression/origins.json']
+            def nexusTiers = ['basic', 'reinforced']
+            nexusTiers.each { tier ->
+                def nexus = "nexus_${tier}"
+                requiredResources.addAll([
+                    "assets/frontierunbound/blockstates/${nexus}.json",
+                    "assets/frontierunbound/items/${nexus}.json",
+                    "assets/frontierunbound/models/block/${nexus}.json",
+                    "assets/frontierunbound/textures/block/${nexus}_front.png.mcmeta",
+                    "data/frontierunbound/recipe/${nexus}.json",
+                    "data/frontierunbound/advancement/recipes/${nexus}.json",
+                    "data/frontierunbound/loot_table/blocks/${nexus}.json"
+                ])
+            }
+            requiredResources.each { path ->
                 if (zip.getEntry(path) == null) {
                     throw new GradleException("Missing required resource: ${path}")
                 }
@@ -58,11 +68,13 @@ tasks.register('verifyPlayableJar') {
             def textures = [(map): 512]
             textures['assets/frontierunbound/textures/gui/dashboard_survey.png'] = 128
             stages.each { stage -> textures["assets/frontierunbound/textures/item/stage/${stage}.png"] = 64 }
-            ['top', 'side', 'bottom', 'front'].each { face ->
-                textures["assets/frontierunbound/textures/block/nexus_basic_${face}.png"] = 32
+            nexusTiers.each { tier ->
+                ['top', 'side', 'bottom', 'front'].each { face ->
+                    textures["assets/frontierunbound/textures/block/nexus_${tier}_${face}.png"] = 32
+                }
             }
             textures.each { path, size ->
-                int height = path.endsWith('nexus_basic_front.png') ? size * 4 : size
+                int height = path.endsWith('_front.png') ? size * 4 : size
                 def png = zip.getEntry(path)
                 if (png == null) {
                     throw new GradleException("Missing required texture: ${path}")

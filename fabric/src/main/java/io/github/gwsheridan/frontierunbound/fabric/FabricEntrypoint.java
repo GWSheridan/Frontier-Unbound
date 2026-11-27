@@ -5,6 +5,7 @@ import io.github.gwsheridan.frontierunbound.FrontierDashboardNetwork;
 import io.github.gwsheridan.frontierunbound.FrontierDashboardPayload;
 import io.github.gwsheridan.frontierunbound.FrontierServer;
 import io.github.gwsheridan.frontierunbound.NexusBlock;
+import io.github.gwsheridan.frontierunbound.progression.NexusTier;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
@@ -22,10 +23,15 @@ import net.minecraft.world.item.CreativeModeTabs;
 public final class FabricEntrypoint implements ModInitializer {
     @Override
     public void onInitialize() {
-        Registry.register(BuiltInRegistries.BLOCK, NexusBlock.ID, new NexusBlock());
-        Registry.register(BuiltInRegistries.ITEM, NexusBlock.ID, NexusBlock.createItem());
-        CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS)
-            .register(entries -> entries.accept(NexusBlock.item()));
+        for (NexusTier tier : NexusTier.values()) {
+            Registry.register(BuiltInRegistries.BLOCK, NexusBlock.id(tier), new NexusBlock(tier));
+            Registry.register(BuiltInRegistries.ITEM, NexusBlock.id(tier), NexusBlock.createItem(tier));
+        }
+        CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS).register(entries -> {
+            for (NexusTier tier : NexusTier.values()) {
+                entries.accept(NexusBlock.item(tier));
+            }
+        });
         PayloadTypeRegistry.clientboundPlay().register(FrontierDashboardPayload.TYPE, FrontierDashboardPayload.CODEC);
         FrontierDashboardNetwork.registerSender((player, payload) -> {
             if (!ServerPlayNetworking.canSend(player, FrontierDashboardPayload.TYPE)) {

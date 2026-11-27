@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "III",
+    "ENE",
+    "CCC"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "E": "minecraft:emerald",
+    "C": "minecraft:copper_ingot",
+    "N": "frontierunbound:nexus_basic"
+  },
+  "result": {
+    "id": "frontierunbound:nexus_reinforced"
+  }
+}

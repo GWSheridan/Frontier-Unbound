@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-alpha.10
+
+- Added the Reinforced Frontier Nexus with its own recipe, model, and animated textures.
+- Added a configurable World Upgrade Tree with Nexus tier requirements, prerequisite upgrades, and Expansion, Mining, and Agriculture branches.
+- Added five upgrades alongside Survey Lines. Stronger bonuses replace earlier bonuses for the same activity, and upgrades share the world's FXP balance.
+- The Nexus menus and upgrade tree adapt when a large GUI scale leaves less room on screen.
+
 ## 0.1.0-alpha.9
 
 - Added the craftable Basic Frontier Nexus, with an animated emerald face and shortcuts to the World Dashboard, territory map, and World Upgrades.

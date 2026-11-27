@@ -1,8 +1,8 @@
 package io.github.gwsheridan.frontierunbound;
 
+import io.github.gwsheridan.frontierunbound.progression.NexusTier;
 import java.util.Collections;
 import java.util.Map;
-import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.function.BiPredicate;
 import net.minecraft.network.Connection;
@@ -11,8 +11,8 @@ import net.minecraft.server.level.ServerPlayer;
 public final class FrontierDashboardNetwork {
     private static final Map<Connection, FrontierDashboardPayload> RECEIVED =
         Collections.synchronizedMap(new WeakHashMap<>());
-    private static final Set<Connection> NEXUS_REQUESTS =
-        Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
+    private static final Map<Connection, NexusTier> NEXUS_REQUESTS =
+        Collections.synchronizedMap(new WeakHashMap<>());
     private static BiPredicate<ServerPlayer, FrontierDashboardPayload> sender;
 
     private FrontierDashboardNetwork() {
@@ -28,8 +28,8 @@ public final class FrontierDashboardNetwork {
 
     public static void receive(Connection connection, FrontierDashboardPayload payload) {
         RECEIVED.put(connection, payload);
-        if (payload.openNexus()) {
-            NEXUS_REQUESTS.add(connection);
+        if (payload.openNexus() != null) {
+            NEXUS_REQUESTS.put(connection, payload.openNexus());
         }
     }
 
@@ -37,7 +37,7 @@ public final class FrontierDashboardNetwork {
         return RECEIVED.get(connection);
     }
 
-    public static boolean consumeNexusRequest(Connection connection) {
+    public static NexusTier consumeNexusRequest(Connection connection) {
         return NEXUS_REQUESTS.remove(connection);
     }
 }

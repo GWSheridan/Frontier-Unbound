@@ -11,7 +11,6 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import io.github.gwsheridan.frontierunbound.progression.Difficulty;
 import io.github.gwsheridan.frontierunbound.progression.ChunkCell;
-import io.github.gwsheridan.frontierunbound.progression.SurveyUpgrade;
 import io.github.gwsheridan.frontierunbound.progression.TerritoryBounds;
 import java.io.IOException;
 import java.util.Locale;
@@ -40,8 +39,19 @@ public final class FrontierCommands {
             .then(literal("leaderboard").executes(context -> leaderboard(context.getSource())))
             .then(literal("return").executes(context -> returnToOverworld(context.getSource())))
             .then(literal("upgrade").requires(FrontierCommands::canExpand)
-                .then(literal(SurveyUpgrade.ID).then(argument("quotedCost", LongArgumentType.longArg(1))
-                    .executes(context -> purchaseSurvey(context.getSource(), LongArgumentType.getLong(context, "quotedCost"))))))
+                .then(argument("upgrade", StringArgumentType.word()).suggests((context, builder) -> {
+                    var frontier = FrontierServer.get(context.getSource().getServer());
+                    if (frontier != null && frontier.progress() != null) {
+                        for (var definition : frontier.progress().settings().upgrades()) {
+                            if (definition.id().startsWith(builder.getRemainingLowerCase())) {
+                                builder.suggest(definition.id());
+                            }
+                        }
+                    }
+                    return builder.buildFuture();
+                }).then(argument("quotedCost", LongArgumentType.longArg(1))
+                    .executes(context -> purchaseUpgrade(context.getSource(), StringArgumentType.getString(context, "upgrade"),
+                        LongArgumentType.getLong(context, "quotedCost"))))))
             .then(literal("claim").requires(FrontierCommands::canExpand)
                 .then(argument("chunkX", IntegerArgumentType.integer()).then(argument("chunkZ", IntegerArgumentType.integer())
                     .then(argument("quotedCost", LongArgumentType.longArg(1)).executes(context -> claim(context.getSource(),
@@ -166,9 +176,9 @@ public final class FrontierCommands {
         }
     }
 
-    private static int purchaseSurvey(CommandSourceStack source, long quotedCost) throws CommandSyntaxException {
+    private static int purchaseUpgrade(CommandSourceStack source, String id, long quotedCost) throws CommandSyntaxException {
         try {
-            active(source).purchaseSurvey(quotedCost);
+            active(source).purchaseUpgrade(id, quotedCost, source.getEntity() instanceof ServerPlayer player ? player : null);
             return 1;
         } catch (IOException | IllegalStateException | CommandSyntaxException e) {
             if (source.getEntity() instanceof ServerPlayer player) {

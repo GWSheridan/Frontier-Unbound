@@ -1,0 +1,19 @@
+package io.github.gwsheridan.frontierunbound.progression;
+
+public enum NexusTier {
+    BASIC("basic"), REINFORCED("reinforced");
+
+    private final String id;
+
+    NexusTier(String id) {
+        this.id = id;
+    }
+
+    public String id() {
+        return id;
+    }
+
+    public boolean supports(NexusTier minimum) {
+        return ordinal() >= minimum.ordinal();
+    }
+}

@@ -5,6 +5,7 @@ import io.github.gwsheridan.frontierunbound.FrontierDashboardNetwork;
 import io.github.gwsheridan.frontierunbound.FrontierDashboardPayload;
 import io.github.gwsheridan.frontierunbound.FrontierServer;
 import io.github.gwsheridan.frontierunbound.NexusBlock;
+import io.github.gwsheridan.frontierunbound.progression.NexusTier;
 import io.github.gwsheridan.frontierunbound.client.FrontierDashboardClient;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
@@ -32,12 +33,16 @@ import net.minecraftforge.registries.RegisterEvent;
 public final class ForgeEntrypoint {
     public ForgeEntrypoint(FMLJavaModLoadingContext context) {
         RegisterEvent.getBus(context.getModBusGroup()).addListener(event -> {
-            event.register(Registries.BLOCK, NexusBlock.ID, NexusBlock::new);
-            event.register(Registries.ITEM, NexusBlock.ID, NexusBlock::createItem);
+            for (NexusTier tier : NexusTier.values()) {
+                event.register(Registries.BLOCK, NexusBlock.id(tier), () -> new NexusBlock(tier));
+                event.register(Registries.ITEM, NexusBlock.id(tier), () -> NexusBlock.createItem(tier));
+            }
         });
         BuildCreativeModeTabContentsEvent.BUS.addListener(event -> {
             if (event.getTabKey().equals(CreativeModeTabs.FUNCTIONAL_BLOCKS)) {
-                event.accept(NexusBlock.item());
+                for (NexusTier tier : NexusTier.values()) {
+                    event.accept(NexusBlock.item(tier));
+                }
             }
         });
         var channel = ChannelBuilder.named(FrontierDashboardPayload.TYPE.id()).networkProtocolVersion(1)

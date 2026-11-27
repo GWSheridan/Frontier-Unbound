@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "frontierunbound:nexus_basic"
+    "frontierunbound:nexus_basic",
+    "frontierunbound:nexus_reinforced"
   ]
 }

@@ -10,12 +10,4 @@ public record SurveyUpgrade(long price, int discountPercent) {
         }
     }
 
-    public long discountedCost(long cost) {
-        long savings = (cost / 100) * discountPercent + (cost % 100) * discountPercent / 100;
-        return Math.max(1, cost - savings);
-    }
-
-    public enum Status {
-        AVAILABLE, OWNED, WRONG_MODE, STARTING_CHUNK, TERRITORY_FULL, NO_DISCOUNT
-    }
 }

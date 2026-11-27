@@ -282,17 +282,19 @@ class ProgressionTest {
 
     @Test
     void surveyLinesPurchasesOnceAndUpdatesTheServerQuoteAcrossSaves() throws IOException {
-        assertEquals(SurveyUpgrade.Status.WRONG_MODE, start(defaults()).surveyStatus());
+        var classic = start(defaults());
+        assertEquals(UpgradeDefinition.Status.WRONG_MODE, classic.upgradeStatus(classic.upgrade(SurveyUpgrade.ID)));
         var world = start(defaults().withExpansionMode(FrontierSettings.ExpansionMode.CHUNK)
             .withDimensions(DimensionRules.DISABLED.withEnabled(true)));
-        assertEquals(SurveyUpgrade.Status.STARTING_CHUNK, world.surveyStatus());
-        assertThrows(IllegalStateException.class, () -> world.purchasedSurveyCopy(12));
+        var survey = world.upgrade(SurveyUpgrade.ID);
+        assertEquals(UpgradeDefinition.Status.STARTING_CHUNK, world.upgradeStatus(survey));
+        assertThrows(IllegalStateException.class, () -> world.purchasedUpgradeCopy(survey.id(), 12, NexusTier.BASIC));
         world.award(null, 35);
         var ready = world.claimedCopy(world.originChunk(), 2);
-        assertEquals(SurveyUpgrade.Status.AVAILABLE, ready.surveyStatus());
-        assertThrows(IllegalStateException.class, () -> ready.purchasedSurveyCopy(11));
+        assertEquals(UpgradeDefinition.Status.AVAILABLE, ready.upgradeStatus(survey));
+        assertThrows(IllegalStateException.class, () -> ready.purchasedUpgradeCopy(survey.id(), 11, NexusTier.BASIC));
 
-        var upgraded = ready.purchasedSurveyCopy(12);
+        var upgraded = ready.purchasedUpgradeCopy(survey.id(), 12, NexusTier.BASIC);
         assertEquals(33, ready.spendableXp());
         assertEquals(21, upgraded.spendableXp());
         assertEquals(35, upgraded.earnedXp());
@@ -303,19 +305,76 @@ class ProgressionTest {
         Path save = directory.resolve("survey-lines.json");
         ProgressFiles.writeWorld(save, claimed);
         var loaded = ProgressFiles.readWorld(save);
-        assertEquals(SurveyUpgrade.Status.OWNED, loaded.surveyStatus());
+        assertEquals(UpgradeDefinition.Status.OWNED, loaded.upgradeStatus(survey));
         assertEquals(5, loaded.chunkMap().cost());
         assertEquals(2, loaded.chunkMap().size());
         assertEquals(16, loaded.spendableXp());
         assertTrue(loaded.settings().dimensions().enabled());
-        assertThrows(IllegalStateException.class, () -> loaded.purchasedSurveyCopy(12));
+        assertThrows(IllegalStateException.class, () -> loaded.purchasedUpgradeCopy(survey.id(), 12, NexusTier.BASIC));
     }
 
     @Test
     void surveySavingsRoundDownSafelyForAnySupportedChunkCost() {
-        assertEquals(1, SurveyUpgrade.DEFAULT.discountedCost(1));
-        assertEquals(5, SurveyUpgrade.DEFAULT.discountedCost(6));
-        assertEquals(7_378_697_629_483_820_646L, SurveyUpgrade.DEFAULT.discountedCost(Long.MAX_VALUE));
+        assertEquals(1, UpgradeDefinition.discountedCost(1, 20));
+        assertEquals(5, UpgradeDefinition.discountedCost(6, 20));
+        assertEquals(7_378_697_629_483_820_646L, UpgradeDefinition.discountedCost(Long.MAX_VALUE, 20));
+    }
+
+    @Test
+    void legacySurveySaveKeepsItsTuningAndCanBuyTheNextTier() throws IOException {
+        var original = defaults().withExpansionMode(FrontierSettings.ExpansionMode.CHUNK);
+        var legacy = new FrontierSettings(1, original.difficulty(), original.customMultiplier(), original.difficultyLock(),
+            original.startingWidth(), original.maximumWidth(), original.animationTicks(), original.starterKit(),
+            original.milestones(), original.rewards(), original.expansionMode(), original.chunkRules(), original.dimensions(),
+            new SurveyUpgrade(9, 18), null);
+        var world = new WorldProgress(WorldProgress.SURVEY_VERSION, legacy, new WorldProgress.Origin(0, 64, 0), 100, 89, 0,
+            Map.of(), Set.of(), Map.of(), null, ChunkTerritory.BOOTSTRAP.with(new ChunkCell(0, 0)), null, Set.of(SurveyUpgrade.ID));
+        Path save = directory.resolve("alpha-9-survey.json");
+        ProgressFiles.writeWorld(save, world);
+        var json = com.google.gson.JsonParser.parseString(Files.readString(save)).getAsJsonObject();
+        json.getAsJsonObject("settings").remove("upgrades");
+        Files.writeString(save, json.toString());
+
+        var loaded = ProgressFiles.readWorld(save);
+        assertTrue(loaded.ownsUpgrade(SurveyUpgrade.ID));
+        assertEquals(9, loaded.upgrade(SurveyUpgrade.ID).price());
+        assertEquals(18, loaded.upgrade(SurveyUpgrade.ID).value());
+        assertEquals(5, loaded.chunkMap().cost());
+        assertThrows(IllegalStateException.class, () -> loaded.purchasedUpgradeCopy("chartered_routes", 35, NexusTier.BASIC));
+        var expanded = loaded.purchasedUpgradeCopy("chartered_routes", 35, NexusTier.REINFORCED);
+        assertEquals(4, expanded.chunkMap().cost());
+        assertEquals(54, expanded.spendableXp());
+    }
+
+    @Test
+    void activityUpgradesRequireTheirPrerequisitesAndUseTheStrongestEligibleBonus() throws IOException {
+        var world = start(defaults());
+        world.award(null, 100);
+        assertEquals(UpgradeDefinition.Status.PREREQUISITE, world.upgradeStatus(world.upgrade("deep_survey")));
+        assertThrows(IllegalStateException.class, () -> world.purchasedUpgradeCopy("deep_survey", 45, NexusTier.REINFORCED));
+        var upgraded = world.purchasedUpgradeCopy("prospectors_ledger", 20, NexusTier.BASIC)
+            .purchasedUpgradeCopy("deep_survey", 45, NexusTier.REINFORCED)
+            .purchasedUpgradeCopy("harvest_records", 20, NexusTier.BASIC);
+        assertEquals(0, upgraded.improvedBlockReward(FrontierSettings.Activity.MINE, 0));
+        assertEquals(5, upgraded.improvedBlockReward(FrontierSettings.Activity.MINE, 3));
+        assertEquals(4, upgraded.improvedBlockReward(FrontierSettings.Activity.HARVEST, 3));
+        assertEquals(Long.MAX_VALUE, upgraded.improvedBlockReward(FrontierSettings.Activity.MINE, Long.MAX_VALUE));
+        assertEquals(100, upgraded.earnedXp());
+        assertEquals(15, upgraded.spendableXp());
+        Path save = directory.resolve("activity-upgrades.json");
+        ProgressFiles.writeWorld(save, upgraded);
+        assertTrue(ProgressFiles.readWorld(save).ownsUpgrade("deep_survey"));
+    }
+
+    @Test
+    void customCatalogRejectsDuplicateMissingAndCircularPrerequisites() {
+        var first = new UpgradeDefinition("first", "First", UpgradeDefinition.Branch.MINING, NexusTier.BASIC,
+            1, UpgradeDefinition.Effect.MINING_BONUS, 1, List.of("second"));
+        var second = new UpgradeDefinition("second", "Second", UpgradeDefinition.Branch.MINING, NexusTier.REINFORCED,
+            2, UpgradeDefinition.Effect.MINING_BONUS, 2, List.of("first"));
+        assertThrows(IllegalArgumentException.class, () -> UpgradeDefinition.validated(List.of(first, first)));
+        assertThrows(IllegalArgumentException.class, () -> UpgradeDefinition.validated(List.of(first)));
+        assertThrows(IllegalArgumentException.class, () -> UpgradeDefinition.validated(List.of(first, second)));
     }
 
     private static DimensionRules.Rule dimensionRule(DimensionRules.Mode mode, long entry, long xp, long worldXp) {

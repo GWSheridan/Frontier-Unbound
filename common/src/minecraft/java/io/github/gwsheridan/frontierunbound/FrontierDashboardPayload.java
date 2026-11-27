@@ -8,8 +8,9 @@ import io.github.gwsheridan.frontierunbound.progression.Difficulty;
 import io.github.gwsheridan.frontierunbound.progression.DimensionOverview;
 import io.github.gwsheridan.frontierunbound.progression.DimensionRules;
 import io.github.gwsheridan.frontierunbound.progression.ProgressOverview;
-import io.github.gwsheridan.frontierunbound.progression.SurveyUpgrade;
+import io.github.gwsheridan.frontierunbound.progression.NexusTier;
 import io.github.gwsheridan.frontierunbound.progression.TerritoryBounds;
+import io.github.gwsheridan.frontierunbound.progression.UpgradeDefinition;
 import io.netty.handler.codec.DecoderException;
 import java.util.HashSet;
 import java.util.ArrayList;
@@ -20,16 +21,16 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 
 public record FrontierDashboardPayload(ProgressOverview overview, long contribution, List<DimensionOverview> dimensions,
-                                       Survey survey, boolean openNexus)
+                                       List<UpgradeOption> upgrades, NexusTier openNexus)
     implements CustomPacketPayload {
     public static final Type<FrontierDashboardPayload> TYPE =
-        new Type<>(Identifier.fromNamespaceAndPath(FrontierServer.MOD_ID, "dashboard_v5"));
+        new Type<>(Identifier.fromNamespaceAndPath(FrontierServer.MOD_ID, "dashboard_v6"));
     public static final StreamCodec<RegistryFriendlyByteBuf, FrontierDashboardPayload> CODEC =
         StreamCodec.of((buffer, value) -> value.write(buffer), FrontierDashboardPayload::read);
-    public static final FrontierDashboardPayload INACTIVE = new FrontierDashboardPayload(null, 0, List.of(), null, false);
+    public static final FrontierDashboardPayload INACTIVE = new FrontierDashboardPayload(null, 0, List.of(), List.of(), null);
 
-    public FrontierDashboardPayload openingNexus() {
-        return new FrontierDashboardPayload(overview, contribution, dimensions, survey, true);
+    public FrontierDashboardPayload openingNexus(NexusTier tier) {
+        return new FrontierDashboardPayload(overview, contribution, dimensions, upgrades, tier);
     }
 
     @Override
@@ -38,7 +39,10 @@ public record FrontierDashboardPayload(ProgressOverview overview, long contribut
     }
 
     private void write(RegistryFriendlyByteBuf buffer) {
-        buffer.writeBoolean(openNexus);
+        buffer.writeBoolean(openNexus != null);
+        if (openNexus != null) {
+            buffer.writeEnum(openNexus);
+        }
         buffer.writeBoolean(overview != null);
         if (overview == null) {
             return;
@@ -95,16 +99,29 @@ public record FrontierDashboardPayload(ProgressOverview overview, long contribut
                 buffer.writeVarLong(dimension.nextOverworldXp());
             }
         }
-        buffer.writeVarLong(survey.definition().price());
-        buffer.writeVarInt(survey.definition().discountPercent());
-        buffer.writeEnum(survey.status());
-        buffer.writeVarLong(survey.standardCost());
+        buffer.writeVarInt(upgrades.size());
+        for (var option : upgrades) {
+            var definition = option.definition();
+            buffer.writeUtf(definition.id(), UpgradeDefinition.MAX_ID);
+            buffer.writeUtf(definition.name(), UpgradeDefinition.MAX_NAME);
+            buffer.writeEnum(definition.branch());
+            buffer.writeEnum(definition.tier());
+            buffer.writeVarLong(definition.price());
+            buffer.writeEnum(definition.effect());
+            buffer.writeVarInt(definition.value());
+            buffer.writeVarInt(definition.requires().size());
+            for (String id : definition.requires()) {
+                buffer.writeUtf(id, UpgradeDefinition.MAX_ID);
+            }
+            buffer.writeEnum(option.status());
+            buffer.writeVarLong(option.projectedCost());
+        }
     }
 
     private static FrontierDashboardPayload read(RegistryFriendlyByteBuf buffer) {
-        boolean openNexus = buffer.readBoolean();
+        NexusTier openNexus = buffer.readBoolean() ? buffer.readEnum(NexusTier.class) : null;
         if (!buffer.readBoolean()) {
-            return openNexus ? INACTIVE.openingNexus() : INACTIVE;
+            return openNexus == null ? INACTIVE : INACTIVE.openingNexus(openNexus);
         }
         String stage = buffer.readUtf(80);
         var difficulty = buffer.readEnum(Difficulty.class);
@@ -138,9 +155,31 @@ public record FrontierDashboardPayload(ProgressOverview overview, long contribut
                     buffer.readVarInt(), buffer.readVarLong(), buffer.readVarLong())
                 : new DimensionOverview(id, null, true, false, 0, 0, 0, 0, 0, 0, 0));
         }
-        var definition = new SurveyUpgrade(buffer.readVarLong(), buffer.readVarInt());
-        var survey = new Survey(definition, buffer.readEnum(SurveyUpgrade.Status.class), buffer.readVarLong());
-        return new FrontierDashboardPayload(overview, contribution, List.copyOf(dimensions), survey, openNexus);
+        int upgradesCount = buffer.readVarInt();
+        if (upgradesCount < 0 || upgradesCount > UpgradeDefinition.MAX_UPGRADES) {
+            throw new DecoderException("Invalid Frontier upgrade count");
+        }
+        var upgrades = new ArrayList<UpgradeOption>(upgradesCount);
+        for (int i = 0; i < upgradesCount; i++) {
+            String id = buffer.readUtf(UpgradeDefinition.MAX_ID);
+            String name = buffer.readUtf(UpgradeDefinition.MAX_NAME);
+            var branch = buffer.readEnum(UpgradeDefinition.Branch.class);
+            var tier = buffer.readEnum(NexusTier.class);
+            long price = buffer.readVarLong();
+            var effect = buffer.readEnum(UpgradeDefinition.Effect.class);
+            int value = buffer.readVarInt();
+            int requiredCount = buffer.readVarInt();
+            if (requiredCount < 0 || requiredCount > UpgradeDefinition.MAX_REQUIREMENTS) {
+                throw new DecoderException("Invalid Frontier upgrade prerequisite count");
+            }
+            var requires = new ArrayList<String>(requiredCount);
+            for (int j = 0; j < requiredCount; j++) {
+                requires.add(buffer.readUtf(UpgradeDefinition.MAX_ID));
+            }
+            var definition = new UpgradeDefinition(id, name, branch, tier, price, effect, value, requires);
+            upgrades.add(new UpgradeOption(definition, buffer.readEnum(UpgradeDefinition.Status.class), buffer.readVarLong()));
+        }
+        return new FrontierDashboardPayload(overview, contribution, List.copyOf(dimensions), List.copyOf(upgrades), openNexus);
     }
 
     private static ChunkMap readChunks(RegistryFriendlyByteBuf buffer) {
@@ -159,6 +198,6 @@ public record FrontierDashboardPayload(ProgressOverview overview, long contribut
         return new ChunkMap(new ChunkTerritory(cells), rules);
     }
 
-    public record Survey(SurveyUpgrade definition, SurveyUpgrade.Status status, long standardCost) {
+    public record UpgradeOption(UpgradeDefinition definition, UpgradeDefinition.Status status, long projectedCost) {
     }
 }

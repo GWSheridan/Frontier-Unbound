@@ -5,9 +5,11 @@ import io.github.gwsheridan.frontierunbound.progression.Difficulty;
 import io.github.gwsheridan.frontierunbound.progression.DimensionRules;
 import io.github.gwsheridan.frontierunbound.progression.FrontierSettings;
 import io.github.gwsheridan.frontierunbound.progression.FrontierSettings.Activity;
+import io.github.gwsheridan.frontierunbound.progression.NexusTier;
 import io.github.gwsheridan.frontierunbound.progression.ProgressOverview;
 import io.github.gwsheridan.frontierunbound.progression.ProgressFiles;
 import io.github.gwsheridan.frontierunbound.progression.TerritoryBounds;
+import io.github.gwsheridan.frontierunbound.progression.UpgradeDefinition;
 import io.github.gwsheridan.frontierunbound.progression.WorldProgress;
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -65,6 +67,7 @@ public final class FrontierServer {
     private final boolean newWorld;
     private final Map<UUID, Observation> lastObserved = new HashMap<>();
     private final Map<UUID, FrontierDashboardPayload> lastDashboard = new HashMap<>();
+    private final Map<UUID, NexusAccess> lastNexus = new HashMap<>();
     private final Map<UUID, SafePosition> lastInside = new HashMap<>();
     private WorldProgress progress;
     private String loadError;
@@ -331,6 +334,7 @@ public final class FrontierServer {
     public void onLeave(ServerPlayer player) {
         lastObserved.remove(player.getUUID());
         lastDashboard.remove(player.getUUID());
+        lastNexus.remove(player.getUUID());
         lastInside.remove(player.getUUID());
         travel.removePlayer(player);
     }
@@ -511,20 +515,23 @@ public final class FrontierServer {
         return true;
     }
 
-    public void openNexus(ServerPlayer player) {
+    public void openNexus(ServerPlayer player, BlockPos position, NexusTier tier) {
         var overview = progress == null ? null : ProgressOverview.from(progress);
-        FrontierDashboardNetwork.send(player, dashboardPayload(player, overview).openingNexus());
+        if (FrontierDashboardNetwork.send(player, dashboardPayload(player, overview).openingNexus(tier))) {
+            lastNexus.put(player.getUUID(), new NexusAccess(player.level(), position.immutable()));
+        }
     }
 
     private FrontierDashboardPayload dashboardPayload(ServerPlayer player, ProgressOverview overview) {
         if (overview == null) {
             return FrontierDashboardPayload.INACTIVE;
         }
-        var settings = progress.settings();
-        var survey = new FrontierDashboardPayload.Survey(settings.surveyUpgrade(), progress.surveyStatus(),
-            settings.chunkRules().cost());
+        var upgrades = progress.settings().upgrades().stream().map(definition ->
+            new FrontierDashboardPayload.UpgradeOption(definition, progress.upgradeStatus(definition),
+                definition.effect() == UpgradeDefinition.Effect.CHUNK_DISCOUNT ? progress.projectedChunkCost(definition) : 0))
+            .toList();
         return new FrontierDashboardPayload(overview, progress.contribution(player.getUUID()), travel.overview(progress),
-            survey, false);
+            upgrades, null);
     }
 
     private void observe(ServerPlayer player) {
@@ -567,12 +574,9 @@ public final class FrontierServer {
         if (!eligible(player) || !inTerritory(level, pos)) {
             return;
         }
-        long reward = 0;
-        if (oldState.getBlock() instanceof CropBlock crop && crop.isMaxAge(oldState)) {
-            reward = blockReward(Activity.HARVEST, level, oldState);
-        } else if (!placed && correctTool) {
-            reward = blockReward(Activity.MINE, level, oldState);
-        }
+        boolean harvested = oldState.getBlock() instanceof CropBlock crop && crop.isMaxAge(oldState);
+        Activity activity = harvested ? Activity.HARVEST : Activity.MINE;
+        long reward = harvested || (!placed && correctTool) ? blockReward(activity, level, oldState) : 0;
         var origin = progress.origin();
         if (!placed && level == server.overworld() && progress.width() == 1 && progress.depth() == 1
             && pos.getX() == origin.x() && pos.getZ() == origin.z() && pos.getY() == origin.y() - 1) {
@@ -582,7 +586,7 @@ public final class FrontierServer {
             long current = map == null ? progress.earnedXp() : progress.spendableXp();
             awardOnce(player, "origin/survey", Math.max(0, firstExpansion - current));
         } else {
-            award(player, reward);
+            award(player, level == server.overworld() ? progress.improvedBlockReward(activity, reward) : reward);
         }
     }
 
@@ -694,10 +698,23 @@ public final class FrontierServer {
         saveTerritoryChange(expanded, FrontierNotice.chunkClaimed(cell));
     }
 
-    public void purchaseSurvey(long quotedCost) throws IOException {
-        var upgraded = progress.purchasedSurveyCopy(quotedCost);
-        saveTerritoryChange(upgraded, FrontierNotice.message(Component.translatable("frontierunbound.nexus.survey_acquired"),
-            Component.translatable("frontierunbound.nexus.new_price", upgraded.chunkMap().cost())));
+    public void purchaseUpgrade(String id, long quotedCost, ServerPlayer player) throws IOException {
+        var upgraded = progress.purchasedUpgradeCopy(id, quotedCost, purchaseTier(player));
+        var definition = upgraded.upgrade(id);
+        saveTerritoryChange(upgraded, FrontierNotice.message(Component.translatable("frontierunbound.nexus.acquired"),
+            Component.literal(definition.name())));
+    }
+
+    private NexusTier purchaseTier(ServerPlayer player) {
+        if (player == null) {
+            return NexusTier.REINFORCED;
+        }
+        var access = lastNexus.get(player.getUUID());
+        if (access != null && access.level() == player.level() && player.isWithinBlockInteractionRange(access.position(), 0)
+            && access.level().getBlockState(access.position()).getBlock() instanceof NexusBlock nexus) {
+            return nexus.tier();
+        }
+        return NexusTier.BASIC;
     }
 
     private void saveTerritoryChange(WorldProgress expanded, Component message) throws IOException {
@@ -785,6 +802,9 @@ public final class FrontierServer {
     private boolean inTerritory(ServerLevel level, BlockPos pos) {
         return level == server.overworld() ? level.getWorldBorder().isWithinBounds(pos)
             : permitsInteraction(level, pos);
+    }
+
+    private record NexusAccess(ServerLevel level, BlockPos position) {
     }
 
     private record SafePosition(ServerLevel level, Vec3 position) {

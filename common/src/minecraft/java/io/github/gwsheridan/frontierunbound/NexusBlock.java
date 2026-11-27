@@ -1,5 +1,6 @@
 package io.github.gwsheridan.frontierunbound;
 
+import io.github.gwsheridan.frontierunbound.progression.NexusTier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -23,22 +24,33 @@ import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
 
 public final class NexusBlock extends Block {
-    public static final Identifier ID = Identifier.fromNamespaceAndPath(FrontierServer.MOD_ID, "nexus_basic");
     private static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
+    private final NexusTier tier;
 
-    public NexusBlock() {
-        super(Properties.of().setId(ResourceKey.create(Registries.BLOCK, ID)).requiresCorrectToolForDrops()
-            .strength(2.5F, 6.0F).lightLevel(state -> 5));
+    public NexusBlock(NexusTier tier) {
+        super(Properties.of().setId(ResourceKey.create(Registries.BLOCK, id(tier))).requiresCorrectToolForDrops()
+            .strength(tier == NexusTier.BASIC ? 2.5F : 4.0F, 6.0F)
+            .lightLevel(state -> tier == NexusTier.BASIC ? 5 : 8));
+        this.tier = tier;
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
     }
 
-    public static Item createItem() {
-        return new BlockItem(BuiltInRegistries.BLOCK.getValue(ID),
-            new Item.Properties().setId(ResourceKey.create(Registries.ITEM, ID)).useBlockDescriptionPrefix());
+    public NexusTier tier() {
+        return tier;
     }
 
-    public static Item item() {
-        return BuiltInRegistries.ITEM.getValue(ID);
+    public static Identifier id(NexusTier tier) {
+        return Identifier.fromNamespaceAndPath(FrontierServer.MOD_ID, "nexus_" + tier.id());
+    }
+
+    public static Item createItem(NexusTier tier) {
+        var id = id(tier);
+        return new BlockItem(BuiltInRegistries.BLOCK.getValue(id),
+            new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).useBlockDescriptionPrefix());
+    }
+
+    public static Item item(NexusTier tier) {
+        return BuiltInRegistries.ITEM.getValue(id(tier));
     }
 
     @Override
@@ -66,7 +78,7 @@ public final class NexusBlock extends Block {
         if (player instanceof ServerPlayer serverPlayer) {
             var frontier = FrontierServer.get(serverPlayer.level().getServer());
             if (frontier != null) {
-                frontier.openNexus(serverPlayer);
+                frontier.openNexus(serverPlayer, pos, tier);
             }
         }
         return InteractionResult.SUCCESS;
