@@ -4,9 +4,12 @@ import io.github.gwsheridan.frontierunbound.FrontierCommands;
 import io.github.gwsheridan.frontierunbound.FrontierDashboardNetwork;
 import io.github.gwsheridan.frontierunbound.FrontierDashboardPayload;
 import io.github.gwsheridan.frontierunbound.FrontierServer;
+import io.github.gwsheridan.frontierunbound.NexusBlock;
 import io.github.gwsheridan.frontierunbound.client.FrontierDashboardClient;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.CreativeModeTabs;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
@@ -14,6 +17,7 @@ import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -25,10 +29,20 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.NetworkRegistry;
+import net.neoforged.neoforge.registries.RegisterEvent;
 
 @Mod(FrontierServer.MOD_ID)
 public final class NeoForgeEntrypoint {
     public NeoForgeEntrypoint(IEventBus modBus) {
+        modBus.addListener((RegisterEvent event) -> {
+            event.register(Registries.BLOCK, NexusBlock.ID, NexusBlock::new);
+            event.register(Registries.ITEM, NexusBlock.ID, NexusBlock::createItem);
+        });
+        modBus.addListener((BuildCreativeModeTabContentsEvent event) -> {
+            if (event.getTabKey().equals(CreativeModeTabs.FUNCTIONAL_BLOCKS)) {
+                event.accept(NexusBlock.item());
+            }
+        });
         modBus.addListener((RegisterPayloadHandlersEvent event) -> event.registrar("1").optional()
             .playToClient(FrontierDashboardPayload.TYPE, FrontierDashboardPayload.CODEC));
         FrontierDashboardNetwork.registerSender((player, payload) -> {

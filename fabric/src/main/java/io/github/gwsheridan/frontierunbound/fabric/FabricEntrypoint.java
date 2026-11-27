@@ -4,19 +4,28 @@ import io.github.gwsheridan.frontierunbound.FrontierCommands;
 import io.github.gwsheridan.frontierunbound.FrontierDashboardNetwork;
 import io.github.gwsheridan.frontierunbound.FrontierDashboardPayload;
 import io.github.gwsheridan.frontierunbound.FrontierServer;
+import io.github.gwsheridan.frontierunbound.NexusBlock;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.CreativeModeTabs;
 
 public final class FabricEntrypoint implements ModInitializer {
     @Override
     public void onInitialize() {
+        Registry.register(BuiltInRegistries.BLOCK, NexusBlock.ID, new NexusBlock());
+        Registry.register(BuiltInRegistries.ITEM, NexusBlock.ID, NexusBlock.createItem());
+        CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS)
+            .register(entries -> entries.accept(NexusBlock.item()));
         PayloadTypeRegistry.clientboundPlay().register(FrontierDashboardPayload.TYPE, FrontierDashboardPayload.CODEC);
         FrontierDashboardNetwork.registerSender((player, payload) -> {
             if (!ServerPlayNetworking.canSend(player, FrontierDashboardPayload.TYPE)) {

@@ -12,6 +12,7 @@ public final class WorldProgress {
     public static final int DIRECTIONAL_VERSION = 2;
     public static final int CHUNK_VERSION = 3;
     public static final int DIMENSION_VERSION = 4;
+    public static final int UPGRADE_VERSION = 5;
 
     private final int version;
     private FrontierSettings settings;
@@ -25,17 +26,22 @@ public final class WorldProgress {
     private final Set<String> claims;
     private final Map<String, Set<Long>> placedBlocks;
     private final Map<String, DimensionProgress> dimensions;
+    private final Set<String> upgrades;
 
     WorldProgress(int version, FrontierSettings settings, Origin origin, long earnedXp, long spendableXp,
                   int milestone, Map<UUID, Long> contributions, Set<String> claims,
                   Map<String, Set<Long>> placedBlocks, TerritoryBounds bounds, ChunkTerritory chunks,
-                  Map<String, DimensionProgress> dimensions) {
+                  Map<String, DimensionProgress> dimensions, Set<String> upgrades) {
         this.version = version;
         this.settings = Objects.requireNonNull(settings, "settings");
         this.origin = Objects.requireNonNull(origin, "origin");
-        if (version != versionFor(settings) || (settings.expansionMode() == FrontierSettings.ExpansionMode.DIRECTIONAL) != (bounds != null)
+        this.upgrades = upgrades == null || upgrades.isEmpty() ? null : Set.copyOf(upgrades);
+        int expectedVersion = this.upgrades == null ? versionFor(settings) : UPGRADE_VERSION;
+        if (version != expectedVersion || (settings.expansionMode() == FrontierSettings.ExpansionMode.DIRECTIONAL) != (bounds != null)
             || (settings.expansionMode() == FrontierSettings.ExpansionMode.CHUNK) != (chunks != null)
             || settings.dimensions().enabled() != (dimensions != null)
+            || (this.upgrades != null && (!this.upgrades.equals(Set.of(SurveyUpgrade.ID)) || chunks == null
+                || chunks.bootstrap()))
             || earnedXp < 0 || spendableXp < 0 || spendableXp > earnedXp
             || milestone < 0 || milestone >= settings.milestones().size()) {
             throw new IllegalArgumentException("Invalid Frontier progression data");
@@ -86,7 +92,7 @@ public final class WorldProgress {
             ? TerritoryBounds.start(origin, settings.startingWidth()) : null;
         return new WorldProgress(version, settings, origin, 0, 0, 0, Map.of(), Set.of(), Map.of(), bounds,
             settings.expansionMode() == FrontierSettings.ExpansionMode.CHUNK ? ChunkTerritory.BOOTSTRAP : null,
-            settings.dimensions().enabled() ? Map.of() : null);
+            settings.dimensions().enabled() ? Map.of() : null, null);
     }
 
     private static int versionFor(FrontierSettings settings) {
@@ -144,7 +150,47 @@ public final class WorldProgress {
     }
 
     public ChunkMap chunkMap() {
-        return chunks == null ? null : new ChunkMap(chunks, settings.chunkRules());
+        if (chunks == null) {
+            return null;
+        }
+        var rules = settings.chunkRules();
+        if (upgrades != null) {
+            rules = new ChunkRules(rules.bootstrapCost(), settings.surveyUpgrade().discountedCost(rules.cost()),
+                rules.maxChunks(), rules.adjacency());
+        }
+        return new ChunkMap(chunks, rules);
+    }
+
+    public SurveyUpgrade.Status surveyStatus() {
+        if (upgrades != null) {
+            return SurveyUpgrade.Status.OWNED;
+        }
+        if (chunks == null) {
+            return SurveyUpgrade.Status.WRONG_MODE;
+        }
+        var rules = settings.chunkRules();
+        if (chunks.unlocked().size() >= rules.maxChunks()) {
+            return SurveyUpgrade.Status.TERRITORY_FULL;
+        }
+        if (chunks.bootstrap()) {
+            return SurveyUpgrade.Status.STARTING_CHUNK;
+        }
+        return settings.surveyUpgrade().discountedCost(rules.cost()) < rules.cost()
+            ? SurveyUpgrade.Status.AVAILABLE : SurveyUpgrade.Status.NO_DISCOUNT;
+    }
+
+    public WorldProgress purchasedSurveyCopy(long quotedCost) {
+        if (surveyStatus() != SurveyUpgrade.Status.AVAILABLE) {
+            throw new IllegalStateException("Survey Lines is unavailable.");
+        }
+        if (quotedCost != settings.surveyUpgrade().price()) {
+            throw new IllegalStateException("The upgrade price changed. Review the upgrade again.");
+        }
+        if (spendableXp < quotedCost) {
+            throw new IllegalStateException("There is not enough spendable Frontier XP.");
+        }
+        return new WorldProgress(UPGRADE_VERSION, settings, origin, earnedXp, spendableXp - quotedCost, milestone,
+            contributions, claims, placedBlocks, bounds, chunks, dimensions, Set.of(SurveyUpgrade.ID));
     }
 
     public boolean customTerritory() {
@@ -245,7 +291,7 @@ public final class WorldProgress {
 
     public WorldProgress expandedCopy(TerritoryBounds.Edge edge, int expectedAllocation) {
         var copy = new WorldProgress(version, settings, origin, earnedXp, spendableXp, milestone,
-            contributions, claims, placedBlocks, bounds, chunks, dimensions);
+            contributions, claims, placedBlocks, bounds, chunks, dimensions, upgrades);
         copy.expand(edge, expectedAllocation);
         return copy;
     }
@@ -273,7 +319,7 @@ public final class WorldProgress {
             throw new IllegalStateException("There is not enough spendable Frontier XP.");
         }
         return new WorldProgress(version, settings, origin, earnedXp, spendableXp - quotedCost, milestone,
-            contributions, claims, placedBlocks, null, chunks.with(cell), dimensions);
+            contributions, claims, placedBlocks, null, chunks.with(cell), dimensions, upgrades);
     }
 
     public FrontierSettings.Milestone stage() {

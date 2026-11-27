@@ -6,6 +6,7 @@
   "expansionMode": "CLASSIC",
   "chunkRules": {"bootstrapCost": 2, "cost": 6, "maxChunks": 1024, "adjacency": "EDGE"},
   "dimensions": {"enabled": false},
+  "surveyUpgrade": {"price": 12, "discountPercent": 20},
   "startingWidth": 1,
   "maximumWidth": 59999968,
   "animationTicks": 12,

@@ -280,6 +280,44 @@ class ProgressionTest {
             DimensionRules.END, dimensionRule(DimensionRules.Mode.INDEPENDENT, 0, 10, 0))));
     }
 
+    @Test
+    void surveyLinesPurchasesOnceAndUpdatesTheServerQuoteAcrossSaves() throws IOException {
+        assertEquals(SurveyUpgrade.Status.WRONG_MODE, start(defaults()).surveyStatus());
+        var world = start(defaults().withExpansionMode(FrontierSettings.ExpansionMode.CHUNK)
+            .withDimensions(DimensionRules.DISABLED.withEnabled(true)));
+        assertEquals(SurveyUpgrade.Status.STARTING_CHUNK, world.surveyStatus());
+        assertThrows(IllegalStateException.class, () -> world.purchasedSurveyCopy(12));
+        world.award(null, 35);
+        var ready = world.claimedCopy(world.originChunk(), 2);
+        assertEquals(SurveyUpgrade.Status.AVAILABLE, ready.surveyStatus());
+        assertThrows(IllegalStateException.class, () -> ready.purchasedSurveyCopy(11));
+
+        var upgraded = ready.purchasedSurveyCopy(12);
+        assertEquals(33, ready.spendableXp());
+        assertEquals(21, upgraded.spendableXp());
+        assertEquals(35, upgraded.earnedXp());
+        assertEquals(5, upgraded.chunkMap().cost());
+        var neighbour = new ChunkCell(upgraded.originChunk().x() + 1, upgraded.originChunk().z());
+        assertThrows(IllegalStateException.class, () -> upgraded.claimedCopy(neighbour, 6));
+        var claimed = upgraded.claimedCopy(neighbour, 5);
+        Path save = directory.resolve("survey-lines.json");
+        ProgressFiles.writeWorld(save, claimed);
+        var loaded = ProgressFiles.readWorld(save);
+        assertEquals(SurveyUpgrade.Status.OWNED, loaded.surveyStatus());
+        assertEquals(5, loaded.chunkMap().cost());
+        assertEquals(2, loaded.chunkMap().size());
+        assertEquals(16, loaded.spendableXp());
+        assertTrue(loaded.settings().dimensions().enabled());
+        assertThrows(IllegalStateException.class, () -> loaded.purchasedSurveyCopy(12));
+    }
+
+    @Test
+    void surveySavingsRoundDownSafelyForAnySupportedChunkCost() {
+        assertEquals(1, SurveyUpgrade.DEFAULT.discountedCost(1));
+        assertEquals(5, SurveyUpgrade.DEFAULT.discountedCost(6));
+        assertEquals(7_378_697_629_483_820_646L, SurveyUpgrade.DEFAULT.discountedCost(Long.MAX_VALUE));
+    }
+
     private static DimensionRules.Rule dimensionRule(DimensionRules.Mode mode, long entry, long xp, long worldXp) {
         return new DimensionRules.Rule(mode, entry, BigDecimal.ONE,
             List.of(new DimensionRules.Step(0, 16, 0), new DimensionRules.Step(xp, 32, worldXp)), List.of());

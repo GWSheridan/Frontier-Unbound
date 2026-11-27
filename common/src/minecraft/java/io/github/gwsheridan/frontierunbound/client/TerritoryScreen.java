@@ -19,7 +19,7 @@ final class TerritoryScreen extends Screen {
     private static final int TEXT = 0xfff5e8c5;
     private static final int MUTED = 0xffc4d8ca;
     private static final int CURRENT = 0xff658f76;
-    private final DashboardScreen parent;
+    private final Screen parent;
     private final Map<Edge, Button> edges = new EnumMap<>(Edge.class);
     private Button confirm;
     private Edge selected;
@@ -28,7 +28,7 @@ final class TerritoryScreen extends Screen {
     private int top;
     private int panelWidth;
 
-    TerritoryScreen(DashboardScreen parent) {
+    TerritoryScreen(Screen parent) {
         super(label("title"));
         this.parent = parent;
     }
@@ -75,7 +75,11 @@ final class TerritoryScreen extends Screen {
         updateButtons(overview);
         if (confirm.active) {
             minecraft.getConnection().sendCommand("frontier expand " + selected.id() + " " + previewAllocation);
-            parent.afterWorldAction();
+            if (parent instanceof DashboardScreen dashboard) {
+                dashboard.afterWorldAction();
+            } else {
+                onClose();
+            }
         }
     }
 

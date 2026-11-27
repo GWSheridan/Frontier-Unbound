@@ -30,7 +30,7 @@ final class ChunkMapScreen extends Screen {
     private static final int AVAILABLE = 0xff947443;
     private static final int LOCKED = 0xff293b32;
 
-    private final DashboardScreen parent;
+    private final Screen parent;
     private ChunkCell center;
     private ChunkCell selected;
     private Button confirm;
@@ -39,7 +39,7 @@ final class ChunkMapScreen extends Screen {
     private int panelWidth;
     private int detailsX;
 
-    ChunkMapScreen(DashboardScreen parent) {
+    ChunkMapScreen(Screen parent) {
         super(label("title"));
         this.parent = parent;
     }

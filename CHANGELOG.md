@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-alpha.9
+
+- Added the craftable Basic Frontier Nexus, with an animated emerald face and shortcuts to the World Dashboard, territory map, and World Upgrades.
+- Added Survey Lines, a shared Expansion upgrade that costs spendable world FXP and reduces neighbouring chunk unlock prices. The purchase and discount persist across restarts and apply to every Nexus in the world.
+
 ## 0.1.0-alpha.8
 
 - Added opt-in dimension progression with independent, shared, or linked Frontier XP and configurable travel gates, territory milestones, and rewards.

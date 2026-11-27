@@ -4,10 +4,14 @@ import io.github.gwsheridan.frontierunbound.FrontierCommands;
 import io.github.gwsheridan.frontierunbound.FrontierDashboardNetwork;
 import io.github.gwsheridan.frontierunbound.FrontierDashboardPayload;
 import io.github.gwsheridan.frontierunbound.FrontierServer;
+import io.github.gwsheridan.frontierunbound.NexusBlock;
 import io.github.gwsheridan.frontierunbound.client.FrontierDashboardClient;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
+import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
@@ -18,18 +22,29 @@ import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.event.server.ServerStoppingEvent;
 import net.minecraftforge.eventbus.api.listener.Priority;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.fml.loading.FMLEnvironment;
 import net.minecraftforge.network.ChannelBuilder;
 import net.minecraftforge.network.NetworkDirection;
+import net.minecraftforge.registries.RegisterEvent;
 
 @Mod(FrontierServer.MOD_ID)
 public final class ForgeEntrypoint {
-    public ForgeEntrypoint() {
+    public ForgeEntrypoint(FMLJavaModLoadingContext context) {
+        RegisterEvent.getBus(context.getModBusGroup()).addListener(event -> {
+            event.register(Registries.BLOCK, NexusBlock.ID, NexusBlock::new);
+            event.register(Registries.ITEM, NexusBlock.ID, NexusBlock::createItem);
+        });
+        BuildCreativeModeTabContentsEvent.BUS.addListener(event -> {
+            if (event.getTabKey().equals(CreativeModeTabs.FUNCTIONAL_BLOCKS)) {
+                event.accept(NexusBlock.item());
+            }
+        });
         var channel = ChannelBuilder.named(FrontierDashboardPayload.TYPE.id()).networkProtocolVersion(1)
             .optional().simpleChannel();
         channel.messageBuilder(FrontierDashboardPayload.class, NetworkDirection.PLAY_TO_CLIENT)
             .codec(FrontierDashboardPayload.CODEC)
-            .consumerMainThread((payload, context) -> FrontierDashboardNetwork.receive(context.getConnection(), payload))
+            .consumerMainThread((payload, packetContext) -> FrontierDashboardNetwork.receive(packetContext.getConnection(), payload))
             .add();
         channel.build();
         FrontierDashboardNetwork.registerSender((player, payload) -> {

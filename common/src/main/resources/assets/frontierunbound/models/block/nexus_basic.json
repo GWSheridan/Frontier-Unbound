@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/orientable_with_bottom",
+  "textures": {
+    "front": "frontierunbound:block/nexus_basic_front",
+    "side": "frontierunbound:block/nexus_basic_side",
+    "top": "frontierunbound:block/nexus_basic_top",
+    "bottom": "frontierunbound:block/nexus_basic_bottom"
+  }
+}

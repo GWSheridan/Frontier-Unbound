@@ -100,10 +100,10 @@ public final class ProgressFiles {
     private record Snapshot(int version, FrontierSettings settings, WorldProgress.Origin origin, Long earnedXp,
                             Long spendableXp, Integer milestone, Map<UUID, Long> contributions,
                             Set<String> claims, Map<String, Set<Long>> placedBlocks, TerritoryBounds bounds,
-                            ChunkTerritory chunks, Map<String, DimensionProgress> dimensions) {
+                            ChunkTerritory chunks, Map<String, DimensionProgress> dimensions, Set<String> upgrades) {
         WorldProgress toWorld() {
             return new WorldProgress(version, settings, origin, earnedXp, spendableXp, milestone, contributions,
-                claims, placedBlocks, bounds, chunks, dimensions);
+                claims, placedBlocks, bounds, chunks, dimensions, upgrades);
         }
     }
 }

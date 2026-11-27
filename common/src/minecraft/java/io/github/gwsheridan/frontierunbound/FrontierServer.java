@@ -500,8 +500,7 @@ public final class FrontierServer {
 
     private boolean syncDashboard(ServerPlayer player, ProgressOverview overview) {
         UUID id = player.getUUID();
-        var payload = overview == null ? FrontierDashboardPayload.INACTIVE
-            : new FrontierDashboardPayload(overview, progress.contribution(id), travel.overview(progress));
+        var payload = dashboardPayload(player, overview);
         if (payload.equals(lastDashboard.get(id))) {
             return true;
         }
@@ -510,6 +509,22 @@ public final class FrontierServer {
         }
         lastDashboard.put(id, payload);
         return true;
+    }
+
+    public void openNexus(ServerPlayer player) {
+        var overview = progress == null ? null : ProgressOverview.from(progress);
+        FrontierDashboardNetwork.send(player, dashboardPayload(player, overview).openingNexus());
+    }
+
+    private FrontierDashboardPayload dashboardPayload(ServerPlayer player, ProgressOverview overview) {
+        if (overview == null) {
+            return FrontierDashboardPayload.INACTIVE;
+        }
+        var settings = progress.settings();
+        var survey = new FrontierDashboardPayload.Survey(settings.surveyUpgrade(), progress.surveyStatus(),
+            settings.chunkRules().cost());
+        return new FrontierDashboardPayload(overview, progress.contribution(player.getUUID()), travel.overview(progress),
+            survey, false);
     }
 
     private void observe(ServerPlayer player) {
@@ -671,15 +686,21 @@ public final class FrontierServer {
 
     public void expand(TerritoryBounds.Edge edge, int expectedAllocation) throws IOException {
         var expanded = progress.expandedCopy(edge, expectedAllocation);
-        saveExpansion(expanded, FrontierNotice.territory(null, expanded.width(), expanded.depth()));
+        saveTerritoryChange(expanded, FrontierNotice.territory(null, expanded.width(), expanded.depth()));
     }
 
     public void claim(ChunkCell cell, long quotedCost) throws IOException {
         var expanded = progress.claimedCopy(cell, quotedCost);
-        saveExpansion(expanded, FrontierNotice.chunkClaimed(cell));
+        saveTerritoryChange(expanded, FrontierNotice.chunkClaimed(cell));
     }
 
-    private void saveExpansion(WorldProgress expanded, Component message) throws IOException {
+    public void purchaseSurvey(long quotedCost) throws IOException {
+        var upgraded = progress.purchasedSurveyCopy(quotedCost);
+        saveTerritoryChange(upgraded, FrontierNotice.message(Component.translatable("frontierunbound.nexus.survey_acquired"),
+            Component.translatable("frontierunbound.nexus.new_price", upgraded.chunkMap().cost())));
+    }
+
+    private void saveTerritoryChange(WorldProgress expanded, Component message) throws IOException {
         ProgressFiles.writeWorld(save, expanded);
         progress = expanded;
         dirty = false;

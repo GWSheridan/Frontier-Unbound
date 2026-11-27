@@ -11,6 +11,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import io.github.gwsheridan.frontierunbound.progression.Difficulty;
 import io.github.gwsheridan.frontierunbound.progression.ChunkCell;
+import io.github.gwsheridan.frontierunbound.progression.SurveyUpgrade;
 import io.github.gwsheridan.frontierunbound.progression.TerritoryBounds;
 import java.io.IOException;
 import java.util.Locale;
@@ -38,6 +39,9 @@ public final class FrontierCommands {
             .then(literal("level").executes(context -> stats(context.getSource())))
             .then(literal("leaderboard").executes(context -> leaderboard(context.getSource())))
             .then(literal("return").executes(context -> returnToOverworld(context.getSource())))
+            .then(literal("upgrade").requires(FrontierCommands::canExpand)
+                .then(literal(SurveyUpgrade.ID).then(argument("quotedCost", LongArgumentType.longArg(1))
+                    .executes(context -> purchaseSurvey(context.getSource(), LongArgumentType.getLong(context, "quotedCost"))))))
             .then(literal("claim").requires(FrontierCommands::canExpand)
                 .then(argument("chunkX", IntegerArgumentType.integer()).then(argument("chunkZ", IntegerArgumentType.integer())
                     .then(argument("quotedCost", LongArgumentType.longArg(1)).executes(context -> claim(context.getSource(),
@@ -158,6 +162,22 @@ public final class FrontierCommands {
             active(source).claim(cell, quotedCost);
             return 1;
         } catch (IOException | IllegalStateException e) {
+            throw ERROR.create(e.getMessage());
+        }
+    }
+
+    private static int purchaseSurvey(CommandSourceStack source, long quotedCost) throws CommandSyntaxException {
+        try {
+            active(source).purchaseSurvey(quotedCost);
+            return 1;
+        } catch (IOException | IllegalStateException | CommandSyntaxException e) {
+            if (source.getEntity() instanceof ServerPlayer player) {
+                var detail = e instanceof IOException ? Component.translatable("frontierunbound.nexus.save_failed")
+                    : Component.literal(e.getMessage());
+                player.sendOverlayMessage(FrontierNotice.message(
+                    Component.translatable("frontierunbound.nexus.purchase_failed"), detail));
+                return 0;
+            }
             throw ERROR.create(e.getMessage());
         }
     }

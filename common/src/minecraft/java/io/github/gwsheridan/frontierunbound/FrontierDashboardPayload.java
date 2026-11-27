@@ -8,6 +8,7 @@ import io.github.gwsheridan.frontierunbound.progression.Difficulty;
 import io.github.gwsheridan.frontierunbound.progression.DimensionOverview;
 import io.github.gwsheridan.frontierunbound.progression.DimensionRules;
 import io.github.gwsheridan.frontierunbound.progression.ProgressOverview;
+import io.github.gwsheridan.frontierunbound.progression.SurveyUpgrade;
 import io.github.gwsheridan.frontierunbound.progression.TerritoryBounds;
 import io.netty.handler.codec.DecoderException;
 import java.util.HashSet;
@@ -18,13 +19,18 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 
-public record FrontierDashboardPayload(ProgressOverview overview, long contribution, List<DimensionOverview> dimensions)
+public record FrontierDashboardPayload(ProgressOverview overview, long contribution, List<DimensionOverview> dimensions,
+                                       Survey survey, boolean openNexus)
     implements CustomPacketPayload {
     public static final Type<FrontierDashboardPayload> TYPE =
-        new Type<>(Identifier.fromNamespaceAndPath(FrontierServer.MOD_ID, "dashboard_v4"));
+        new Type<>(Identifier.fromNamespaceAndPath(FrontierServer.MOD_ID, "dashboard_v5"));
     public static final StreamCodec<RegistryFriendlyByteBuf, FrontierDashboardPayload> CODEC =
         StreamCodec.of((buffer, value) -> value.write(buffer), FrontierDashboardPayload::read);
-    public static final FrontierDashboardPayload INACTIVE = new FrontierDashboardPayload(null, 0, List.of());
+    public static final FrontierDashboardPayload INACTIVE = new FrontierDashboardPayload(null, 0, List.of(), null, false);
+
+    public FrontierDashboardPayload openingNexus() {
+        return new FrontierDashboardPayload(overview, contribution, dimensions, survey, true);
+    }
 
     @Override
     public Type<FrontierDashboardPayload> type() {
@@ -32,6 +38,7 @@ public record FrontierDashboardPayload(ProgressOverview overview, long contribut
     }
 
     private void write(RegistryFriendlyByteBuf buffer) {
+        buffer.writeBoolean(openNexus);
         buffer.writeBoolean(overview != null);
         if (overview == null) {
             return;
@@ -88,11 +95,16 @@ public record FrontierDashboardPayload(ProgressOverview overview, long contribut
                 buffer.writeVarLong(dimension.nextOverworldXp());
             }
         }
+        buffer.writeVarLong(survey.definition().price());
+        buffer.writeVarInt(survey.definition().discountPercent());
+        buffer.writeEnum(survey.status());
+        buffer.writeVarLong(survey.standardCost());
     }
 
     private static FrontierDashboardPayload read(RegistryFriendlyByteBuf buffer) {
+        boolean openNexus = buffer.readBoolean();
         if (!buffer.readBoolean()) {
-            return INACTIVE;
+            return openNexus ? INACTIVE.openingNexus() : INACTIVE;
         }
         String stage = buffer.readUtf(80);
         var difficulty = buffer.readEnum(Difficulty.class);
@@ -126,7 +138,9 @@ public record FrontierDashboardPayload(ProgressOverview overview, long contribut
                     buffer.readVarInt(), buffer.readVarLong(), buffer.readVarLong())
                 : new DimensionOverview(id, null, true, false, 0, 0, 0, 0, 0, 0, 0));
         }
-        return new FrontierDashboardPayload(overview, contribution, List.copyOf(dimensions));
+        var definition = new SurveyUpgrade(buffer.readVarLong(), buffer.readVarInt());
+        var survey = new Survey(definition, buffer.readEnum(SurveyUpgrade.Status.class), buffer.readVarLong());
+        return new FrontierDashboardPayload(overview, contribution, List.copyOf(dimensions), survey, openNexus);
     }
 
     private static ChunkMap readChunks(RegistryFriendlyByteBuf buffer) {
@@ -143,5 +157,8 @@ public record FrontierDashboardPayload(ProgressOverview overview, long contribut
             }
         }
         return new ChunkMap(new ChunkTerritory(cells), rules);
+    }
+
+    public record Survey(SurveyUpgrade definition, SurveyUpgrade.Status status, long standardCost) {
     }
 }

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "frontierunbound:block/nexus_basic"
+    },
+    "facing=east": {
+      "model": "frontierunbound:block/nexus_basic",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "frontierunbound:block/nexus_basic",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "frontierunbound:block/nexus_basic",
+      "y": 270
+    }
+  }
+}
