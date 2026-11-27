@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-alpha.2
+
+- Show territory expansions and stage milestones in a configurable on-screen notification.
+- Added a live notification preview with visibility, scale, and position controls under Options.
+
 ## 0.1.0-alpha.1
 
 - Added cooperative Frontier XP, ten progression stages and incremental Overworld border expansion.

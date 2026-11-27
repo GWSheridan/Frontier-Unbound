@@ -47,3 +47,39 @@ jobs:
           name: frontier-unbound-${{ matrix.loader }}
           path: ${{ matrix.loader }}/build/libs/frontier-unbound-*-${{ matrix.loader }}.jar
           if-no-files-found: error
+
+  prerelease:
+    if: >-
+      github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') &&
+      (contains(github.ref_name, '-alpha.') || contains(github.ref_name, '-beta.'))
+    needs: [test, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: frontier-unbound-*
+          path: release
+          merge-multiple: true
+      - name: Verify and publish the prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(sed -n 's/^mod_version=//p' gradle.properties)
+          minecraft=$(sed -n 's/^minecraft_version=//p' gradle.properties)
+          [[ "$RELEASE_TAG" == "v$version" ]]
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-(alpha|beta)\.[0-9]+$ ]]
+          match="frontier-unbound-$version-$minecraft"
+          for loader in fabric forge neoforge; do
+            test -s "release/$match-$loader.jar"
+          done
+          (cd release && sha256sum "$match"-{fabric,forge,neoforge}.jar > SHA256SUMS.txt)
+          gh release create "$RELEASE_TAG" --verify-tag --prerelease \
+            --title "Frontier Unbound $version" \
+            --notes "Development build for Minecraft Java Edition $minecraft. See the [Wiki](https://github.com/$GITHUB_REPOSITORY/wiki) for installation and gameplay guides." \
+            "release/$match"-{fabric,forge,neoforge}.jar release/SHA256SUMS.txt

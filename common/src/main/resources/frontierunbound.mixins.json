@@ -10,7 +10,7 @@
     "ServerPlayerGameModeMixin",
     "ServerPlayerMixin"
   ],
-  "client": ["client.AdvancementTabMixin"],
+  "client": ["client.AdvancementTabMixin", "client.HudMixin", "client.OptionsScreenMixin"],
   "injectors": {"defaultRequire": 1},
   "overwrites": {"requireAnnotations": true}
 }

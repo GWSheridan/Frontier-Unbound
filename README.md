@@ -14,6 +14,8 @@ In a new world, the mod looks for dry ground near the vanilla spawn and starts a
 
 Installation, configuration and gameplay guides are available in the [Frontier Unbound Wiki](https://github.com/GWSheridan/Frontier-Unbound/wiki).
 
+Territory updates appear briefly in the top-left corner. Open **Options → Frontier Notifications** to change their position, scale, or visibility. The preview updates as you adjust the controls.
+
 Existing worlds require opt-in. `/frontier admin activate` explains the territory change. An administrator can then run `/frontier admin activate confirm` once the starting location and width are suitable. Activation can put existing builds outside the accessible territory.
 
 ## Configuration

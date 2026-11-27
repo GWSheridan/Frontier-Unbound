@@ -404,12 +404,16 @@ public final class FrontierServer {
     }
 
     private void updateTerritory(int previousWidth, String previousStage) {
-        if (progress.width() != previousWidth) {
+        boolean expanded = progress.width() != previousWidth;
+        boolean reachedStage = !progress.stage().stage().equals(previousStage);
+        if (expanded) {
             applyBorder(true);
         }
-        if (!progress.stage().stage().equals(previousStage)) {
-            var message = Component.translatable("frontierunbound.stage.reached", progress.stage().name());
-            server.getPlayerList().broadcastSystemMessage(message, false);
+        if (expanded || reachedStage) {
+            var message = FrontierNotice.territory(reachedStage ? progress.stage().name() : null, progress.width());
+            server.getPlayerList().getPlayers().forEach(player -> player.sendOverlayMessage(message));
+        }
+        if (reachedStage) {
             server.getPlayerList().getPlayers().forEach(this::syncAdvancements);
         }
     }
