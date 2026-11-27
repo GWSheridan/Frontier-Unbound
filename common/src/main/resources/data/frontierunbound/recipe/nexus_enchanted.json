@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "OOO",
+    "ANA",
+    " B "
+  ],
+  "key": {
+    "O": "minecraft:crying_obsidian",
+    "A": "minecraft:amethyst_shard",
+    "N": "frontierunbound:nexus_advanced",
+    "B": "minecraft:enchanted_book"
+  },
+  "result": {
+    "id": "frontierunbound:nexus_enchanted"
+  }
+}

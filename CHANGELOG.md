@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-alpha.12
+
+- Added the Enchanted Frontier Nexus with an animated amethyst core and an upgrade recipe that uses an Advanced Nexus.
+- Added Frontier Ward, which reduces damage from hostile mobs to players inside unlocked Overworld territory.
+- Added Nether Wayfinding, which lowers earned FXP requirements for Nether territory milestones and applies immediately to an already visited Nether.
+- Extended the previous bundled upgrade catalogue while preserving purchases and custom catalogues.
+
 ## 0.1.0-alpha.11
 
 - Added the Advanced Frontier Nexus with a recessed slate face, animated survey lens, and an upgrade recipe that uses a Reinforced Nexus.

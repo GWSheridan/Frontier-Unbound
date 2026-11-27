@@ -399,7 +399,7 @@ class ProgressionTest {
         json.remove("upgradeCatalogVersion");
         Files.writeString(save, json.toString());
         var migrated = ProgressFiles.readWorld(save);
-        assertEquals(8, migrated.settings().upgrades().size());
+        assertEquals(10, migrated.settings().upgrades().size());
         assertTrue(migrated.ownsUpgrade("prospectors_ledger"));
         assertEquals(100, migrated.spendableXp());
 
@@ -414,6 +414,76 @@ class ProgressionTest {
         assertEquals(6, custom.settings().upgrades().size());
         assertEquals(13, custom.upgrade(SurveyUpgrade.ID).price());
         assertTrue(custom.ownsUpgrade("prospectors_ledger"));
+    }
+
+    @Test
+    void priorAdvancedCatalogGainsBothEnchantedDefinitionsAndKeepsPurchasedIds() throws IOException {
+        var world = start(defaults());
+        world.award(null, 200);
+        var advanced = world.purchasedUpgradeCopy("vanguard_discipline", 65, NexusTier.ADVANCED);
+        Path save = directory.resolve("alpha-11-catalog.json");
+        ProgressFiles.writeWorld(save, advanced);
+        var json = com.google.gson.JsonParser.parseString(Files.readString(save)).getAsJsonObject();
+        json.getAsJsonObject("settings").add("upgrades", new com.google.gson.Gson()
+            .toJsonTree(UpgradeDefinition.advancedDefaults(SurveyUpgrade.DEFAULT)));
+        json.addProperty("upgradeCatalogVersion", 1);
+        Files.writeString(save, json.toString());
+
+        var migrated = ProgressFiles.readWorld(save);
+        assertEquals(10, migrated.settings().upgrades().size());
+        assertTrue(migrated.ownsUpgrade("vanguard_discipline"));
+        assertEquals(135, migrated.spendableXp());
+        assertEquals(10F, migrated.reduceHostileDamage(10F));
+        assertThrows(IllegalStateException.class,
+            () -> migrated.purchasedUpgradeCopy("frontier_ward", 80, NexusTier.ADVANCED));
+        var warded = migrated.purchasedUpgradeCopy("frontier_ward", 80, NexusTier.ENCHANTED);
+        assertEquals(8F, warded.reduceHostileDamage(10F), 0.0001F);
+        assertEquals(55, warded.spendableXp());
+        assertEquals(UpgradeDefinition.Status.NETHER_INACTIVE, warded.upgradeStatus(warded.upgrade("nether_wayfinding")));
+    }
+
+    @Test
+    void netherWayfindingReevaluatesTheBorderAndLeavesTheEntryGateAndEndAlone() throws IOException {
+        var dimensions = DimensionRules.DISABLED.withEnabled(true);
+        var world = start(defaults().withDimensions(dimensions));
+        world.award(null, 119);
+        assertEquals(500, DimensionOverview.from(DimensionRules.NETHER, world).nextXp());
+        var early = world.purchasedUpgradeCopy("nether_wayfinding", 90, NexusTier.ENCHANTED);
+        assertFalse(early.canEnter(DimensionRules.NETHER));
+        assertEquals(120, DimensionOverview.from(DimensionRules.NETHER, early).entryXp());
+        assertEquals(400, DimensionOverview.from(DimensionRules.NETHER, early).nextXp());
+        assertEquals(5000, DimensionOverview.from(DimensionRules.END, early).nextXp());
+
+        world.award(null, 1);
+        assertTrue(world.enterDimension(DimensionRules.NETHER, new WorldProgress.Origin(0, 64, 0)));
+        world.awardDimension(DimensionRules.NETHER, 450);
+        assertEquals(64, DimensionOverview.from(DimensionRules.NETHER, world).width());
+        var expanded = world.purchasedUpgradeCopy("nether_wayfinding", 90, NexusTier.ENCHANTED);
+        assertEquals(96, DimensionOverview.from(DimensionRules.NETHER, expanded).width());
+        assertEquals(1200, DimensionOverview.from(DimensionRules.NETHER, expanded).nextXp());
+        assertEquals(450, expanded.dimension(DimensionRules.NETHER).spendable());
+        assertEquals(120, expanded.earnedXp());
+        Path save = directory.resolve("nether-wayfinding.json");
+        ProgressFiles.writeWorld(save, expanded);
+        assertEquals(96, DimensionOverview.from(DimensionRules.NETHER, ProgressFiles.readWorld(save)).width());
+    }
+
+    @Test
+    void netherWayfindingPreservesLinkedOverworldRequirements() throws IOException {
+        var rules = new DimensionRules(true, Map.of(DimensionRules.NETHER,
+            new DimensionRules.Rule(DimensionRules.Mode.LINKED, 120, BigDecimal.ONE, List.of(
+                new DimensionRules.Step(0, 64, 0), new DimensionRules.Step(500, 96, 900)), List.of())));
+        var world = start(defaults().withDimensions(rules));
+        world.award(null, 120);
+        assertTrue(world.enterDimension(DimensionRules.NETHER, new WorldProgress.Origin(0, 64, 0)));
+        world.awardDimension(DimensionRules.NETHER, 450);
+        var upgraded = world.purchasedUpgradeCopy("nether_wayfinding", 90, NexusTier.ENCHANTED);
+        var blocked = DimensionOverview.from(DimensionRules.NETHER, upgraded);
+        assertEquals(64, blocked.width());
+        assertEquals(400, blocked.nextXp());
+        assertEquals(900, blocked.nextOverworldXp());
+        upgraded.award(null, 780);
+        assertEquals(96, DimensionOverview.from(DimensionRules.NETHER, upgraded).width());
     }
 
     @Test

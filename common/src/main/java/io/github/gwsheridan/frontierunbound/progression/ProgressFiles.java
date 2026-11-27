@@ -103,7 +103,8 @@ public final class ProgressFiles {
                             ChunkTerritory chunks, Map<String, DimensionProgress> dimensions, Set<String> upgrades,
                             int upgradeCatalogVersion) {
         WorldProgress toWorld() {
-            var worldSettings = upgradeCatalogVersion == 0 ? settings.migrateReinforcedCatalog() : settings;
+            var worldSettings = upgradeCatalogVersion < WorldProgress.CURRENT_UPGRADE_CATALOG
+                ? settings.migrateUpgradeCatalog(upgradeCatalogVersion) : settings;
             return new WorldProgress(version, worldSettings, origin, earnedXp, spendableXp, milestone, contributions,
                 claims, placedBlocks, bounds, chunks, dimensions, upgrades);
         }

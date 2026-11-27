@@ -280,6 +280,8 @@ final class UpgradeTreeScreen extends Screen {
             case HARVEST_BONUS -> "harvest_bonus_short";
             case COMBAT_BONUS -> "combat_bonus_short";
             case BIOME_BONUS -> "biome_bonus_short";
+            case HOSTILE_DAMAGE_REDUCTION -> "hostile_damage_reduction_short";
+            case NETHER_MILESTONE_DISCOUNT -> "nether_discount_short";
         }, definition.value()), left, y + 20, NexusScreen.TEXT, 1);
         line(graphics, shortPrerequisites(definition), left, y + 30, NexusScreen.MUTED, 1);
         if (y + 50 < footer) {
@@ -332,6 +334,8 @@ final class UpgradeTreeScreen extends Screen {
             case HARVEST_BONUS -> "harvest_bonus";
             case COMBAT_BONUS -> "combat_bonus";
             case BIOME_BONUS -> "biome_bonus";
+            case HOSTILE_DAMAGE_REDUCTION -> "hostile_damage_reduction";
+            case NETHER_MILESTONE_DISCOUNT -> "nether_discount";
         }, definition.value());
     }
 

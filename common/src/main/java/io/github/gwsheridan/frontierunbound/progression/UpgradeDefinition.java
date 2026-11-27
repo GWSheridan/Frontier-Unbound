@@ -33,6 +33,15 @@ public record UpgradeDefinition(String id, String name, Branch branch, NexusTier
     }
 
     static List<UpgradeDefinition> defaults(SurveyUpgrade survey) {
+        var definitions = new ArrayList<>(advancedDefaults(survey));
+        definitions.add(new UpgradeDefinition("frontier_ward", "Frontier Ward", Branch.PROTECTION, NexusTier.ENCHANTED,
+            80, Effect.HOSTILE_DAMAGE_REDUCTION, 20, List.of()));
+        definitions.add(new UpgradeDefinition("nether_wayfinding", "Nether Wayfinding", Branch.DIMENSIONS, NexusTier.ENCHANTED,
+            90, Effect.NETHER_MILESTONE_DISCOUNT, 20, List.of()));
+        return List.copyOf(definitions);
+    }
+
+    static List<UpgradeDefinition> advancedDefaults(SurveyUpgrade survey) {
         var definitions = new ArrayList<>(reinforcedDefaults(survey));
         definitions.add(new UpgradeDefinition("vanguard_discipline", "Vanguard Discipline", Branch.COMBAT, NexusTier.ADVANCED,
             65, Effect.COMBAT_BONUS, 2, List.of()));
@@ -105,7 +114,8 @@ public record UpgradeDefinition(String id, String name, Branch branch, NexusTier
     public enum Branch { EXPANSION, MINING, AGRICULTURE, COMBAT, EXPLORATION, PROTECTION, DIMENSIONS, FORTUNE, AUTOMATION, MASTERY }
 
     public enum Effect {
-        CHUNK_DISCOUNT(90), MINING_BONUS(100), HARVEST_BONUS(100), COMBAT_BONUS(100), BIOME_BONUS(100);
+        CHUNK_DISCOUNT(90), MINING_BONUS(100), HARVEST_BONUS(100), COMBAT_BONUS(100), BIOME_BONUS(100),
+        HOSTILE_DAMAGE_REDUCTION(90), NETHER_MILESTONE_DISCOUNT(90);
 
         private final int maximum;
 
@@ -114,5 +124,7 @@ public record UpgradeDefinition(String id, String name, Branch branch, NexusTier
         }
     }
 
-    public enum Status { AVAILABLE, OWNED, PREREQUISITE, WRONG_MODE, STARTING_CHUNK, TERRITORY_FULL, NO_EFFECT }
+    public enum Status {
+        AVAILABLE, OWNED, PREREQUISITE, WRONG_MODE, STARTING_CHUNK, TERRITORY_FULL, NO_EFFECT, NETHER_INACTIVE, NETHER_NO_EFFECT
+    }
 }

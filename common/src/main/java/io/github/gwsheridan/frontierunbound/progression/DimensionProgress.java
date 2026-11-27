@@ -14,8 +14,8 @@ public record DimensionProgress(WorldProgress.Origin origin, long earned, long s
         return TerritoryBounds.start(origin, rule.steps().get(step).width());
     }
 
-    DimensionProgress advance(DimensionRules.Rule rule, long worldXp, FrontierSettings settings) {
-        int upgraded = rule.advance(step, earned, worldXp, settings);
+    DimensionProgress advance(DimensionRules.Rule rule, long worldXp, FrontierSettings settings, int discount) {
+        int upgraded = rule.advance(step, earned, worldXp, settings, discount);
         return upgraded == step ? this : new DimensionProgress(origin, earned, spendable, upgraded);
     }
 }

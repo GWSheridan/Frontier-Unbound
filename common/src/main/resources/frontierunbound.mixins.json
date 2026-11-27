@@ -13,6 +13,7 @@
     "PlayerAdvancementsMixin",
     "PlayerSpawnFinderMixin",
     "PortalForcerMixin",
+    "ServerPlayerDamageMixin",
     "ServerPlayerGameModeMixin",
     "ServerPlayerTeleportMixin",
     "WorldBorderMixin",

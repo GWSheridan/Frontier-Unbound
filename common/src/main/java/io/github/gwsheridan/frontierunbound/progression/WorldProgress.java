@@ -14,9 +14,10 @@ public final class WorldProgress {
     public static final int DIMENSION_VERSION = 4;
     public static final int SURVEY_VERSION = 5;
     public static final int UPGRADE_VERSION = 6;
+    static final int CURRENT_UPGRADE_CATALOG = 2;
 
     private final int version;
-    private final int upgradeCatalogVersion = 1;
+    private final int upgradeCatalogVersion = CURRENT_UPGRADE_CATALOG;
     private FrontierSettings settings;
     private final Origin origin;
     private long earnedXp;
@@ -59,7 +60,9 @@ public final class WorldProgress {
                 var definition = upgrade(id);
                 if (definition == null || !this.upgrades.containsAll(definition.requires())
                     || (definition.effect() == UpgradeDefinition.Effect.CHUNK_DISCOUNT
-                        && (chunks == null || chunks.bootstrap()))) {
+                        && (chunks == null || chunks.bootstrap()))
+                    || (definition.effect() == UpgradeDefinition.Effect.NETHER_MILESTONE_DISCOUNT
+                        && settings.dimensions().rule(DimensionRules.NETHER) == null)) {
                     throw new IllegalArgumentException("Invalid saved world upgrade " + id);
                 }
             }
@@ -209,6 +212,19 @@ public final class WorldProgress {
             && projectedChunkCost(definition) == neighbouringChunkCost()) {
             return UpgradeDefinition.Status.NO_EFFECT;
         }
+        if (definition.effect() == UpgradeDefinition.Effect.NETHER_MILESTONE_DISCOUNT) {
+            var rule = settings.dimensions().rule(DimensionRules.NETHER);
+            if (rule == null) {
+                return UpgradeDefinition.Status.NETHER_INACTIVE;
+            }
+            int current = dimensionDiscount(DimensionRules.NETHER);
+            var state = dimension(DimensionRules.NETHER);
+            int step = state == null ? 0 : state.step();
+            if (definition.value() <= current || rule.steps().subList(step + 1, rule.steps().size()).stream()
+                .noneMatch(next -> rule.requirement(next, settings, definition.value()) < rule.requirement(next, settings, current))) {
+                return UpgradeDefinition.Status.NETHER_NO_EFFECT;
+            }
+        }
         return UpgradeDefinition.Status.AVAILABLE;
     }
 
@@ -229,6 +245,8 @@ public final class WorldProgress {
                 case STARTING_CHUNK -> "Unlock the full starting chunk first.";
                 case TERRITORY_FULL -> "This world has reached its chunk limit.";
                 case NO_EFFECT -> "This upgrade would not reduce the current chunk price.";
+                case NETHER_INACTIVE -> "Enable Dimension Progression with a Nether rule to buy this upgrade.";
+                case NETHER_NO_EFFECT -> "This upgrade would not lower any remaining Nether milestone.";
                 case AVAILABLE -> throw new AssertionError(status);
             });
         }
@@ -240,8 +258,12 @@ public final class WorldProgress {
         }
         var purchased = new HashSet<>(upgrades == null ? Set.<String>of() : upgrades);
         purchased.add(id);
-        return new WorldProgress(UPGRADE_VERSION, settings, origin, earnedXp, spendableXp - quotedCost, milestone,
+        var upgraded = new WorldProgress(UPGRADE_VERSION, settings, origin, earnedXp, spendableXp - quotedCost, milestone,
             contributions, claims, placedBlocks, bounds, chunks, dimensions, purchased);
+        if (definition.effect() == UpgradeDefinition.Effect.NETHER_MILESTONE_DISCOUNT) {
+            upgraded.dimensions.computeIfPresent(DimensionRules.NETHER, upgraded::advanceDimension);
+        }
+        return upgraded;
     }
 
     public long neighbouringChunkCost() {
@@ -279,6 +301,18 @@ public final class WorldProgress {
         return strongest;
     }
 
+    public float reduceHostileDamage(float damage) {
+        return damage * ((100 - strongestEffect(UpgradeDefinition.Effect.HOSTILE_DAMAGE_REDUCTION)) / 100.0F);
+    }
+
+    int dimensionDiscount(String id) {
+        return DimensionRules.NETHER.equals(id) ? strongestEffect(UpgradeDefinition.Effect.NETHER_MILESTONE_DISCOUNT) : 0;
+    }
+
+    private DimensionProgress advanceDimension(String id, DimensionProgress state) {
+        return state.advance(settings.dimensions().rule(id), earnedXp, settings, dimensionDiscount(id));
+    }
+
     public boolean customTerritory() {
         return bounds != null || chunks != null;
     }
@@ -299,7 +333,7 @@ public final class WorldProgress {
             return false;
         }
         Origin anchor = DimensionRules.END.equals(id) ? new Origin(0, arrival.y(), 0) : arrival;
-        dimensions.put(id, new DimensionProgress(anchor, 0, 0, 0).advance(rule, earnedXp, settings));
+        dimensions.put(id, advanceDimension(id, new DimensionProgress(anchor, 0, 0, 0)));
         return true;
     }
 
@@ -311,8 +345,8 @@ public final class WorldProgress {
         }
         long credited = Math.min(Long.MAX_VALUE - state.earned(), amount);
         if (credited > 0) {
-            dimensions.put(id, new DimensionProgress(state.origin(), state.earned() + credited,
-                state.spendable() + credited, state.step()).advance(rule, earnedXp, settings));
+            dimensions.put(id, advanceDimension(id, new DimensionProgress(state.origin(), state.earned() + credited,
+                state.spendable() + credited, state.step())));
         }
         return credited;
     }
@@ -477,7 +511,7 @@ public final class WorldProgress {
             milestone++;
         }
         if (dimensions != null) {
-            dimensions.replaceAll((id, state) -> state.advance(settings.dimensions().rule(id), earnedXp, settings));
+            dimensions.replaceAll(this::advanceDimension);
         }
     }
 

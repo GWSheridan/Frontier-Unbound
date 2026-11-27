@@ -84,15 +84,16 @@ public record DimensionRules(boolean enabled, Map<String, Rule> rules) {
             }
         }
 
-        public long requirement(Step step, FrontierSettings settings) {
-            return settings.difficulty().requirement(step.xp(), settings.customMultiplier(), multiplier);
+        public long requirement(Step step, FrontierSettings settings, int discount) {
+            long base = settings.difficulty().requirement(step.xp(), settings.customMultiplier(), multiplier);
+            return UpgradeDefinition.discountedCost(base, discount);
         }
 
-        public int advance(int current, long localXp, long worldXp, FrontierSettings settings) {
+        public int advance(int current, long localXp, long worldXp, FrontierSettings settings, int discount) {
             long xp = mode == Mode.SHARED ? worldXp : localXp;
             while (current + 1 < steps.size()) {
                 Step next = steps.get(current + 1);
-                if (xp < requirement(next, settings) || worldXp < next.overworldXp()) {
+                if (xp < requirement(next, settings, discount) || worldXp < next.overworldXp()) {
                     break;
                 }
                 current++;

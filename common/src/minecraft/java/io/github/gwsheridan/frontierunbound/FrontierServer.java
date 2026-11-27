@@ -33,11 +33,13 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.Prediction;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.Relative;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -594,6 +596,15 @@ public final class FrontierServer {
         return level == server.overworld() ? progress.improvedReward(activity, reward) : reward;
     }
 
+    public float protectedDamage(ServerPlayer player, ServerLevel level, DamageSource source, float damage) {
+        if (progress != null && level == server.overworld() && eligible(player)
+            && source.getEntity() instanceof Enemy && source.getEntity().level() == level
+            && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) && inTerritory(level, player.blockPosition())) {
+            return progress.reduceHostileDamage(damage);
+        }
+        return damage;
+    }
+
     private long blockReward(Activity activity, ServerLevel level, BlockState state) {
         return progress.settings().reward(activity, BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString(),
             level.dimension().identifier().toString(),
@@ -711,7 +722,7 @@ public final class FrontierServer {
 
     private NexusTier purchaseTier(ServerPlayer player) {
         if (player == null) {
-            return NexusTier.ADVANCED;
+            return NexusTier.ENCHANTED;
         }
         var access = lastNexus.get(player.getUUID());
         if (access != null && access.level() == player.level() && player.isWithinBlockInteractionRange(access.position(), 0)
@@ -722,11 +733,15 @@ public final class FrontierServer {
     }
 
     private void saveTerritoryChange(WorldProgress expanded, Component message) throws IOException {
+        var previousNether = progress.dimension(DimensionRules.NETHER);
         ProgressFiles.writeWorld(save, expanded);
         progress = expanded;
         dirty = false;
         saveFailed = false;
         applyBorder(false);
+        if (!Objects.equals(previousNether, progress.dimension(DimensionRules.NETHER))) {
+            travel.applyBorders(progress);
+        }
         var overview = ProgressOverview.from(progress);
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             syncDashboard(player, overview);
