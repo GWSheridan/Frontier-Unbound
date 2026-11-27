@@ -15,6 +15,8 @@ public record FrontierSettings(int version, Difficulty difficulty, BigDecimal cu
     public static final int VANILLA_WIDTH = 59_999_968;
     private static final Pattern RESOURCE_ID = Pattern.compile("[a-z0-9_.-]+:[a-z0-9_./-]+");
     private static final Pattern STAGE_ID = Pattern.compile("[a-z0-9_]+");
+    private static final BigDecimal MIN_CUSTOM_MULTIPLIER = new BigDecimal("0.001");
+    private static final BigDecimal MAX_CUSTOM_MULTIPLIER = new BigDecimal("10000");
 
     public FrontierSettings {
         if (version != VERSION) {
@@ -22,8 +24,7 @@ public record FrontierSettings(int version, Difficulty difficulty, BigDecimal cu
         }
         Objects.requireNonNull(difficulty, "difficulty");
         Objects.requireNonNull(difficultyLock, "difficultyLock");
-        if (customMultiplier == null || customMultiplier.compareTo(new BigDecimal("0.001")) < 0
-            || customMultiplier.compareTo(new BigDecimal("10000")) > 0 || customMultiplier.scale() > 6) {
+        if (!isValidCustomMultiplier(customMultiplier)) {
             throw new IllegalArgumentException("Custom multiplier must be between 0.001 and 10000 with at most six decimals");
         }
         if (startingWidth < 1 || maximumWidth < startingWidth || maximumWidth > VANILLA_WIDTH
@@ -55,6 +56,25 @@ public record FrontierSettings(int version, Difficulty difficulty, BigDecimal cu
     public FrontierSettings withDifficulty(Difficulty selected) {
         return new FrontierSettings(version, selected, customMultiplier, difficultyLock, startingWidth,
             maximumWidth, animationTicks, starterKit, milestones, rewards);
+    }
+
+    public static boolean isValidCustomMultiplier(BigDecimal value) {
+        return value != null && value.scale() <= 6 && value.compareTo(MIN_CUSTOM_MULTIPLIER) >= 0
+            && value.compareTo(MAX_CUSTOM_MULTIPLIER) <= 0;
+    }
+
+    public FrontierSettings withWorldOptions(Difficulty selected, BigDecimal multiplier, LockMode lock,
+                                             int width, boolean includeStarterKit) {
+        return new FrontierSettings(version, selected, multiplier, lock, width,
+            maximumWidth, animationTicks, includeStarterKit, milestones, rewards);
+    }
+
+    public FrontierSettings applyWorldSetup(FrontierSettings setup) {
+        if (difficultyLock == LockMode.UNLOCKED) {
+            return setup;
+        }
+        return withWorldOptions(difficulty, customMultiplier, difficultyLock,
+            Math.min(setup.startingWidth, maximumWidth), setup.starterKit);
     }
 
     public long requirement(Milestone milestone) {

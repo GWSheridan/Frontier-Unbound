@@ -146,7 +146,7 @@ public final class FrontierServer {
         if (!newWorld && !confirmed) {
             throw new IllegalStateException("Activating Frontier will restrict access to existing builds. Use /frontier admin activate confirm to proceed.");
         }
-        FrontierSettings settings = readSettings();
+        FrontierSettings settings = readActivationSettings();
         ServerLevel level = server.overworld();
         var border = level.getWorldBorder();
         if (!confirmed && border.getSize() < FrontierSettings.VANILLA_WIDTH) {
@@ -184,6 +184,16 @@ public final class FrontierServer {
              var reader = new InputStreamReader(input, StandardCharsets.UTF_8)) {
             return ProgressFiles.readSettings(reader);
         }
+    }
+
+    public static Path worldSetupFile(Path dataDirectory) {
+        return dataDirectory.resolve(MOD_ID).resolve("world-setup.json");
+    }
+
+    private FrontierSettings readActivationSettings() throws IOException {
+        FrontierSettings base = readSettings();
+        Path setup = worldSetupFile(server.getWorldPath(LevelResource.DATA));
+        return Files.notExists(setup) ? base : base.applyWorldSetup(ProgressFiles.readSettings(setup));
     }
 
     public Path writePreset() throws IOException {

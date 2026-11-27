@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.4
+
+- Added a Frontier setup screen for new singleplayer worlds with Casual Player and Modpack Developer paths.
+- Added guided difficulty, starting territory, starter kit, and difficulty lock controls, with a final review before creation.
+- Added validated preset import and export. Installed difficulty locks are enforced during setup and server activation.
+
 ## 0.1.0-alpha.3
 
 - Fixed first joins in active Frontier worlds so the global spawn search uses the safe starting column. This prevents new players from appearing outside the 1 × 1 border.

@@ -39,6 +39,27 @@ class ProgressionTest {
     }
 
     @Test
+    void worldSetupPreservesInstalledDifficultyLocks() throws IOException {
+        var unlocked = defaults();
+        var imported = unlocked.withWorldOptions(Difficulty.CUSTOM, new BigDecimal("1.25"),
+            FrontierSettings.LockMode.UNLOCKED, 5, false);
+        assertEquals(imported, unlocked.applyWorldSetup(imported));
+
+        for (var lock : List.of(FrontierSettings.LockMode.SOFT, FrontierSettings.LockMode.PERMANENT)) {
+            var installed = new FrontierSettings(unlocked.version(), Difficulty.HARD, BigDecimal.ONE, lock,
+                1, 3, unlocked.animationTicks(), true, unlocked.milestones(), List.of());
+            var result = installed.applyWorldSetup(imported);
+            assertEquals(Difficulty.HARD, result.difficulty());
+            assertEquals(BigDecimal.ONE, result.customMultiplier());
+            assertEquals(lock, result.difficultyLock());
+            assertEquals(3, result.startingWidth());
+            assertEquals(3, result.maximumWidth());
+            assertTrue(result.rewards().isEmpty());
+            assertFalse(result.starterKit());
+        }
+    }
+
+    @Test
     void awardExpandsAcrossMilestonesAndSpendingPreservesStage() throws IOException {
         var progress = start(defaults());
         assertEquals(1, progress.width());

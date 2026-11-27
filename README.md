@@ -10,7 +10,9 @@ The development alpha uses a cooperative progression ledger and the native squar
 
 Use Java 25 and install the JAR for your loader in the `mods` directory. Fabric also needs [Fabric API](https://github.com/FabricMC/fabric). Use a disposable save for alpha testing.
 
-In a new world, the mod looks for dry ground near the vanilla spawn and starts at Origins. Stand in the starting column and gather the block beneath you to earn the first expansion. The default starter kit supplies basic tools, food, logs and torches. Use `/frontier stats` to see the current stage, territory and next threshold.
+When you create a singleplayer world, Frontier Unbound offers a guided Casual Player setup or a Modpack Developer preset screen. Review the difficulty, starting territory, starter kit, and difficulty lock before creating the world.
+
+The mod looks for dry ground near the vanilla spawn and starts at Origins. With the default 1 × 1 territory, stand in the starting column and gather the block beneath you to earn the first expansion. The default starter kit supplies basic tools, food, logs and torches. Use `/frontier stats` to see the current stage, territory and next threshold.
 
 Installation, configuration and gameplay guides are available in the [Frontier Unbound Wiki](https://github.com/GWSheridan/Frontier-Unbound/wiki).
 
