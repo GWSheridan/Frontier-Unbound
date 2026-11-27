@@ -7,8 +7,8 @@
     "BlockItemMixin",
     "DedicatedServerMixin",
     "PlayerAdvancementsMixin",
-    "ServerPlayerGameModeMixin",
-    "ServerPlayerMixin"
+    "PlayerSpawnFinderMixin",
+    "ServerPlayerGameModeMixin"
   ],
   "client": ["client.AdvancementTabMixin", "client.HudMixin", "client.OptionsScreenMixin"],
   "injectors": {"defaultRequire": 1},

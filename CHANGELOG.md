@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-alpha.3
+
+- Fixed first joins in active Frontier worlds so the global spawn search uses the safe starting column. This prevents new players from appearing outside the 1 × 1 border.
+
 ## 0.1.0-alpha.2
 
 - Show territory expansions and stage milestones in a configurable on-screen notification.
