@@ -10,7 +10,7 @@ import java.util.regex.Pattern;
 public record FrontierSettings(int version, Difficulty difficulty, BigDecimal customMultiplier,
                                LockMode difficultyLock, int startingWidth, int maximumWidth,
                                int animationTicks, boolean starterKit, List<Milestone> milestones,
-                               List<RewardRule> rewards, ExpansionMode expansionMode) {
+                               List<RewardRule> rewards, ExpansionMode expansionMode, ChunkRules chunkRules) {
     public static final int VERSION = 1;
     public static final int VANILLA_WIDTH = 59_999_968;
     private static final Pattern RESOURCE_ID = Pattern.compile("[a-z0-9_.-]+:[a-z0-9_./-]+");
@@ -25,6 +25,7 @@ public record FrontierSettings(int version, Difficulty difficulty, BigDecimal cu
         Objects.requireNonNull(difficulty, "difficulty");
         Objects.requireNonNull(difficultyLock, "difficultyLock");
         expansionMode = expansionMode == null ? ExpansionMode.CLASSIC : expansionMode;
+        chunkRules = chunkRules == null ? ChunkRules.DEFAULT : chunkRules;
         if (!isValidCustomMultiplier(customMultiplier)) {
             throw new IllegalArgumentException("Custom multiplier must be between 0.001 and 10000 with at most six decimals");
         }
@@ -58,12 +59,12 @@ public record FrontierSettings(int version, Difficulty difficulty, BigDecimal cu
                             int startingWidth, int maximumWidth, int animationTicks, boolean starterKit,
                             List<Milestone> milestones, List<RewardRule> rewards) {
         this(version, difficulty, customMultiplier, difficultyLock, startingWidth, maximumWidth,
-            animationTicks, starterKit, milestones, rewards, ExpansionMode.CLASSIC);
+            animationTicks, starterKit, milestones, rewards, ExpansionMode.CLASSIC, ChunkRules.DEFAULT);
     }
 
     public FrontierSettings withDifficulty(Difficulty selected) {
         return new FrontierSettings(version, selected, customMultiplier, difficultyLock, startingWidth,
-            maximumWidth, animationTicks, starterKit, milestones, rewards, expansionMode);
+            maximumWidth, animationTicks, starterKit, milestones, rewards, expansionMode, chunkRules);
     }
 
     public static boolean isValidCustomMultiplier(BigDecimal value) {
@@ -74,12 +75,12 @@ public record FrontierSettings(int version, Difficulty difficulty, BigDecimal cu
     public FrontierSettings withWorldOptions(Difficulty selected, BigDecimal multiplier, LockMode lock,
                                              int width, boolean includeStarterKit) {
         return new FrontierSettings(version, selected, multiplier, lock, width,
-            maximumWidth, animationTicks, includeStarterKit, milestones, rewards, expansionMode);
+            maximumWidth, animationTicks, includeStarterKit, milestones, rewards, expansionMode, chunkRules);
     }
 
     public FrontierSettings withExpansionMode(ExpansionMode mode) {
         return new FrontierSettings(version, difficulty, customMultiplier, difficultyLock, startingWidth,
-            maximumWidth, animationTicks, starterKit, milestones, rewards, Objects.requireNonNull(mode));
+            maximumWidth, animationTicks, starterKit, milestones, rewards, Objects.requireNonNull(mode), chunkRules);
     }
 
     public FrontierSettings applyWorldSetup(FrontierSettings setup) {
@@ -117,7 +118,7 @@ public record FrontierSettings(int version, Difficulty difficulty, BigDecimal cu
     }
 
     public enum ExpansionMode {
-        CLASSIC, DIRECTIONAL
+        CLASSIC, DIRECTIONAL, CHUNK
     }
 
     public record Milestone(long xp, int width, String stage, String name) {

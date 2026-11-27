@@ -1,5 +1,6 @@
 package io.github.gwsheridan.frontierunbound;
 
+import io.github.gwsheridan.frontierunbound.progression.ChunkCell;
 import io.github.gwsheridan.frontierunbound.progression.Difficulty;
 import io.github.gwsheridan.frontierunbound.progression.FrontierSettings;
 import io.github.gwsheridan.frontierunbound.progression.FrontierSettings.Activity;
@@ -112,9 +113,14 @@ public final class FrontierServer {
         FrontierServer frontier = SESSIONS.computeIfAbsent(server, FrontierServer::new);
         if (frontier.progress != null) {
             frontier.applyBorder(false);
+            var chunks = frontier.progress.chunkMap();
             String territory = frontier.progress.bounds() == null ? Integer.toString(frontier.progress.width())
                 : frontier.progress.width() + " × " + frontier.progress.depth();
-            LOG.info("Frontier progression restored at {} blocks and {} FXP", territory, frontier.progress.earnedXp());
+            if (chunks != null) {
+                LOG.info("Frontier progression restored with {} unlocked chunks and {} FXP", chunks.size(), frontier.progress.earnedXp());
+            } else {
+                LOG.info("Frontier progression restored at {} blocks and {} FXP", territory, frontier.progress.earnedXp());
+            }
         } else if (frontier.newWorld && frontier.loadError == null && !server.getWorldData().isDebugWorld()) {
             try {
                 frontier.activate(false);
@@ -170,9 +176,9 @@ public final class FrontierServer {
         WorldProgress activation = WorldProgress.start(settings, new WorldProgress.Origin(pos.getX(), pos.getY(), pos.getZ()));
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             double radius = settings.startingWidth() / 2.0;
-            boolean inside = activation.bounds() == null
+            boolean inside = !activation.customTerritory()
                 ? Math.abs(player.getX() - (pos.getX() + 0.5)) < radius && Math.abs(player.getZ() - (pos.getZ() + 0.5)) < radius
-                : activation.bounds().contains(player.getX(), player.getZ());
+                : activation.contains(player.getX(), player.getZ());
             if (player.level() != level || !inside) {
                 throw new IllegalStateException("Every online player must be inside the starting territory before activation. Proposed centre: "
                     + pos.toShortString());
@@ -269,13 +275,23 @@ public final class FrontierServer {
         ServerLevel level = server.overworld();
         var border = level.getWorldBorder();
         var bounds = progress.bounds();
-        DirectionalBorder.apply(border, bounds);
+        var origin = progress.origin();
+        var map = progress.chunkMap();
+        var chunks = map == null ? null : new ChunkBoundary(origin.x(), origin.z(), map.territory());
+        if (chunks != null) {
+            bounds = chunks.bootstrapBounds();
+        }
+        FrontierBorder.apply(border, bounds, chunks);
         if (bounds != null) {
             border.setCenter((bounds.minX() + bounds.maxX()) / 2.0, (bounds.minZ() + bounds.maxZ()) / 2.0);
             border.setSize(Math.max(bounds.width(), bounds.depth()));
             return;
         }
-        var origin = progress.origin();
+        if (chunks != null) {
+            border.setCenter(0, 0);
+            border.setSize(FrontierSettings.VANILLA_WIDTH);
+            return;
+        }
         int width = progress.width();
         boolean full = width == FrontierSettings.VANILLA_WIDTH;
         border.setCenter(full ? 0 : origin.x() + 0.5, full ? 0 : origin.z() + 0.5);
@@ -292,9 +308,9 @@ public final class FrontierServer {
         if (progress == null) {
             return;
         }
-        if (progress.bounds() != null && !synced) {
+        if (progress.customTerritory() && !synced) {
             player.connection.disconnect(Component.translatableWithFallback("frontierunbound.territory.client_required",
-                "Install a compatible Frontier Unbound client to join this Directional world."));
+                "Install a compatible Frontier Unbound client to join this world."));
             return;
         }
         if (progress.settings().starterKit() && Math.max(progress.width(), progress.depth()) < 16 && eligible(player)
@@ -316,7 +332,7 @@ public final class FrontierServer {
 
     public void tick() {
         int tick = server.getTickCount();
-        if (progress != null && progress.bounds() != null) {
+        if (progress != null && progress.customTerritory()) {
             server.getPlayerList().getPlayers().forEach(this::keepInside);
         }
         if (tick % 20 == 0) {
@@ -343,7 +359,7 @@ public final class FrontierServer {
             lastInside.remove(id);
             return;
         }
-        if (progress.bounds().contains(player.getX(), player.getZ())) {
+        if (progress.contains(player.getX(), player.getZ())) {
             lastInside.put(id, player.position());
             return;
         }
@@ -362,7 +378,7 @@ public final class FrontierServer {
     public static boolean permitsDestination(ServerLevel level, double x, double z) {
         var frontier = get(level.getServer());
         return frontier == null || frontier.progress == null || level != frontier.server.overworld()
-            || frontier.progress.bounds() == null || frontier.progress.bounds().contains(x, z);
+            || frontier.progress.contains(x, z);
     }
 
     public static boolean permitsInteraction(ServerLevel level, BlockPos pos) {
@@ -392,7 +408,7 @@ public final class FrontierServer {
 
     private void observe(ServerPlayer player) {
         ServerLevel level = player.level();
-        if (level == server.overworld() && level.getWorldBorder().getDistanceToBorder(player) < 0) {
+        if (level == server.overworld() && !level.getWorldBorder().isWithinBounds(player.getX(), player.getZ())) {
             return;
         }
         String dimension = level.dimension().identifier().toString();
@@ -438,8 +454,11 @@ public final class FrontierServer {
         var origin = progress.origin();
         if (!placed && level == server.overworld() && progress.width() == 1 && progress.depth() == 1
             && pos.getX() == origin.x() && pos.getZ() == origin.z() && pos.getY() == origin.y() - 1) {
-            long firstExpansion = progress.settings().requirement(progress.settings().milestones().get(1));
-            awardOnce(player, "origin/survey", Math.max(0, firstExpansion - progress.earnedXp()));
+            var map = progress.chunkMap();
+            long firstExpansion = map == null ? progress.settings().requirement(progress.settings().milestones().get(1))
+                : map.cost();
+            long current = map == null ? progress.earnedXp() : progress.spendableXp();
+            awardOnce(player, "origin/survey", Math.max(0, firstExpansion - current));
         } else {
             award(player.getUUID(), reward);
         }
@@ -486,7 +505,7 @@ public final class FrontierServer {
         }
         int previousWidth = progress.width();
         String previousStage = progress.stage().stage();
-        boolean expansionReady = progress.directionalExpansionReady();
+        boolean expansionReady = expansionReady();
         long credited = progress.award(player, amount);
         dirty |= credited > 0;
         updateTerritory(previousWidth, previousStage, expansionReady);
@@ -496,7 +515,7 @@ public final class FrontierServer {
     public void changeDifficulty(Difficulty selected, boolean confirmed) {
         int previousWidth = progress.width();
         String previousStage = progress.stage().stage();
-        boolean expansionReady = progress.directionalExpansionReady();
+        boolean expansionReady = expansionReady();
         progress.changeDifficulty(selected, confirmed);
         dirty = true;
         updateTerritory(previousWidth, previousStage, expansionReady);
@@ -504,17 +523,29 @@ public final class FrontierServer {
 
     public void expand(TerritoryBounds.Edge edge, int expectedAllocation) throws IOException {
         var expanded = progress.expandedCopy(edge, expectedAllocation);
+        saveExpansion(expanded, FrontierNotice.territory(null, expanded.width(), expanded.depth()));
+    }
+
+    public void claim(ChunkCell cell, long quotedCost) throws IOException {
+        var expanded = progress.claimedCopy(cell, quotedCost);
+        saveExpansion(expanded, FrontierNotice.chunkClaimed(cell));
+    }
+
+    private void saveExpansion(WorldProgress expanded, Component message) throws IOException {
         ProgressFiles.writeWorld(save, expanded);
         progress = expanded;
         dirty = false;
         saveFailed = false;
         applyBorder(false);
-        var message = FrontierNotice.territory(null, progress.width(), progress.depth());
         var overview = ProgressOverview.from(progress);
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             syncDashboard(player, overview);
             player.sendOverlayMessage(message);
         }
+    }
+
+    private boolean expansionReady() {
+        return progress.directionalExpansionReady() || progress.chunkUnlockReady();
     }
 
     private void updateTerritory(int previousWidth, String previousStage, boolean wasReady) {
@@ -523,11 +554,16 @@ public final class FrontierServer {
         if (expanded) {
             applyBorder(true);
         }
-        boolean unlocked = !wasReady && progress.directionalExpansionReady();
+        boolean unlocked = !wasReady && expansionReady();
         if (expanded || reachedStage || unlocked) {
             String stage = reachedStage ? progress.stage().name() : null;
-            var message = unlocked ? FrontierNotice.expansionReady(stage)
-                : FrontierNotice.territory(stage, progress.width(), progress.depth());
+            Component message;
+            if (progress.chunkMap() != null) {
+                message = FrontierNotice.chunkProgress(stage, unlocked);
+            } else {
+                message = unlocked ? FrontierNotice.expansionReady(stage)
+                    : FrontierNotice.territory(stage, progress.width(), progress.depth());
+            }
             server.getPlayerList().getPlayers().forEach(player -> player.sendOverlayMessage(message));
             var overview = ProgressOverview.from(progress);
             server.getPlayerList().getPlayers().forEach(player -> syncDashboard(player, overview));

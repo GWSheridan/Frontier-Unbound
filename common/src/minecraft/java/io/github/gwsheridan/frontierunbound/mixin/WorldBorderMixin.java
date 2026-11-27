@@ -1,9 +1,11 @@
 package io.github.gwsheridan.frontierunbound.mixin;
 
-import io.github.gwsheridan.frontierunbound.DirectionalBorder;
+import io.github.gwsheridan.frontierunbound.ChunkBoundary;
+import io.github.gwsheridan.frontierunbound.FrontierBorder;
 import io.github.gwsheridan.frontierunbound.progression.TerritoryBounds;
 import java.util.Objects;
 import net.minecraft.world.level.border.WorldBorder;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.BooleanOp;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -14,17 +16,38 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(WorldBorder.class)
-abstract class WorldBorderMixin implements DirectionalBorder {
+abstract class WorldBorderMixin implements FrontierBorder {
     @Unique private TerritoryBounds frontierBounds;
     @Unique private VoxelShape frontierCollision;
+    @Unique private ChunkBoundary frontierChunkBoundary;
 
     @Override
-    public void frontierSetBounds(TerritoryBounds bounds) {
+    public void frontierSetTerritory(TerritoryBounds bounds, ChunkBoundary chunks) {
+        frontierChunkBoundary = chunks;
         if (!Objects.equals(frontierBounds, bounds)) {
             frontierCollision = bounds == null ? null : Shapes.join(Shapes.INFINITY,
                 Shapes.box(bounds.minX(), Double.NEGATIVE_INFINITY, bounds.minZ(),
                     bounds.maxX(), Double.POSITIVE_INFINITY, bounds.maxZ()), BooleanOp.ONLY_FIRST);
             frontierBounds = bounds;
+        }
+    }
+
+    @Override
+    public ChunkBoundary frontierChunks() {
+        return frontierChunkBoundary;
+    }
+
+    @Inject(method = "isWithinBounds(DDD)Z", at = @At("HEAD"), cancellable = true)
+    private void frontierChunkPosition(double x, double z, double margin, CallbackInfoReturnable<Boolean> result) {
+        if (frontierChunkBoundary != null && !frontierChunkBoundary.territory().bootstrap()) {
+            result.setReturnValue(frontierChunkBoundary.permits(x, z));
+        }
+    }
+
+    @Inject(method = "isWithinBounds(Lnet/minecraft/world/phys/AABB;)Z", at = @At("HEAD"), cancellable = true)
+    private void frontierChunkBox(AABB box, CallbackInfoReturnable<Boolean> result) {
+        if (frontierChunkBoundary != null) {
+            result.setReturnValue(frontierChunkBoundary.permits(box));
         }
     }
 

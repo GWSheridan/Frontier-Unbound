@@ -4,7 +4,7 @@
 
 Frontier Unbound is a survival progression mod by **GWSHERIDAN** for Minecraft Java Edition 26.3. Earn Frontier XP through survival play to expand the Overworld from a single starting column through ten territory stages.
 
-The development alpha uses a cooperative progression ledger. Classic grows Minecraft's square border automatically. Directional lets the world owner or a server administrator choose which Overworld edge grows at each unlocked expansion. It includes seven difficulty presets, a configurable multiplier for Custom, per-world difficulty locks, a native progression advancement tab, and server-side JSON configuration.
+The development alpha uses a cooperative progression ledger. Classic grows Minecraft's square border automatically. Directional lets the world owner or a server administrator choose which Overworld edge grows at each unlocked expansion. Chunk Unlocks lets them spend Frontier XP on the starting chunk and neighbouring chunks using an interactive map. The mod includes seven difficulty presets, a configurable multiplier for Custom, per-world difficulty locks, a native progression advancement tab, and server-side JSON configuration.
 
 ## Playing the alpha
 
@@ -22,6 +22,8 @@ Press **M** or open **Options → Frontier Dashboard** to view the current stage
 
 In a Directional world, choose **Plan Expansion** in the Dashboard to preview North, East, South or West before confirming. Directional worlds require a compatible Frontier Unbound client.
 
+In a Chunk Unlocks world, open **Chunk Map** from the Dashboard. Buy the full starting chunk first, then select and confirm neighbouring chunks as your balance grows. The map shows territory and coordinates. Chunk Unlocks worlds require matching client and server mods.
+
 Existing worlds require opt-in. `/frontier admin activate` explains the territory change. An administrator can then run `/frontier admin activate confirm` once the starting location and width are suitable. Activation can put existing builds outside the accessible territory.
 
 ## Configuration
@@ -30,7 +32,7 @@ Copy the [bundled settings](common/src/main/resources/data/frontierunbound/defau
 
 Set `difficulty` to `PEACEFUL`, `CASUAL`, `NORMAL`, `HARD`, `EXTREME`, `NIGHTMARE`, `LEGENDARY` or `CUSTOM`. Custom uses `customMultiplier`. The difficulty lock accepts `UNLOCKED`, `SOFT`, or `PERMANENT`. Review the preset before activating a permanent lock. A soft lock requires `/frontier admin difficulty <preset> confirm`. Difficulty changes preserve the highest unlocked milestone.
 
-Set `expansionMode` to `CLASSIC` or `DIRECTIONAL` before activation. Classic is the default for existing Frontier saves and older presets.
+Set `expansionMode` to `CLASSIC`, `DIRECTIONAL`, or `CHUNK` before activation. Classic is the default for older presets. Use `chunkRules` to configure the first and subsequent purchase prices, chunk cap, and adjacency.
 
 Reward rules match in file order. A selector can be an exact registry ID, `#namespace:tag`, `namespace:*` or `*`. Set an optional `dimension` to scope the rule. The first matching rule supplies the FXP, so a specific zero-value rule can exclude an entry before a broader rule.
 

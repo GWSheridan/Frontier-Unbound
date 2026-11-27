@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.7
+
+- Added Chunk Unlocks, an optional Overworld mode with a one-column start, spendable FXP purchases, configurable adjacency, and a chunk limit.
+- Added an interactive Dashboard chunk map with coordinate selection, panning, unlock quotes, and a separate confirmation.
+- Added server-side territory checks for locked chunks and on-screen notifications for available and completed purchases.
+
 ## 0.1.0-alpha.6
 
 - Added optional Directional expansion for the Overworld, with a North, East, South or West preview and a separate confirmation in the Frontier Dashboard.

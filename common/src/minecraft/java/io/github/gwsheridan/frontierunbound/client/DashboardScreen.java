@@ -38,14 +38,19 @@ public final class DashboardScreen extends Screen {
         int half = (panelWidth - 8) / 2;
         var overview = FrontierDashboardClient.overview();
         boolean directional = overview != null && overview.bounds() != null;
-        int buttonWidth = directional ? (panelWidth - 16) / 3 : half;
+        boolean chunkMode = overview != null && overview.chunkMap() != null;
+        boolean interactive = directional || chunkMode;
+        int buttonWidth = interactive ? (panelWidth - 16) / 3 : half;
         if (directional) {
             addRenderableWidget(Button.builder(label("plan_expansion"), button ->
                 minecraft.gui.setScreen(new TerritoryScreen(this))).bounds(left, top + 191, buttonWidth, 20).build());
+        } else if (chunkMode) {
+            addRenderableWidget(Button.builder(label("chunk_map"), button ->
+                minecraft.gui.setScreen(new ChunkMapScreen(this))).bounds(left, top + 191, buttonWidth, 20).build());
         }
-        addRenderableWidget(Button.builder(label(directional ? "hud_settings_short" : "hud_settings"), button ->
+        addRenderableWidget(Button.builder(label(interactive ? "hud_settings_short" : "hud_settings"), button ->
             minecraft.gui.setScreen(OverlayOptionsScreen.hud(this)))
-            .bounds(directional ? left + buttonWidth + 8 : left, top + 191, buttonWidth, 20).build());
+            .bounds(interactive ? left + buttonWidth + 8 : left, top + 191, buttonWidth, 20).build());
         addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, button -> onClose())
             .bounds(left + panelWidth - buttonWidth, top + 191, buttonWidth, 20).build());
     }
@@ -124,11 +129,24 @@ public final class DashboardScreen extends Screen {
         line(graphics, label("earned", format(overview.earned())), x + 7, top + 63, span - 14, TEXT);
         line(graphics, label("spendable", format(overview.spendable())), x + 7, top + 76, span - 14, TEXT);
         line(graphics, label("contribution", format(payload.contribution())), x + 7, top + 89, span - 14, MUTED);
-        String territoryWidth = format(overview.width());
-        line(graphics, label("width", territoryWidth, format(overview.depth())), x + 7, top + 102, span - 14, MUTED);
-        if (overview.nextWidth() == 0) {
-            line(graphics, label("max_width"), x, top + 131, span, TEXT);
+        var chunks = overview.chunkMap();
+        if (chunks != null) {
+            var territory = chunks.territory().bootstrap() ? label("starting_column")
+                : label("chunks_unlocked", format(chunks.size()), format(chunks.rules().maxChunks()));
+            line(graphics, territory, x + 7, top + 102, span - 14, MUTED);
+            line(graphics, chunks.full() ? label("chunk_limit") : label("next_chunk", format(chunks.cost())),
+                x, top + 131, span, TEXT);
+            if (!chunks.full()) {
+                line(graphics, label("progress", format(overview.spendable()), format(chunks.cost())),
+                    x, top + 144, span, MUTED);
+                FrontierProgressHud.bar(graphics, x, top + 157, span, overview.expansionProgress());
+            }
         } else {
+            line(graphics, label("width", format(overview.width()), format(overview.depth())), x + 7, top + 102, span - 14, MUTED);
+        }
+        if (chunks == null && overview.nextWidth() == 0) {
+            line(graphics, label("max_width"), x, top + 131, span, TEXT);
+        } else if (chunks == null) {
             String nextWidth = format(overview.nextWidth());
             var expansion = overview.bounds() == null ? label("next_expansion", nextWidth, nextWidth)
                 : label("next_edge", format(overview.nextWidth() - overview.allocatedWidth()));

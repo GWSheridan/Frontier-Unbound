@@ -7,11 +7,14 @@
     "BlockItemMixin",
     "DedicatedServerMixin",
     "EntityTeleportMixin",
+    "LivingEntityTeleportMixin",
     "PlayerAdvancementsMixin",
     "PlayerSpawnFinderMixin",
+    "PortalForcerMixin",
     "ServerPlayerGameModeMixin",
     "ServerPlayerTeleportMixin",
-    "WorldBorderMixin"
+    "WorldBorderMixin",
+    "WorldCollisionMixin"
   ],
   "client": [
     "client.AdvancementTabMixin",

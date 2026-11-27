@@ -10,6 +10,7 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import io.github.gwsheridan.frontierunbound.progression.Difficulty;
+import io.github.gwsheridan.frontierunbound.progression.ChunkCell;
 import io.github.gwsheridan.frontierunbound.progression.TerritoryBounds;
 import java.io.IOException;
 import java.util.Locale;
@@ -34,6 +35,11 @@ public final class FrontierCommands {
             .then(literal("border").executes(context -> stats(context.getSource())))
             .then(literal("level").executes(context -> stats(context.getSource())))
             .then(literal("leaderboard").executes(context -> leaderboard(context.getSource())))
+            .then(literal("claim").requires(FrontierCommands::canExpand)
+                .then(argument("chunkX", IntegerArgumentType.integer()).then(argument("chunkZ", IntegerArgumentType.integer())
+                    .then(argument("quotedCost", LongArgumentType.longArg(1)).executes(context -> claim(context.getSource(),
+                        new ChunkCell(IntegerArgumentType.getInteger(context, "chunkX"), IntegerArgumentType.getInteger(context, "chunkZ")),
+                        LongArgumentType.getLong(context, "quotedCost")))))))
             .then(literal("expand").requires(FrontierCommands::canExpand)
                 .then(argument("direction", StringArgumentType.word()).suggests((context, builder) -> {
                     for (var edge : TerritoryBounds.Edge.values()) {
@@ -82,6 +88,14 @@ public final class FrontierCommands {
             return say(source, "Frontier progression is inactive in this world.");
         }
         var settings = progress.settings();
+        var map = progress.chunkMap();
+        if (map != null) {
+            String territory = map.territory().bootstrap() ? "1 × 1 starting column"
+                : map.size() + " unlocked chunks";
+            String next = map.full() ? "Chunk limit reached." : "Next unlock costs " + map.cost() + " FXP.";
+            return say(source, "%s · %s · %s · %d FXP earned · %d spendable. %s".formatted(
+                progress.stage().name(), settings.difficulty().id(), territory, progress.earnedXp(), progress.spendableXp(), next));
+        }
         var milestones = settings.milestones();
         int next = progress.bounds() == null ? progress.milestone() + 1 : progress.nextDirectionalMilestone();
         String nextExpansion = next < 0 || next == milestones.size() ? "All territory growth allocated."
@@ -107,6 +121,15 @@ public final class FrontierCommands {
         }
         try {
             frontier.expand(edge, preview);
+            return 1;
+        } catch (IOException | IllegalStateException e) {
+            throw ERROR.create(e.getMessage());
+        }
+    }
+
+    private static int claim(CommandSourceStack source, ChunkCell cell, long quotedCost) throws CommandSyntaxException {
+        try {
+            active(source).claim(cell, quotedCost);
             return 1;
         } catch (IOException | IllegalStateException e) {
             throw ERROR.create(e.getMessage());

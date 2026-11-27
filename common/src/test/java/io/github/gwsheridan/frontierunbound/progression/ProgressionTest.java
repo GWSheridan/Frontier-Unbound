@@ -13,6 +13,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -162,6 +163,65 @@ class ProgressionTest {
         assertEquals(16, restored.depth());
         Files.writeString(save, current.replace("\"CLASSIC\"", "\"DIRECITONAL\""));
         assertThrows(IOException.class, () -> ProgressFiles.readWorld(save));
+    }
+
+    @Test
+    void chunkClaimsUseSpendableFxPAndPersistTheUnlockedShape() throws IOException {
+        var settings = defaults().withExpansionMode(FrontierSettings.ExpansionMode.CHUNK);
+        var origin = new WorldProgress.Origin(-1, 70, -16);
+        var bootstrap = WorldProgress.start(settings, origin);
+        var start = new ChunkCell(-1, -1);
+        var east = new ChunkCell(0, -1);
+        var south = new ChunkCell(-1, 0);
+        assertEquals(start, bootstrap.originChunk());
+        assertTrue(bootstrap.contains(-0.5, -15.5));
+        assertFalse(bootstrap.contains(-1.5, -15.5));
+        assertThrows(IllegalStateException.class, () -> bootstrap.claimedCopy(start, 2));
+        bootstrap.award(null, 14);
+        assertThrows(IllegalStateException.class, () -> bootstrap.claimedCopy(east, 2));
+        assertThrows(IllegalStateException.class, () -> bootstrap.claimedCopy(start, 1));
+        var first = bootstrap.claimedCopy(start, 2);
+        assertEquals(14, bootstrap.spendableXp());
+        assertEquals(12, first.spendableXp());
+        assertTrue(first.contains(-16, -16));
+        assertFalse(first.contains(Math.nextDown(-16.0), -8.5));
+        assertFalse(first.contains(-16, 0));
+        assertFalse(first.contains(Double.NaN, -8.5));
+        assertThrows(IllegalStateException.class, () -> first.claimedCopy(new ChunkCell(0, 0), 6));
+        assertThrows(IllegalStateException.class, () -> first.claimedCopy(east, 2));
+        var eastward = first.claimedCopy(east, 6);
+        assertThrows(IllegalStateException.class, () -> eastward.claimedCopy(east, 6));
+        var combined = eastward.claimedCopy(south, 6);
+        assertTrue(combined.contains(0, -0.25));
+        assertTrue(combined.contains(-0.25, 0));
+        assertFalse(combined.contains(0, 0));
+        assertEquals(0, combined.spendableXp());
+        assertEquals(14, combined.earnedXp());
+        assertEquals(bootstrap.milestone(), combined.milestone());
+        Path save = directory.resolve("chunks.json");
+        ProgressFiles.writeWorld(save, combined);
+        var restored = ProgressFiles.readWorld(save);
+        assertEquals(combined.chunkMap(), restored.chunkMap());
+        assertEquals(combined.spendableXp(), restored.spendableXp());
+        assertEquals(3, restored.chunkMap().size());
+        assertEquals(-1, ChunkCell.index(Math.nextDown(0.0)));
+    }
+
+    @Test
+    void chunkMapUsesItsConfiguredAdjacencyAndLimit() {
+        var origin = new ChunkCell(0, 0);
+        var diagonal = new ChunkCell(1, 1);
+        var rules = new ChunkRules(2, 7, 2, ChunkRules.Adjacency.EDGE_OR_CORNER);
+        var home = new ChunkTerritory(Set.of(origin));
+        var map = new ChunkMap(home, rules);
+        assertEquals(7, map.cost());
+        assertEquals(ChunkMap.Status.AVAILABLE, map.status(diagonal, origin));
+        assertEquals(ChunkMap.Status.NOT_ADJACENT, map.status(new ChunkCell(2, 2), origin));
+        var claimed = home.with(diagonal);
+        claimed.validate(origin, rules);
+        assertThrows(IllegalArgumentException.class, () -> claimed.validate(origin,
+            new ChunkRules(2, 7, 2, ChunkRules.Adjacency.EDGE)));
+        assertEquals(ChunkMap.Status.FULL, new ChunkMap(claimed, rules).status(new ChunkCell(0, 1), origin));
     }
 
     @Test

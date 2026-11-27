@@ -1,5 +1,6 @@
 package io.github.gwsheridan.frontierunbound;
 
+import io.github.gwsheridan.frontierunbound.progression.ChunkCell;
 import net.minecraft.network.chat.Component;
 
 public final class FrontierNotice {
@@ -20,5 +21,18 @@ public final class FrontierNotice {
             : Component.translatable("frontierunbound.notice.stage", stage);
         return Component.translatableWithFallback(MESSAGE, "%s · %s", heading,
             Component.translatable("frontierunbound.notice.plan_expansion"));
+    }
+
+    public static Component chunkClaimed(ChunkCell cell) {
+        return Component.translatableWithFallback(MESSAGE, "%s · %s",
+            Component.translatable("frontierunbound.notice.chunk_claimed"),
+            Component.translatable("frontierunbound.chunk_map.coords", cell.x(), cell.z()));
+    }
+
+    public static Component chunkProgress(String stage, boolean ready) {
+        Component heading = stage == null ? Component.translatable("frontierunbound.notice.chunk_ready")
+            : Component.translatable("frontierunbound.notice.stage", stage);
+        return Component.translatableWithFallback(MESSAGE, "%s · %s", heading,
+            Component.translatable(ready ? "frontierunbound.notice.open_chunk_map" : "frontierunbound.dashboard.territory"));
     }
 }

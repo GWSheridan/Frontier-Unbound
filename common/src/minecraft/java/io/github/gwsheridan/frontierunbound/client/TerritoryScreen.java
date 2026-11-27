@@ -53,12 +53,7 @@ final class TerritoryScreen extends Screen {
     }
 
     private boolean canExpand() {
-        var connection = minecraft.getConnection();
-        if (connection == null) {
-            return false;
-        }
-        var frontier = connection.getCommands().getRoot().getChild("frontier");
-        return frontier != null && frontier.getChild("expand") != null;
+        return FrontierDashboardClient.hasCommand("expand");
     }
 
     private static TerritoryBounds preview(ProgressOverview overview, Edge edge) {

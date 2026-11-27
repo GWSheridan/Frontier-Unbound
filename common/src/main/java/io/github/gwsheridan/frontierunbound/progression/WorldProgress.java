@@ -10,6 +10,7 @@ import java.util.UUID;
 public final class WorldProgress {
     public static final int VERSION = 1;
     public static final int DIRECTIONAL_VERSION = 2;
+    public static final int CHUNK_VERSION = 3;
 
     private final int version;
     private FrontierSettings settings;
@@ -18,18 +19,19 @@ public final class WorldProgress {
     private long spendableXp;
     private int milestone;
     private TerritoryBounds bounds;
+    private final ChunkTerritory chunks;
     private final Map<UUID, Long> contributions;
     private final Set<String> claims;
     private final Map<String, Set<Long>> placedBlocks;
 
     WorldProgress(int version, FrontierSettings settings, Origin origin, long earnedXp, long spendableXp,
                   int milestone, Map<UUID, Long> contributions, Set<String> claims,
-                  Map<String, Set<Long>> placedBlocks, TerritoryBounds bounds) {
+                  Map<String, Set<Long>> placedBlocks, TerritoryBounds bounds, ChunkTerritory chunks) {
         this.version = version;
         this.settings = Objects.requireNonNull(settings, "settings");
         this.origin = Objects.requireNonNull(origin, "origin");
-        boolean directional = settings.expansionMode() == FrontierSettings.ExpansionMode.DIRECTIONAL;
-        if (version != (directional ? DIRECTIONAL_VERSION : VERSION) || directional != (bounds != null)
+        if (version != versionFor(settings) || (version == DIRECTIONAL_VERSION) != (bounds != null)
+            || (version == CHUNK_VERSION) != (chunks != null)
             || earnedXp < 0 || spendableXp < 0 || spendableXp > earnedXp
             || milestone < 0 || milestone >= settings.milestones().size()) {
             throw new IllegalArgumentException("Invalid Frontier progression data");
@@ -38,6 +40,10 @@ public final class WorldProgress {
         this.spendableXp = spendableXp;
         this.milestone = milestone;
         this.bounds = bounds;
+        this.chunks = chunks;
+        if (chunks != null) {
+            chunks.validate(originChunk(), settings.chunkRules());
+        }
         if (bounds != null) {
             var start = TerritoryBounds.start(origin, settings.startingWidth());
             if (bounds.minX() > start.minX() || bounds.minZ() > start.minZ()
@@ -57,10 +63,19 @@ public final class WorldProgress {
     }
 
     public static WorldProgress start(FrontierSettings settings, Origin origin) {
-        var bounds = settings.expansionMode() == FrontierSettings.ExpansionMode.DIRECTIONAL
+        int version = versionFor(settings);
+        var bounds = version == DIRECTIONAL_VERSION
             ? TerritoryBounds.start(origin, settings.startingWidth()) : null;
-        return new WorldProgress(bounds == null ? VERSION : DIRECTIONAL_VERSION, settings, origin, 0, 0, 0,
-            Map.of(), Set.of(), Map.of(), bounds);
+        return new WorldProgress(version, settings, origin, 0, 0, 0, Map.of(), Set.of(), Map.of(), bounds,
+            version == CHUNK_VERSION ? ChunkTerritory.BOOTSTRAP : null);
+    }
+
+    private static int versionFor(FrontierSettings settings) {
+        return switch (settings.expansionMode()) {
+            case CLASSIC -> VERSION;
+            case DIRECTIONAL -> DIRECTIONAL_VERSION;
+            case CHUNK -> CHUNK_VERSION;
+        };
     }
 
     public FrontierSettings settings() {
@@ -92,6 +107,9 @@ public final class WorldProgress {
     }
 
     public int width() {
+        if (chunks != null) {
+            return chunks.bootstrap() ? 1 : ChunkCell.SIZE;
+        }
         return bounds == null ? settings.width(settings.milestones().get(milestone)) : bounds.width();
     }
 
@@ -101,6 +119,30 @@ public final class WorldProgress {
 
     public TerritoryBounds bounds() {
         return bounds;
+    }
+
+    public ChunkMap chunkMap() {
+        return chunks == null ? null : new ChunkMap(chunks, settings.chunkRules());
+    }
+
+    public boolean customTerritory() {
+        return bounds != null || chunks != null;
+    }
+
+    public boolean chunkUnlockReady() {
+        var map = chunkMap();
+        return map != null && !map.full() && spendableXp >= map.cost();
+    }
+
+    public ChunkCell originChunk() {
+        return ChunkCell.at(origin.x(), origin.z());
+    }
+
+    public boolean contains(double x, double z) {
+        if (chunks != null) {
+            return chunks.contains(origin.x(), origin.z(), x, z);
+        }
+        return bounds == null || bounds.contains(x, z);
     }
 
     public int allocatedWidth() {
@@ -128,7 +170,7 @@ public final class WorldProgress {
 
     private void expand(TerritoryBounds.Edge edge, int expectedAllocation) {
         if (bounds == null) {
-            throw new IllegalStateException("This world uses Classic expansion.");
+            throw new IllegalStateException("This world needs Directional expansion to extend an edge.");
         }
         int next = nextDirectionalMilestone();
         if (next < 0 || next > milestone) {
@@ -147,9 +189,35 @@ public final class WorldProgress {
 
     public WorldProgress expandedCopy(TerritoryBounds.Edge edge, int expectedAllocation) {
         var copy = new WorldProgress(version, settings, origin, earnedXp, spendableXp, milestone,
-            contributions, claims, placedBlocks, bounds);
+            contributions, claims, placedBlocks, bounds, chunks);
         copy.expand(edge, expectedAllocation);
         return copy;
+    }
+
+    public WorldProgress claimedCopy(ChunkCell cell, long quotedCost) {
+        ChunkMap map = chunkMap();
+        if (map == null) {
+            throw new IllegalStateException("This world needs Chunk Unlocks to claim chunks.");
+        }
+        String error = switch (map.status(cell, originChunk())) {
+            case AVAILABLE -> null;
+            case UNLOCKED -> "That chunk is already unlocked.";
+            case OUTSIDE_WORLD -> "That chunk is outside the world limits.";
+            case FULL -> "This world has reached its chunk limit.";
+            case NEEDS_ORIGIN -> "Unlock the full starting chunk first.";
+            case NOT_ADJACENT -> "Choose a chunk that borders your unlocked territory.";
+        };
+        if (error != null) {
+            throw new IllegalStateException(error);
+        }
+        if (quotedCost != map.cost()) {
+            throw new IllegalStateException("The unlock price changed. Review the map again.");
+        }
+        if (spendableXp < quotedCost) {
+            throw new IllegalStateException("There is not enough spendable Frontier XP.");
+        }
+        return new WorldProgress(version, settings, origin, earnedXp, spendableXp - quotedCost, milestone,
+            contributions, claims, placedBlocks, null, chunks.with(cell));
     }
 
     public FrontierSettings.Milestone stage() {

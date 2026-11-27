@@ -1,7 +1,8 @@
 package io.github.gwsheridan.frontierunbound.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import io.github.gwsheridan.frontierunbound.DirectionalBorder;
+import io.github.gwsheridan.frontierunbound.ChunkBoundary;
+import io.github.gwsheridan.frontierunbound.FrontierBorder;
 import io.github.gwsheridan.frontierunbound.FrontierDashboardNetwork;
 import io.github.gwsheridan.frontierunbound.FrontierDashboardPayload;
 import io.github.gwsheridan.frontierunbound.FrontierServer;
@@ -23,9 +24,14 @@ public final class FrontierDashboardClient {
 
     public static void tick(Minecraft minecraft) {
         if (minecraft.level != null) {
-            var overview = overview();
-            var bounds = minecraft.level.dimension() == Level.OVERWORLD && overview != null ? overview.bounds() : null;
-            DirectionalBorder.apply(minecraft.level.getWorldBorder(), bounds);
+            var overview = minecraft.level.dimension() == Level.OVERWORLD ? overview() : null;
+            var bounds = overview == null ? null : overview.bounds();
+            var map = overview == null ? null : overview.chunkMap();
+            var chunks = map == null ? null : new ChunkBoundary(overview.originX(), overview.originZ(), map.territory());
+            if (chunks != null) {
+                bounds = chunks.bootstrapBounds();
+            }
+            FrontierBorder.apply(minecraft.level.getWorldBorder(), bounds, chunks);
         }
         while (OPEN.consumeClick()) {
             if (minecraft.level != null && minecraft.gui.screen() == null) {
@@ -37,6 +43,12 @@ public final class FrontierDashboardClient {
     static ProgressOverview overview() {
         var payload = latest();
         return payload == null ? null : payload.overview();
+    }
+
+    static boolean hasCommand(String command) {
+        var connection = Minecraft.getInstance().getConnection();
+        var frontier = connection == null ? null : connection.getCommands().getRoot().getChild("frontier");
+        return frontier != null && frontier.getChild(command) != null;
     }
 
     static FrontierDashboardPayload latest() {

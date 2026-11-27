@@ -12,7 +12,7 @@ public final class FrontierProgressHud {
     private static final int CARD_HEIGHT = 46;
     private static final ProgressOverview PREVIEW =
         new ProgressOverview("Origins", Difficulty.NORMAL, 3, 0, 0, 2, 2, 5, 6, "Survival", 120,
-            3, null, 3, false);
+            3, null, 3, false, null);
 
     private FrontierProgressHud() {
     }
@@ -38,11 +38,19 @@ public final class FrontierProgressHud {
                              int x, int y, int width, int height, int margin) {
         var font = Minecraft.getInstance().font;
         String territoryWidth = format(overview.width());
-        var territory = label("width", territoryWidth, format(overview.depth()));
+        var chunks = overview.chunkMap();
+        var territory = chunks == null ? label("width", territoryWidth, format(overview.depth()))
+            : chunks.territory().bootstrap() ? label("starting_column")
+                : label("chunks_unlocked", format(chunks.size()), format(chunks.rules().maxChunks()));
         var xp = overview.nextWidth() == 0
             ? label("earned", format(overview.earned()))
             : overview.expansionReady() ? label("expansion_ready")
                 : label("progress", format(overview.earned()), format(overview.expansionXp()));
+        if (chunks != null) {
+            xp = chunks.full() ? label("chunk_limit")
+                : label("progress", format(overview.spendable()), format(chunks.cost()));
+        }
+        var displayedXp = xp;
         int cardWidth = Math.max(114, 16 + Math.max(font.width(territory), font.width(xp)));
         var stage = font.plainSubstrByWidth(overview.stage(), cardWidth - 16);
         OverlayPlacement.render(graphics, settings, x, y, width, height, margin, cardWidth, CARD_HEIGHT, () -> {
@@ -51,7 +59,7 @@ public final class FrontierProgressHud {
             graphics.fill(0, 0, 2, CARD_HEIGHT, 0xffe9bb6b);
             graphics.text(font, stage, 8, 5, 0xfff5e8c5);
             graphics.text(font, territory, 8, 16, 0xffc4d8ca);
-            graphics.text(font, xp, 8, 27, 0xffc4d8ca);
+            graphics.text(font, displayedXp, 8, 27, 0xffc4d8ca);
             bar(graphics, 8, 39, cardWidth - 16, overview.expansionProgress());
         });
     }

@@ -53,6 +53,7 @@ public final class WorldSetupScreen extends Screen {
     private Component presetMessage;
     private boolean presetError;
     private EditBox multiplierBox;
+    private EditBox widthBox;
     private Button advance;
     private int left;
     private int panelWidth;
@@ -125,13 +126,16 @@ public final class WorldSetupScreen extends Screen {
     }
 
     private void territoryOptions() {
-        field("width", left, top + 38, Math.min(120, panelWidth), widthInput, 10, value -> {
+        widthBox = field("width", left, top + 38, Math.min(120, panelWidth), widthInput, 10, value -> {
             widthInput = value;
             advance.active = startingWidth() != null;
         });
         var expansionButton = CycleButton.builder(WorldSetupScreen::expansionName, expansionMode)
             .withValues(ExpansionMode.values())
-            .create(left, top + 61, panelWidth, 20, message("expansion_option"), (widget, value) -> expansionMode = value);
+            .create(left, top + 61, panelWidth, 20, message("expansion_option"), (widget, value) -> {
+                expansionMode = value;
+                updateWidth();
+            });
         expansionButton.active = difficultyEditable();
         addRenderableWidget(expansionButton);
         addRenderableWidget(Button.builder(kit(starterKit), button -> {
@@ -146,11 +150,17 @@ public final class WorldSetupScreen extends Screen {
             var multiplier = multiplier();
             var startingWidth = startingWidth();
             if (multiplier != null && startingWidth != null) {
-                setDraft(draft.withWorldOptions(difficulty, multiplier, lock, startingWidth, starterKit)
+                int presetWidth = expansionMode == ExpansionMode.CHUNK ? draft.startingWidth() : startingWidth;
+                setDraft(draft.withWorldOptions(difficulty, multiplier, lock, presetWidth, starterKit)
                     .withExpansionMode(expansionMode));
                 openReview(Page.TERRITORY);
             }
         });
+        updateWidth();
+    }
+
+    private void updateWidth() {
+        widthBox.visible = expansionMode != ExpansionMode.CHUNK;
         advance.active = startingWidth() != null;
     }
 
@@ -232,6 +242,9 @@ public final class WorldSetupScreen extends Screen {
     }
 
     private Integer startingWidth() {
+        if (expansionMode == ExpansionMode.CHUNK) {
+            return 1;
+        }
         try {
             int value = Integer.parseInt(widthInput);
             return value >= 1 && value <= draft.maximumWidth() ? value : null;
@@ -330,8 +343,12 @@ public final class WorldSetupScreen extends Screen {
     }
 
     private void drawTerritory(GuiGraphicsExtractor graphics) {
-        drawLines(graphics, message("width_range", draft.maximumWidth()), left + 126, top + 42,
-            panelWidth - 126, startingWidth() == null ? ERROR : PARCHMENT, 2, false);
+        if (expansionMode == ExpansionMode.CHUNK) {
+            graphics.text(font, message("chunk_start"), left, top + 42, PARCHMENT);
+        } else {
+            drawLines(graphics, message("width_range", draft.maximumWidth()), left + 126, top + 42,
+                panelWidth - 126, startingWidth() == null ? ERROR : PARCHMENT, 2, false);
+        }
         drawLines(graphics, message("expansion_help." + expansionMode.name().toLowerCase(Locale.ROOT)),
             left, top + 134, panelWidth, SECONDARY, 2, false);
         drawLines(graphics, message(difficultyEditable() ? "lock_help." + lock.name().toLowerCase(Locale.ROOT) : "pack_locked"),
@@ -348,13 +365,15 @@ public final class WorldSetupScreen extends Screen {
     }
 
     private void drawReview(GuiGraphicsExtractor graphics) {
+        boolean chunkMode = draft.expansionMode() == ExpansionMode.CHUNK;
+        int width = chunkMode ? 1 : draft.startingWidth();
         Component[] rows = {
             draft.difficulty() == Difficulty.CUSTOM
                 ? message("review_custom", draft.customMultiplier().toPlainString())
                 : message("review_difficulty", difficultyName(draft.difficulty())),
-            message("review_width", draft.startingWidth(), draft.startingWidth()),
+            message("review_width", width, width),
             message("review_expansion", expansionName(draft.expansionMode())),
-            draft.starterKit() && draft.startingWidth() >= 16 ? message("starter_kit_wide") : kit(draft.starterKit()),
+            draft.starterKit() && width >= 16 ? message("starter_kit_wide") : kit(draft.starterKit()),
             message("review_lock", lockName(draft.difficultyLock())),
             message("review_goal", draft.requirement(draft.milestones().getLast()))
         };
