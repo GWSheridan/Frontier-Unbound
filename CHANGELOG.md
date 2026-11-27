@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-alpha.5
+
+- Added a Frontier Dashboard with territory size, world stage, FXP totals, personal contribution, and the next expansion and stage.
+- Added a configurable Dashboard key and an optional progress HUD with independent placement, size, and visibility controls.
+
 ## 0.1.0-alpha.4
 
 - Added a Frontier setup screen for new singleplayer worlds with Casual Player and Modpack Developer paths.

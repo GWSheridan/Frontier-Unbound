@@ -10,7 +10,13 @@
     "PlayerSpawnFinderMixin",
     "ServerPlayerGameModeMixin"
   ],
-  "client": ["client.AdvancementTabMixin", "client.CreateWorldScreenMixin", "client.HudMixin", "client.OptionsScreenMixin"],
+  "client": [
+    "client.AdvancementTabMixin",
+    "client.CreateWorldScreenMixin",
+    "client.HudMixin",
+    "client.MinecraftMixin",
+    "client.OptionsScreenMixin"
+  ],
   "injectors": {"defaultRequire": 1},
   "overwrites": {"requireAnnotations": true}
 }

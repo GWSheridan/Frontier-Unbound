@@ -18,6 +18,8 @@ Installation, configuration and gameplay guides are available in the [Frontier U
 
 Territory updates appear briefly in the top-left corner. Open **Options → Frontier Notifications** to change their position, scale, or visibility. The preview updates as you adjust the controls.
 
+Press **M** or open **Options → Frontier Dashboard** to view the current stage, territory, Frontier XP, and your contribution. Use **Progress HUD Settings** in the dashboard to enable and position the optional HUD. The dashboard key can be changed in Minecraft's key binds.
+
 Existing worlds require opt-in. `/frontier admin activate` explains the territory change. An administrator can then run `/frontier admin activate confirm` once the starting location and width are suitable. Activation can put existing builds outside the accessible territory.
 
 ## Configuration

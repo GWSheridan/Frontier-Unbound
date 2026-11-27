@@ -67,6 +67,10 @@ public final class WorldProgress {
         return Map.copyOf(contributions);
     }
 
+    public long contribution(UUID player) {
+        return contributions.getOrDefault(player, 0L);
+    }
+
     public int milestone() {
         return milestone;
     }

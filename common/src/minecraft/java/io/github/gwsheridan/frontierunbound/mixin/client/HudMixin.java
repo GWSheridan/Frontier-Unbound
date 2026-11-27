@@ -1,6 +1,7 @@
 package io.github.gwsheridan.frontierunbound.mixin.client;
 
 import io.github.gwsheridan.frontierunbound.client.FrontierNotifications;
+import io.github.gwsheridan.frontierunbound.client.FrontierProgressHud;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.Hud;
@@ -25,6 +26,7 @@ abstract class HudMixin {
     @Inject(method = "extractRenderState", at = @At("TAIL"))
     private void extractFrontierNotification(GuiGraphicsExtractor graphics, DeltaTracker tracker, CallbackInfo callback) {
         if (!isHidden()) {
+            FrontierProgressHud.render(graphics);
             FrontierNotifications.render(graphics);
         }
     }

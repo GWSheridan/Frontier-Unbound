@@ -60,6 +60,30 @@ class ProgressionTest {
     }
 
     @Test
+    void dashboardFindsTheNextActualTerritoryExpansionAndNamedStage() throws IOException {
+        var defaults = defaults();
+        var settings = new FrontierSettings(defaults.version(), Difficulty.NORMAL, BigDecimal.ONE,
+            FrontierSettings.LockMode.UNLOCKED, 7, 9, defaults.animationTicks(),
+            defaults.starterKit(), defaults.milestones(), defaults.rewards());
+        var world = start(settings);
+
+        var initial = ProgressOverview.from(world);
+        assertEquals(7, initial.width());
+        assertEquals(9, initial.nextWidth());
+        assertEquals(settings.requirement(settings.milestones().get(4)), initial.expansionXp());
+        assertEquals("Survival", initial.nextStage());
+        assertEquals(0.0, initial.expansionProgress());
+
+        var player = UUID.randomUUID();
+        world.award(player, initial.expansionXp());
+        var capped = ProgressOverview.from(world);
+        assertEquals(9, capped.width());
+        assertEquals(0, capped.nextWidth());
+        assertEquals("Survival", capped.nextStage());
+        assertEquals(initial.expansionXp(), world.contribution(player));
+    }
+
+    @Test
     void awardExpandsAcrossMilestonesAndSpendingPreservesStage() throws IOException {
         var progress = start(defaults());
         assertEquals(1, progress.width());

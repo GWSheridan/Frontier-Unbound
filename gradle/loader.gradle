@@ -52,6 +52,7 @@ tasks.register('verifyPlayableJar') {
             def stages = ['origins', 'survival', 'pioneer', 'settlement', 'expansion', 'kingdom',
                           'civilisation', 'empire', 'ascension', 'unbound']
             def textures = [(map): 512]
+            textures['assets/frontierunbound/textures/gui/dashboard_survey.png'] = 128
             stages.each { stage -> textures["assets/frontierunbound/textures/item/stage/${stage}.png"] = 64 }
             textures.each { path, size ->
                 def png = zip.getEntry(path)

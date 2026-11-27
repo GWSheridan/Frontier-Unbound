@@ -1,18 +1,30 @@
 package io.github.gwsheridan.frontierunbound.fabric;
 
 import io.github.gwsheridan.frontierunbound.FrontierCommands;
+import io.github.gwsheridan.frontierunbound.FrontierDashboardNetwork;
+import io.github.gwsheridan.frontierunbound.FrontierDashboardPayload;
 import io.github.gwsheridan.frontierunbound.FrontierServer;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.server.level.ServerLevel;
 
 public final class FabricEntrypoint implements ModInitializer {
     @Override
     public void onInitialize() {
+        PayloadTypeRegistry.clientboundPlay().register(FrontierDashboardPayload.TYPE, FrontierDashboardPayload.CODEC);
+        FrontierDashboardNetwork.registerSender((player, payload) -> {
+            if (!ServerPlayNetworking.canSend(player, FrontierDashboardPayload.TYPE)) {
+                return false;
+            }
+            ServerPlayNetworking.send(player, payload);
+            return true;
+        });
         CommandRegistrationCallback.EVENT.register((dispatcher, registry, environment) -> FrontierCommands.register(dispatcher));
         ServerLifecycleEvents.SERVER_STARTING.register(FrontierServer::starting);
         ServerLifecycleEvents.SERVER_STARTED.register(FrontierServer::started);

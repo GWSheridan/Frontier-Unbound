@@ -11,21 +11,32 @@ import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
-public final class NotificationOptionsScreen extends Screen {
+public final class OverlayOptionsScreen extends Screen {
     private static final Identifier MAP =
         Identifier.fromNamespaceAndPath("frontierunbound", "textures/gui/frontier_map.png");
-    private static final Component SAVE_ERROR = Component.translatable("frontierunbound.notice.options.error");
     private final Screen parent;
-    private NotificationSettings draft = NotificationSettings.current();
+    private final OverlaySettings.Kind kind;
+    private OverlaySettings draft;
     private boolean saveFailed;
     private int previewX;
     private int previewY;
     private int previewWidth;
     private int previewHeight;
 
-    public NotificationOptionsScreen(Screen parent) {
-        super(Component.translatable("frontierunbound.notice.options.title"));
+    public static OverlayOptionsScreen notifications(Screen parent) {
+        return new OverlayOptionsScreen(parent, OverlaySettings.Kind.NOTIFICATIONS);
+    }
+
+    static OverlayOptionsScreen hud(Screen parent) {
+        return new OverlayOptionsScreen(parent, OverlaySettings.Kind.HUD);
+    }
+
+    private OverlayOptionsScreen(Screen parent, OverlaySettings.Kind kind) {
+        super(Component.translatable(kind == OverlaySettings.Kind.HUD
+            ? "frontierunbound.hud.options.title" : "frontierunbound.notice.options.title"));
         this.parent = parent;
+        this.kind = kind;
+        this.draft = OverlaySettings.current(kind);
     }
 
     @Override
@@ -38,20 +49,20 @@ public final class NotificationOptionsScreen extends Screen {
         int half = (previewWidth - 6) / 2;
         int right = previewX + half + 6;
         addRenderableWidget(Button.builder(visibilityLabel(), button -> {
-            draft = new NotificationSettings(!draft.enabled(), draft.scale(), draft.horizontal(), draft.vertical());
+            draft = new OverlaySettings(!draft.enabled(), draft.scale(), draft.horizontal(), draft.vertical());
             button.setMessage(visibilityLabel());
         }).bounds(previewX, controls, half, 20).build());
         addRenderableWidget(new PercentSlider(right, controls, half, "frontierunbound.notice.options.scale",
-            NotificationSettings.MIN_SCALE, NotificationSettings.MAX_SCALE, draft.scale(),
-            scale -> draft = new NotificationSettings(draft.enabled(), scale, draft.horizontal(), draft.vertical())));
+            OverlaySettings.MIN_SCALE, OverlaySettings.MAX_SCALE, draft.scale(),
+            scale -> draft = new OverlaySettings(draft.enabled(), scale, draft.horizontal(), draft.vertical())));
         addRenderableWidget(new PercentSlider(previewX, controls + 24, half, "frontierunbound.notice.options.horizontal",
             0, 100, draft.horizontal(),
-            horizontal -> draft = new NotificationSettings(draft.enabled(), draft.scale(), horizontal, draft.vertical())));
+            horizontal -> draft = new OverlaySettings(draft.enabled(), draft.scale(), horizontal, draft.vertical())));
         addRenderableWidget(new PercentSlider(right, controls + 24, half, "frontierunbound.notice.options.vertical",
             0, 100, draft.vertical(),
-            vertical -> draft = new NotificationSettings(draft.enabled(), draft.scale(), draft.horizontal(), vertical)));
+            vertical -> draft = new OverlaySettings(draft.enabled(), draft.scale(), draft.horizontal(), vertical)));
         addRenderableWidget(Button.builder(Component.translatable("frontierunbound.notice.options.reset"), button -> {
-            draft = NotificationSettings.DEFAULT;
+            draft = kind.defaults();
             rebuildWidgets();
         }).bounds(previewX, controls + 74, half, 20).build());
         addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, button -> onClose())
@@ -59,7 +70,8 @@ public final class NotificationOptionsScreen extends Screen {
     }
 
     private Component visibilityLabel() {
-        return Component.translatable("frontierunbound.notice.options.visibility",
+        return Component.translatable(kind == OverlaySettings.Kind.HUD
+                ? "frontierunbound.hud.options.visibility" : "frontierunbound.notice.options.visibility",
             draft.enabled() ? CommonComponents.OPTION_ON : CommonComponents.OPTION_OFF);
     }
 
@@ -71,13 +83,19 @@ public final class NotificationOptionsScreen extends Screen {
         int innerHeight = previewHeight - 2;
         graphics.blit(RenderPipelines.GUI_TEXTURED, MAP, previewX + 1, previewY + 1, 0, 0, innerWidth, innerHeight, 512, 512);
         if (draft.enabled()) {
-            FrontierNotifications.preview(graphics, draft, previewX + 1, previewY + 1, innerWidth, innerHeight);
+            if (kind == OverlaySettings.Kind.HUD) {
+                FrontierProgressHud.preview(graphics, draft, previewX + 1, previewY + 1, innerWidth, innerHeight);
+            } else {
+                FrontierNotifications.preview(graphics, draft, previewX + 1, previewY + 1, innerWidth, innerHeight);
+            }
         } else {
-            graphics.centeredText(font, Component.translatable("frontierunbound.notice.options.hidden"),
+            graphics.centeredText(font, Component.translatable(kind == OverlaySettings.Kind.HUD
+                    ? "frontierunbound.hud.options.hidden" : "frontierunbound.notice.options.hidden"),
                 width / 2, previewY + previewHeight / 2 - 4, 0xffb0d9c6);
         }
         if (saveFailed) {
-            graphics.centeredText(font, SAVE_ERROR, width / 2, previewY + previewHeight + 64, 0xffffa99e);
+            graphics.centeredText(font, Component.translatable("frontierunbound.overlay.options.error"),
+                width / 2, previewY + previewHeight + 64, 0xffffa99e);
         }
         super.extractRenderState(graphics, mouseX, mouseY, tickDelta);
     }
@@ -85,7 +103,7 @@ public final class NotificationOptionsScreen extends Screen {
     @Override
     public void onClose() {
         try {
-            draft.save();
+            draft.save(kind);
             minecraft.gui.setScreen(parent);
         } catch (IOException e) {
             saveFailed = true;

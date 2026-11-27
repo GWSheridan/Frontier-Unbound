@@ -8,7 +8,8 @@
   "license": "MIT",
   "environment": "*",
   "entrypoints": {
-    "main": ["io.github.gwsheridan.frontierunbound.fabric.FabricEntrypoint"]
+    "main": ["io.github.gwsheridan.frontierunbound.fabric.FabricEntrypoint"],
+    "client": ["io.github.gwsheridan.frontierunbound.fabric.FabricClientEntrypoint"]
   },
   "mixins": ["frontierunbound.mixins.json"],
   "depends": {

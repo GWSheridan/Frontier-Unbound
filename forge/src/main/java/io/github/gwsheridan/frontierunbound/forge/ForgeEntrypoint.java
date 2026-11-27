@@ -1,9 +1,13 @@
 package io.github.gwsheridan.frontierunbound.forge;
 
 import io.github.gwsheridan.frontierunbound.FrontierCommands;
+import io.github.gwsheridan.frontierunbound.FrontierDashboardNetwork;
+import io.github.gwsheridan.frontierunbound.FrontierDashboardPayload;
 import io.github.gwsheridan.frontierunbound.FrontierServer;
+import io.github.gwsheridan.frontierunbound.client.FrontierDashboardClient;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
@@ -14,10 +18,31 @@ import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.event.server.ServerStoppingEvent;
 import net.minecraftforge.eventbus.api.listener.Priority;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.loading.FMLEnvironment;
+import net.minecraftforge.network.ChannelBuilder;
+import net.minecraftforge.network.NetworkDirection;
 
 @Mod(FrontierServer.MOD_ID)
 public final class ForgeEntrypoint {
     public ForgeEntrypoint() {
+        var channel = ChannelBuilder.named(FrontierDashboardPayload.TYPE.id()).networkProtocolVersion(1)
+            .optional().simpleChannel();
+        channel.messageBuilder(FrontierDashboardPayload.class, NetworkDirection.PLAY_TO_CLIENT)
+            .codec(FrontierDashboardPayload.CODEC)
+            .consumerMainThread((payload, context) -> FrontierDashboardNetwork.receive(context.getConnection(), payload))
+            .add();
+        channel.build();
+        FrontierDashboardNetwork.registerSender((player, payload) -> {
+            var connection = player.connection.getConnection();
+            if (!channel.isRemotePresent(connection)) {
+                return false;
+            }
+            channel.send(payload, connection);
+            return true;
+        });
+        if (FMLEnvironment.dist.isClient()) {
+            registerClient();
+        }
         RegisterCommandsEvent.BUS.addListener(event -> FrontierCommands.register(event.getDispatcher()));
         ServerAboutToStartEvent.BUS.addListener(event -> FrontierServer.starting(event.getServer()));
         ServerStartedEvent.BUS.addListener(event -> FrontierServer.started(event.getServer()));
@@ -45,5 +70,9 @@ public final class ForgeEntrypoint {
                 if (frontier != null) frontier.killed(event.getEntity(), event.getSource());
             }
         });
+    }
+
+    private static void registerClient() {
+        RegisterKeyMappingsEvent.BUS.addListener(event -> event.register(FrontierDashboardClient.OPEN));
     }
 }

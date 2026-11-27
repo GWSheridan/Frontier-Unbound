@@ -1,11 +1,18 @@
 package io.github.gwsheridan.frontierunbound.neoforge;
 
 import io.github.gwsheridan.frontierunbound.FrontierCommands;
+import io.github.gwsheridan.frontierunbound.FrontierDashboardNetwork;
+import io.github.gwsheridan.frontierunbound.FrontierDashboardPayload;
 import io.github.gwsheridan.frontierunbound.FrontierServer;
+import io.github.gwsheridan.frontierunbound.client.FrontierDashboardClient;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.loading.FMLEnvironment;
+import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
+import net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
@@ -15,10 +22,25 @@ import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.registration.NetworkRegistry;
 
 @Mod(FrontierServer.MOD_ID)
 public final class NeoForgeEntrypoint {
-    public NeoForgeEntrypoint() {
+    public NeoForgeEntrypoint(IEventBus modBus) {
+        modBus.addListener((RegisterPayloadHandlersEvent event) -> event.registrar("1").optional()
+            .playToClient(FrontierDashboardPayload.TYPE, FrontierDashboardPayload.CODEC));
+        FrontierDashboardNetwork.registerSender((player, payload) -> {
+            if (!NetworkRegistry.hasChannel(player.connection, FrontierDashboardPayload.TYPE.id())) {
+                return false;
+            }
+            PacketDistributor.sendToPlayer(player, payload);
+            return true;
+        });
+        if (FMLEnvironment.getDist().isClient()) {
+            registerClient(modBus);
+        }
         var bus = NeoForge.EVENT_BUS;
         bus.addListener((RegisterCommandsEvent event) -> FrontierCommands.register(event.getDispatcher()));
         bus.addListener((ServerAboutToStartEvent event) -> FrontierServer.starting(event.getServer()));
@@ -47,5 +69,11 @@ public final class NeoForgeEntrypoint {
                 if (frontier != null) frontier.killed(event.getEntity(), event.getSource());
             }
         });
+    }
+
+    private static void registerClient(IEventBus modBus) {
+        modBus.addListener((RegisterKeyMappingsEvent event) -> event.register(FrontierDashboardClient.OPEN));
+        modBus.addListener((RegisterClientPayloadHandlersEvent event) -> event.register(FrontierDashboardPayload.TYPE,
+            (payload, context) -> FrontierDashboardNetwork.receive(context.connection(), payload)));
     }
 }

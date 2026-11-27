@@ -1,6 +1,7 @@
 package io.github.gwsheridan.frontierunbound.mixin.client;
 
-import io.github.gwsheridan.frontierunbound.client.NotificationOptionsScreen;
+import io.github.gwsheridan.frontierunbound.client.DashboardScreen;
+import io.github.gwsheridan.frontierunbound.client.OverlayOptionsScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.layouts.GridLayout;
@@ -19,8 +20,11 @@ abstract class OptionsScreenMixin {
     private LayoutElement addFrontierSettings(LayoutElement contents) {
         if (contents instanceof GridLayout grid) {
             grid.addChild(Button.builder(Component.translatable("frontierunbound.notice.options.button"), button ->
-                Minecraft.getInstance().gui.setScreen(new NotificationOptionsScreen((Screen) (Object) this)))
-                .width(200).build(), 5, 0, 1, 2);
+                Minecraft.getInstance().gui.setScreen(OverlayOptionsScreen.notifications((Screen) (Object) this)))
+                .width(150).build(), 5, 0);
+            grid.addChild(Button.builder(Component.translatable("frontierunbound.dashboard.options.button"), button ->
+                Minecraft.getInstance().gui.setScreen(new DashboardScreen((Screen) (Object) this)))
+                .width(150).build(), 5, 1);
         }
         return contents;
     }

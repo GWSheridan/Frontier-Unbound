@@ -3,6 +3,7 @@ package io.github.gwsheridan.frontierunbound;
 import io.github.gwsheridan.frontierunbound.progression.Difficulty;
 import io.github.gwsheridan.frontierunbound.progression.FrontierSettings;
 import io.github.gwsheridan.frontierunbound.progression.FrontierSettings.Activity;
+import io.github.gwsheridan.frontierunbound.progression.ProgressOverview;
 import io.github.gwsheridan.frontierunbound.progression.ProgressFiles;
 import io.github.gwsheridan.frontierunbound.progression.WorldProgress;
 import java.io.IOException;
@@ -54,6 +55,7 @@ public final class FrontierServer {
     private final Path save;
     private final boolean newWorld;
     private final Map<UUID, Observation> lastObserved = new HashMap<>();
+    private final Map<UUID, FrontierDashboardPayload> lastDashboard = new HashMap<>();
     private WorldProgress progress;
     private String loadError;
     private boolean dirty;
@@ -268,6 +270,7 @@ public final class FrontierServer {
     }
 
     public void onJoin(ServerPlayer player) {
+        syncDashboard(player, progress == null ? null : ProgressOverview.from(progress));
         if (progress == null) {
             return;
         }
@@ -284,22 +287,34 @@ public final class FrontierServer {
 
     public void onLeave(ServerPlayer player) {
         lastObserved.remove(player.getUUID());
+        lastDashboard.remove(player.getUUID());
     }
 
     public void tick() {
-        if (progress == null) {
-            return;
-        }
         int tick = server.getTickCount();
         if (tick % 20 == 0) {
-            for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-                if (eligible(player)) {
+            var online = server.getPlayerList().getPlayers();
+            for (ServerPlayer player : online) {
+                if (progress != null && eligible(player)) {
                     observe(player);
                 }
             }
+            if (!online.isEmpty()) {
+                var overview = progress == null ? null : ProgressOverview.from(progress);
+                online.forEach(player -> syncDashboard(player, overview));
+            }
         }
-        if (tick % SAVE_INTERVAL == 0) {
+        if (progress != null && tick % SAVE_INTERVAL == 0) {
             flush();
+        }
+    }
+
+    private void syncDashboard(ServerPlayer player, ProgressOverview overview) {
+        UUID id = player.getUUID();
+        var payload = overview == null ? FrontierDashboardPayload.INACTIVE
+            : new FrontierDashboardPayload(overview, progress.contribution(id));
+        if (!payload.equals(lastDashboard.get(id)) && FrontierDashboardNetwork.send(player, payload)) {
+            lastDashboard.put(id, payload);
         }
     }
 
