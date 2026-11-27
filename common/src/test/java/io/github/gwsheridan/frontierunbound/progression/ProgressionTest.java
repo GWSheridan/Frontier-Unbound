@@ -99,6 +99,72 @@ class ProgressionTest {
     }
 
     @Test
+    void directionalMilestonesUnlockOneEdgeAndRequireAFreshPreview() throws IOException {
+        var settings = defaults().withExpansionMode(FrontierSettings.ExpansionMode.DIRECTIONAL);
+        var world = WorldProgress.start(settings, new WorldProgress.Origin(0, 64, 0));
+        var east = TerritoryBounds.Edge.EAST;
+        assertEquals(new TerritoryBounds(0, 0, 1, 1), world.bounds());
+        assertFalse(ProgressOverview.from(world).expansionReady());
+        assertThrows(IllegalStateException.class, () -> world.expandedCopy(east, 1));
+        world.award(null, 6);
+        var available = ProgressOverview.from(world);
+        assertTrue(available.expansionReady());
+        assertEquals(3, available.nextWidth());
+        var eastward = world.expandedCopy(east, 1);
+        assertEquals(1, world.width());
+        assertEquals(new TerritoryBounds(0, 0, 3, 1), eastward.bounds());
+        assertEquals(6, eastward.spendableXp());
+        assertThrows(IllegalStateException.class, () -> eastward.expandedCopy(east, 1));
+        eastward.changeDifficulty(Difficulty.LEGENDARY, false);
+        assertTrue(ProgressOverview.from(eastward).expansionReady());
+        var northward = eastward.expandedCopy(TerritoryBounds.Edge.NORTH, 3);
+        assertEquals(new TerritoryBounds(0, -2, 3, 1), northward.bounds());
+        assertFalse(northward.bounds().contains(3, 0.5));
+        assertFalse(northward.bounds().contains(0.5, 1));
+        assertTrue(northward.bounds().contains(2.9, -1.9));
+        assertFalse(ProgressOverview.from(northward).expansionReady());
+
+        Path save = directory.resolve("directional.json");
+        ProgressFiles.writeWorld(save, northward);
+        var restored = ProgressFiles.readWorld(save);
+        assertEquals(northward.bounds(), restored.bounds());
+        assertEquals(Difficulty.LEGENDARY, restored.settings().difficulty());
+        assertEquals(5, restored.allocatedWidth());
+    }
+
+    @Test
+    void directionalGrowthAtTheWorldLimitKeepsTheUnusedPartAvailable() throws IOException {
+        var settings = defaults().withExpansionMode(FrontierSettings.ExpansionMode.DIRECTIONAL);
+        int limit = TerritoryBounds.LIMIT;
+        var world = WorldProgress.start(settings, new WorldProgress.Origin(limit - 2, 64, 0));
+        world.award(null, 2);
+        var eastward = world.expandedCopy(TerritoryBounds.Edge.EAST, 1);
+        assertEquals(limit, eastward.bounds().maxX());
+        assertTrue(ProgressOverview.from(eastward).expansionReady());
+        assertThrows(IllegalStateException.class, () -> eastward.expandedCopy(TerritoryBounds.Edge.EAST, 2));
+        var westward = eastward.expandedCopy(TerritoryBounds.Edge.WEST, 2);
+        assertEquals(3, westward.width());
+        assertFalse(ProgressOverview.from(westward).expansionReady());
+    }
+
+    @Test
+    void classicSavesWithoutAnExpansionModeStillLoad() throws IOException {
+        Path save = directory.resolve("classic.json");
+        var world = start(defaults());
+        world.award(null, 120);
+        ProgressFiles.writeWorld(save, world);
+        String current = Files.readString(save);
+        String legacy = current.replaceFirst(",\\s*\"expansionMode\": \"CLASSIC\"", "");
+        Files.writeString(save, legacy);
+        var restored = ProgressFiles.readWorld(save);
+        assertEquals(FrontierSettings.ExpansionMode.CLASSIC, restored.settings().expansionMode());
+        assertEquals(16, restored.width());
+        assertEquals(16, restored.depth());
+        Files.writeString(save, current.replace("\"CLASSIC\"", "\"DIRECITONAL\""));
+        assertThrows(IOException.class, () -> ProgressFiles.readWorld(save));
+    }
+
+    @Test
     void shrinkingRequirementsCanAdvanceAndIncreasingThemNeverRevokesTerritory() throws IOException {
         var progress = start(defaults());
         progress.award(null, 200);

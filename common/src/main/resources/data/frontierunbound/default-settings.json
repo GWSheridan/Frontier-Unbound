@@ -3,6 +3,7 @@
   "difficulty": "NORMAL",
   "customMultiplier": 1,
   "difficultyLock": "UNLOCKED",
+  "expansionMode": "CLASSIC",
   "startingWidth": 1,
   "maximumWidth": 59999968,
   "animationTicks": 12,

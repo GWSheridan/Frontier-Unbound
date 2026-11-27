@@ -6,9 +6,12 @@
   "mixins": [
     "BlockItemMixin",
     "DedicatedServerMixin",
+    "EntityTeleportMixin",
     "PlayerAdvancementsMixin",
     "PlayerSpawnFinderMixin",
-    "ServerPlayerGameModeMixin"
+    "ServerPlayerGameModeMixin",
+    "ServerPlayerTeleportMixin",
+    "WorldBorderMixin"
   ],
   "client": [
     "client.AdvancementTabMixin",

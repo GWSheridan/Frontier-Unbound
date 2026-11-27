@@ -11,7 +11,8 @@ import static io.github.gwsheridan.frontierunbound.client.FrontierDashboardClien
 public final class FrontierProgressHud {
     private static final int CARD_HEIGHT = 46;
     private static final ProgressOverview PREVIEW =
-        new ProgressOverview("Origins", Difficulty.NORMAL, 3, 0, 0, 2, 2, 5, 6, "Survival", 120);
+        new ProgressOverview("Origins", Difficulty.NORMAL, 3, 0, 0, 2, 2, 5, 6, "Survival", 120,
+            3, null, 3, false);
 
     private FrontierProgressHud() {
     }
@@ -37,10 +38,11 @@ public final class FrontierProgressHud {
                              int x, int y, int width, int height, int margin) {
         var font = Minecraft.getInstance().font;
         String territoryWidth = format(overview.width());
-        var territory = label("width", territoryWidth, territoryWidth);
+        var territory = label("width", territoryWidth, format(overview.depth()));
         var xp = overview.nextWidth() == 0
             ? label("earned", format(overview.earned()))
-            : label("progress", format(overview.earned()), format(overview.expansionXp()));
+            : overview.expansionReady() ? label("expansion_ready")
+                : label("progress", format(overview.earned()), format(overview.expansionXp()));
         int cardWidth = Math.max(114, 16 + Math.max(font.width(territory), font.width(xp)));
         var stage = font.plainSubstrByWidth(overview.stage(), cardWidth - 16);
         OverlayPlacement.render(graphics, settings, x, y, width, height, margin, cardWidth, CARD_HEIGHT, () -> {

@@ -4,16 +4,19 @@ import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
 
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.LongArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import io.github.gwsheridan.frontierunbound.progression.Difficulty;
+import io.github.gwsheridan.frontierunbound.progression.TerritoryBounds;
 import java.io.IOException;
 import java.util.Locale;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.Permissions;
 
 public final class FrontierCommands {
@@ -31,6 +34,17 @@ public final class FrontierCommands {
             .then(literal("border").executes(context -> stats(context.getSource())))
             .then(literal("level").executes(context -> stats(context.getSource())))
             .then(literal("leaderboard").executes(context -> leaderboard(context.getSource())))
+            .then(literal("expand").requires(FrontierCommands::canExpand)
+                .then(argument("direction", StringArgumentType.word()).suggests((context, builder) -> {
+                    for (var edge : TerritoryBounds.Edge.values()) {
+                        if (edge.id().startsWith(builder.getRemainingLowerCase())) {
+                            builder.suggest(edge.id());
+                        }
+                    }
+                    return builder.buildFuture();
+                }).then(argument("preview", IntegerArgumentType.integer(1)).executes(context ->
+                    expand(context.getSource(), StringArgumentType.getString(context, "direction"),
+                        IntegerArgumentType.getInteger(context, "preview"))))))
             .then(literal("admin")
                 .requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_ADMIN))
                 .then(literal("activate")
@@ -69,12 +83,34 @@ public final class FrontierCommands {
         }
         var settings = progress.settings();
         var milestones = settings.milestones();
-        int next = progress.milestone() + 1;
-        String nextExpansion = next == milestones.size() ? "Full progression reached."
+        int next = progress.bounds() == null ? progress.milestone() + 1 : progress.nextDirectionalMilestone();
+        String nextExpansion = next < 0 || next == milestones.size() ? "All territory growth allocated."
+            : next <= progress.milestone() ? "Expansion available in the Frontier Dashboard."
             : "Next milestone at " + settings.requirement(milestones.get(next)) + " FXP.";
         return say(source, "%s · %s · %d × %d blocks · %d FXP earned · %d spendable. %s".formatted(
-            progress.stage().name(), settings.difficulty().id(), progress.width(), progress.width(),
+            progress.stage().name(), settings.difficulty().id(), progress.width(), progress.depth(),
             progress.earnedXp(), progress.spendableXp(), nextExpansion));
+    }
+
+    private static boolean canExpand(CommandSourceStack source) {
+        return source.permissions().hasPermission(Permissions.COMMANDS_ADMIN)
+            || source.getEntity() instanceof ServerPlayer player && source.getServer().isSingleplayerOwner(player.nameAndId());
+    }
+
+    private static int expand(CommandSourceStack source, String direction, int preview) throws CommandSyntaxException {
+        var frontier = active(source);
+        TerritoryBounds.Edge edge;
+        try {
+            edge = TerritoryBounds.Edge.valueOf(direction.toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            throw ERROR.create("Choose north, east, south, or west.");
+        }
+        try {
+            frontier.expand(edge, preview);
+            return 1;
+        } catch (IOException | IllegalStateException e) {
+            throw ERROR.create(e.getMessage());
+        }
     }
 
     private static int help(CommandSourceStack source) {

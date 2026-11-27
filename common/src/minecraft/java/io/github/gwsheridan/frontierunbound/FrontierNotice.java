@@ -8,10 +8,17 @@ public final class FrontierNotice {
     private FrontierNotice() {
     }
 
-    public static Component territory(String stage, int width) {
+    public static Component territory(String stage, int width, int depth) {
         Component heading = stage == null ? Component.translatable("frontierunbound.notice.expanded")
             : Component.translatable("frontierunbound.notice.stage", stage);
         return Component.translatableWithFallback(MESSAGE, "%s · %s", heading,
-            Component.translatable("frontierunbound.notice.territory", width, width));
+            Component.translatable("frontierunbound.notice.territory", width, depth));
+    }
+
+    public static Component expansionReady(String stage) {
+        Component heading = stage == null ? Component.translatable("frontierunbound.dashboard.expansion_ready")
+            : Component.translatable("frontierunbound.notice.stage", stage);
+        return Component.translatableWithFallback(MESSAGE, "%s · %s", heading,
+            Component.translatable("frontierunbound.notice.plan_expansion"));
     }
 }

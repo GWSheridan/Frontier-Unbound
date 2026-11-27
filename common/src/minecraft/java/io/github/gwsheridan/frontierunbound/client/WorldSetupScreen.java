@@ -3,6 +3,7 @@ package io.github.gwsheridan.frontierunbound.client;
 import io.github.gwsheridan.frontierunbound.FrontierServer;
 import io.github.gwsheridan.frontierunbound.progression.Difficulty;
 import io.github.gwsheridan.frontierunbound.progression.FrontierSettings;
+import io.github.gwsheridan.frontierunbound.progression.FrontierSettings.ExpansionMode;
 import io.github.gwsheridan.frontierunbound.progression.FrontierSettings.LockMode;
 import io.github.gwsheridan.frontierunbound.progression.ProgressFiles;
 import java.io.IOException;
@@ -44,6 +45,7 @@ public final class WorldSetupScreen extends Screen {
     private Page reviewBack = Page.TERRITORY;
     private Difficulty difficulty;
     private LockMode lock;
+    private ExpansionMode expansionMode;
     private boolean starterKit;
     private String multiplierInput;
     private String widthInput;
@@ -127,19 +129,25 @@ public final class WorldSetupScreen extends Screen {
             widthInput = value;
             advance.active = startingWidth() != null;
         });
+        var expansionButton = CycleButton.builder(WorldSetupScreen::expansionName, expansionMode)
+            .withValues(ExpansionMode.values())
+            .create(left, top + 61, panelWidth, 20, message("expansion_option"), (widget, value) -> expansionMode = value);
+        expansionButton.active = difficultyEditable();
+        addRenderableWidget(expansionButton);
         addRenderableWidget(Button.builder(kit(starterKit), button -> {
             starterKit = !starterKit;
             button.setMessage(kit(starterKit));
-        }).bounds(left, top + 78, panelWidth, 20).tooltip(Tooltip.create(message("starter_kit_help"))).build());
+        }).bounds(left, top + 85, panelWidth, 20).tooltip(Tooltip.create(message("starter_kit_help"))).build());
         var lockButton = CycleButton.builder(WorldSetupScreen::lockName, lock).withValues(LockMode.values())
-            .create(left, top + 105, panelWidth, 20, message("lock"), (widget, value) -> lock = value);
+            .create(left, top + 109, panelWidth, 20, message("lock"), (widget, value) -> lock = value);
         lockButton.active = difficultyEditable();
         addRenderableWidget(lockButton);
         navigation(Page.DIFFICULTY, message("review"), () -> {
             var multiplier = multiplier();
             var startingWidth = startingWidth();
             if (multiplier != null && startingWidth != null) {
-                setDraft(draft.withWorldOptions(difficulty, multiplier, lock, startingWidth, starterKit));
+                setDraft(draft.withWorldOptions(difficulty, multiplier, lock, startingWidth, starterKit)
+                    .withExpansionMode(expansionMode));
                 openReview(Page.TERRITORY);
             }
         });
@@ -197,6 +205,7 @@ public final class WorldSetupScreen extends Screen {
         draft = settings;
         difficulty = settings.difficulty();
         lock = settings.difficultyLock();
+        expansionMode = settings.expansionMode();
         starterKit = settings.starterKit();
         multiplierInput = settings.customMultiplier().toPlainString();
         widthInput = Integer.toString(settings.startingWidth());
@@ -323,9 +332,10 @@ public final class WorldSetupScreen extends Screen {
     private void drawTerritory(GuiGraphicsExtractor graphics) {
         drawLines(graphics, message("width_range", draft.maximumWidth()), left + 126, top + 42,
             panelWidth - 126, startingWidth() == null ? ERROR : PARCHMENT, 2, false);
-        graphics.text(font, message("classic"), left, top + 63, SECONDARY);
+        drawLines(graphics, message("expansion_help." + expansionMode.name().toLowerCase(Locale.ROOT)),
+            left, top + 134, panelWidth, SECONDARY, 2, false);
         drawLines(graphics, message(difficultyEditable() ? "lock_help." + lock.name().toLowerCase(Locale.ROOT) : "pack_locked"),
-            left, top + 135, panelWidth, lock == LockMode.PERMANENT ? ACCENT : SECONDARY, 3, false);
+            left, top + 155, panelWidth, lock == LockMode.PERMANENT ? ACCENT : SECONDARY, 2, false);
     }
 
     private void drawDeveloper(GuiGraphicsExtractor graphics) {
@@ -343,7 +353,7 @@ public final class WorldSetupScreen extends Screen {
                 ? message("review_custom", draft.customMultiplier().toPlainString())
                 : message("review_difficulty", difficultyName(draft.difficulty())),
             message("review_width", draft.startingWidth(), draft.startingWidth()),
-            message("classic"),
+            message("review_expansion", expansionName(draft.expansionMode())),
             draft.starterKit() && draft.startingWidth() >= 16 ? message("starter_kit_wide") : kit(draft.starterKit()),
             message("review_lock", lockName(draft.difficultyLock())),
             message("review_goal", draft.requirement(draft.milestones().getLast()))
@@ -380,6 +390,10 @@ public final class WorldSetupScreen extends Screen {
 
     private static Component lockName(LockMode value) {
         return message("lock." + value.name().toLowerCase(Locale.ROOT));
+    }
+
+    private static Component expansionName(ExpansionMode value) {
+        return message("expansion." + value.name().toLowerCase(Locale.ROOT));
     }
 
     private static Component kit(boolean enabled) {

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.6
+
+- Added optional Directional expansion for the Overworld, with a North, East, South or West preview and a separate confirmation in the Frontier Dashboard.
+- Directional worlds save rectangular boundary coordinates and use them for client rendering, collision, player teleports and block interactions.
+- Added expansion mode selection to world setup and presets. Existing Classic saves continue to load.
+
 ## 0.1.0-alpha.5
 
 - Added a Frontier Dashboard with territory size, world stage, FXP totals, personal contribution, and the next expansion and stage.

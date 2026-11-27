@@ -3,6 +3,10 @@ package io.github.gwsheridan.frontierunbound.progression;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.Strictness;
+import com.google.gson.TypeAdapter;
+import com.google.gson.stream.JsonReader;
+import com.google.gson.stream.JsonWriter;
+import io.github.gwsheridan.frontierunbound.progression.FrontierSettings.ExpansionMode;
 import java.io.IOException;
 import java.io.Reader;
 import java.nio.ByteBuffer;
@@ -17,7 +21,18 @@ import java.util.Set;
 import java.util.UUID;
 
 public final class ProgressFiles {
-    private static final Gson JSON = new GsonBuilder().setStrictness(Strictness.STRICT).setPrettyPrinting().create();
+    private static final Gson JSON = new GsonBuilder().setStrictness(Strictness.STRICT).setPrettyPrinting()
+        .registerTypeAdapter(ExpansionMode.class, new TypeAdapter<ExpansionMode>() {
+            @Override
+            public void write(JsonWriter writer, ExpansionMode mode) throws IOException {
+                writer.value(mode.name());
+            }
+
+            @Override
+            public ExpansionMode read(JsonReader reader) throws IOException {
+                return ExpansionMode.valueOf(reader.nextString());
+            }
+        }).create();
     private static final long MAX_SETTINGS_BYTES = 4 * 1024 * 1024;
 
     private ProgressFiles() {
@@ -84,10 +99,10 @@ public final class ProgressFiles {
 
     private record Snapshot(int version, FrontierSettings settings, WorldProgress.Origin origin, Long earnedXp,
                             Long spendableXp, Integer milestone, Map<UUID, Long> contributions,
-                            Set<String> claims, Map<String, Set<Long>> placedBlocks) {
+                            Set<String> claims, Map<String, Set<Long>> placedBlocks, TerritoryBounds bounds) {
         WorldProgress toWorld() {
             return new WorldProgress(version, settings, origin, earnedXp, spendableXp, milestone, contributions,
-                claims, placedBlocks);
+                claims, placedBlocks, bounds);
         }
     }
 }

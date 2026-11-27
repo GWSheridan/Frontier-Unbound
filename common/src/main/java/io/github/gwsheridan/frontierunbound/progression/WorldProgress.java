@@ -9,6 +9,7 @@ import java.util.UUID;
 
 public final class WorldProgress {
     public static final int VERSION = 1;
+    public static final int DIRECTIONAL_VERSION = 2;
 
     private final int version;
     private FrontierSettings settings;
@@ -16,23 +17,35 @@ public final class WorldProgress {
     private long earnedXp;
     private long spendableXp;
     private int milestone;
+    private TerritoryBounds bounds;
     private final Map<UUID, Long> contributions;
     private final Set<String> claims;
     private final Map<String, Set<Long>> placedBlocks;
 
     WorldProgress(int version, FrontierSettings settings, Origin origin, long earnedXp, long spendableXp,
                   int milestone, Map<UUID, Long> contributions, Set<String> claims,
-                  Map<String, Set<Long>> placedBlocks) {
+                  Map<String, Set<Long>> placedBlocks, TerritoryBounds bounds) {
         this.version = version;
         this.settings = Objects.requireNonNull(settings, "settings");
         this.origin = Objects.requireNonNull(origin, "origin");
-        if (version != VERSION || earnedXp < 0 || spendableXp < 0 || spendableXp > earnedXp
+        boolean directional = settings.expansionMode() == FrontierSettings.ExpansionMode.DIRECTIONAL;
+        if (version != (directional ? DIRECTIONAL_VERSION : VERSION) || directional != (bounds != null)
+            || earnedXp < 0 || spendableXp < 0 || spendableXp > earnedXp
             || milestone < 0 || milestone >= settings.milestones().size()) {
             throw new IllegalArgumentException("Invalid Frontier progression data");
         }
         this.earnedXp = earnedXp;
         this.spendableXp = spendableXp;
         this.milestone = milestone;
+        this.bounds = bounds;
+        if (bounds != null) {
+            var start = TerritoryBounds.start(origin, settings.startingWidth());
+            if (bounds.minX() > start.minX() || bounds.minZ() > start.minZ()
+                || bounds.maxX() < start.maxX() || bounds.maxZ() < start.maxZ()
+                || allocatedWidth() > settings.width(settings.milestones().get(milestone))) {
+                throw new IllegalArgumentException("Directional territory does not match earned milestones");
+            }
+        }
         this.contributions = new HashMap<>(contributions);
         this.claims = new HashSet<>(claims);
         this.placedBlocks = new HashMap<>();
@@ -44,7 +57,10 @@ public final class WorldProgress {
     }
 
     public static WorldProgress start(FrontierSettings settings, Origin origin) {
-        return new WorldProgress(VERSION, settings, origin, 0, 0, 0, Map.of(), Set.of(), Map.of());
+        var bounds = settings.expansionMode() == FrontierSettings.ExpansionMode.DIRECTIONAL
+            ? TerritoryBounds.start(origin, settings.startingWidth()) : null;
+        return new WorldProgress(bounds == null ? VERSION : DIRECTIONAL_VERSION, settings, origin, 0, 0, 0,
+            Map.of(), Set.of(), Map.of(), bounds);
     }
 
     public FrontierSettings settings() {
@@ -76,7 +92,64 @@ public final class WorldProgress {
     }
 
     public int width() {
-        return settings.width(settings.milestones().get(milestone));
+        return bounds == null ? settings.width(settings.milestones().get(milestone)) : bounds.width();
+    }
+
+    public int depth() {
+        return bounds == null ? width() : bounds.depth();
+    }
+
+    public TerritoryBounds bounds() {
+        return bounds;
+    }
+
+    public int allocatedWidth() {
+        return bounds == null ? width() : bounds.width() + bounds.depth() - settings.startingWidth();
+    }
+
+    public int nextDirectionalMilestone() {
+        if (bounds == null) {
+            return -1;
+        }
+        int allocated = allocatedWidth();
+        var milestones = settings.milestones();
+        for (int i = 1; i < milestones.size(); i++) {
+            if (settings.width(milestones.get(i)) > allocated) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    public boolean directionalExpansionReady() {
+        int next = nextDirectionalMilestone();
+        return next >= 0 && next <= milestone;
+    }
+
+    private void expand(TerritoryBounds.Edge edge, int expectedAllocation) {
+        if (bounds == null) {
+            throw new IllegalStateException("This world uses Classic expansion.");
+        }
+        int next = nextDirectionalMilestone();
+        if (next < 0 || next > milestone) {
+            throw new IllegalStateException("Earn the next territory milestone before expanding.");
+        }
+        int allocated = allocatedWidth();
+        if (allocated != expectedAllocation) {
+            throw new IllegalStateException("The territory changed. Review a new preview before expanding.");
+        }
+        var expanded = bounds.expand(edge, settings.width(settings.milestones().get(next)) - allocated);
+        if (expanded.equals(bounds)) {
+            throw new IllegalStateException("Choose an edge with room to grow.");
+        }
+        bounds = expanded;
+    }
+
+    public WorldProgress expandedCopy(TerritoryBounds.Edge edge, int expectedAllocation) {
+        var copy = new WorldProgress(version, settings, origin, earnedXp, spendableXp, milestone,
+            contributions, claims, placedBlocks, bounds);
+        copy.expand(edge, expectedAllocation);
+        return copy;
     }
 
     public FrontierSettings.Milestone stage() {

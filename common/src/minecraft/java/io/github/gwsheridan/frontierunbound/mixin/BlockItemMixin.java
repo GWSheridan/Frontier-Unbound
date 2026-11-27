@@ -12,6 +12,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(BlockItem.class)
 abstract class BlockItemMixin {
+    @Inject(method = "placeBlock", at = @At("HEAD"), cancellable = true)
+    private void frontierCheckPlacement(BlockPlaceContext context, BlockState state, CallbackInfoReturnable<Boolean> result) {
+        if (context.getLevel() instanceof ServerLevel level && !FrontierServer.permitsInteraction(level, context.getClickedPos())) {
+            result.setReturnValue(false);
+        }
+    }
+
     @Inject(method = "placeBlock", at = @At("RETURN"))
     private void frontierPlaced(BlockPlaceContext context, BlockState state, CallbackInfoReturnable<Boolean> result) {
         if (result.getReturnValueZ() && context.getLevel() instanceof ServerLevel level) {

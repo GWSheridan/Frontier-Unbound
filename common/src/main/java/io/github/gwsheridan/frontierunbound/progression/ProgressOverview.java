@@ -2,7 +2,8 @@ package io.github.gwsheridan.frontierunbound.progression;
 
 public record ProgressOverview(String stage, Difficulty difficulty, int width, int originX, int originZ,
                                long earned, long spendable, int nextWidth, long expansionXp,
-                               String nextStage, long stageXp) {
+                               String nextStage, long stageXp, int depth, TerritoryBounds bounds,
+                               int allocatedWidth, boolean expansionReady) {
     public static ProgressOverview from(WorldProgress progress) {
         var settings = progress.settings();
         int width = progress.width();
@@ -26,11 +27,18 @@ public record ProgressOverview(String stage, Difficulty difficulty, int width, i
             }
         }
         var origin = progress.origin();
+        int directionalNext = progress.nextDirectionalMilestone();
+        boolean ready = progress.directionalExpansionReady();
+        if (progress.bounds() != null) {
+            nextWidth = directionalNext < 0 ? 0 : settings.width(milestones.get(directionalNext));
+            expansionXp = directionalNext < 0 ? 0 : settings.requirement(milestones.get(directionalNext));
+        }
         return new ProgressOverview(progress.stage().name(), settings.difficulty(), width, origin.x(), origin.z(),
-            progress.earnedXp(), progress.spendableXp(), nextWidth, expansionXp, nextStage, stageXp);
+            progress.earnedXp(), progress.spendableXp(), nextWidth, expansionXp, nextStage, stageXp,
+            progress.depth(), progress.bounds(), progress.allocatedWidth(), ready);
     }
 
     public double expansionProgress() {
-        return nextWidth == 0 ? 1.0 : Math.clamp((double) earned / expansionXp, 0.0, 1.0);
+        return nextWidth == 0 || expansionReady ? 1.0 : Math.clamp((double) earned / expansionXp, 0.0, 1.0);
     }
 }

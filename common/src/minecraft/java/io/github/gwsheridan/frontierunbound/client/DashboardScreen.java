@@ -36,10 +36,18 @@ public final class DashboardScreen extends Screen {
         left = (width - panelWidth) / 2;
         top = Math.max(8, (height - 216) / 2);
         int half = (panelWidth - 8) / 2;
-        addRenderableWidget(Button.builder(label("hud_settings"), button ->
-            minecraft.gui.setScreen(OverlayOptionsScreen.hud(this))).bounds(left, top + 191, half, 20).build());
+        var overview = FrontierDashboardClient.overview();
+        boolean directional = overview != null && overview.bounds() != null;
+        int buttonWidth = directional ? (panelWidth - 16) / 3 : half;
+        if (directional) {
+            addRenderableWidget(Button.builder(label("plan_expansion"), button ->
+                minecraft.gui.setScreen(new TerritoryScreen(this))).bounds(left, top + 191, buttonWidth, 20).build());
+        }
+        addRenderableWidget(Button.builder(label(directional ? "hud_settings_short" : "hud_settings"), button ->
+            minecraft.gui.setScreen(OverlayOptionsScreen.hud(this)))
+            .bounds(directional ? left + buttonWidth + 8 : left, top + 191, buttonWidth, 20).build());
         addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, button -> onClose())
-            .bounds(left + panelWidth - half, top + 191, half, 20).build());
+            .bounds(left + panelWidth - buttonWidth, top + 191, buttonWidth, 20).build());
     }
 
     @Override
@@ -50,6 +58,10 @@ public final class DashboardScreen extends Screen {
     @Override
     public void onClose() {
         minecraft.gui.setScreen(parent);
+    }
+
+    void onExpansionConfirmed() {
+        minecraft.gui.setScreen(parent == null ? null : this);
     }
 
     @Override
@@ -113,12 +125,14 @@ public final class DashboardScreen extends Screen {
         line(graphics, label("spendable", format(overview.spendable())), x + 7, top + 76, span - 14, TEXT);
         line(graphics, label("contribution", format(payload.contribution())), x + 7, top + 89, span - 14, MUTED);
         String territoryWidth = format(overview.width());
-        line(graphics, label("width", territoryWidth, territoryWidth), x + 7, top + 102, span - 14, MUTED);
+        line(graphics, label("width", territoryWidth, format(overview.depth())), x + 7, top + 102, span - 14, MUTED);
         if (overview.nextWidth() == 0) {
             line(graphics, label("max_width"), x, top + 131, span, TEXT);
         } else {
             String nextWidth = format(overview.nextWidth());
-            line(graphics, label("next_expansion", nextWidth, nextWidth), x, top + 131, span, TEXT);
+            var expansion = overview.bounds() == null ? label("next_expansion", nextWidth, nextWidth)
+                : label("next_edge", format(overview.nextWidth() - overview.allocatedWidth()));
+            line(graphics, expansion, x, top + 131, span, TEXT);
             line(graphics, label("progress", format(overview.earned()), format(overview.expansionXp())),
                 x, top + 144, span, MUTED);
             FrontierProgressHud.bar(graphics, x, top + 157, span, overview.expansionProgress());
