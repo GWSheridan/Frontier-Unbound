@@ -16,6 +16,7 @@ public final class WorldProgress {
     public static final int UPGRADE_VERSION = 6;
 
     private final int version;
+    private final int upgradeCatalogVersion = 1;
     private FrontierSettings settings;
     private final Origin origin;
     private long earnedXp;
@@ -252,16 +253,18 @@ public final class WorldProgress {
         return UpgradeDefinition.discountedCost(settings.chunkRules().cost(), percent);
     }
 
-    public long improvedBlockReward(FrontierSettings.Activity activity, long reward) {
+    public long improvedReward(FrontierSettings.Activity activity, long reward) {
         if (reward <= 0) {
             return reward;
         }
         var effect = switch (activity) {
             case MINE -> UpgradeDefinition.Effect.MINING_BONUS;
             case HARVEST -> UpgradeDefinition.Effect.HARVEST_BONUS;
-            default -> throw new IllegalArgumentException("Expected a mining or harvest reward");
+            case KILL -> UpgradeDefinition.Effect.COMBAT_BONUS;
+            case BIOME -> UpgradeDefinition.Effect.BIOME_BONUS;
+            default -> null;
         };
-        return reward + Math.min(Long.MAX_VALUE - reward, strongestEffect(effect));
+        return effect == null ? reward : reward + Math.min(Long.MAX_VALUE - reward, strongestEffect(effect));
     }
 
     private int strongestEffect(UpgradeDefinition.Effect effect) {

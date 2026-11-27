@@ -1,5 +1,6 @@
 package io.github.gwsheridan.frontierunbound.progression;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -31,7 +32,16 @@ public record UpgradeDefinition(String id, String name, Branch branch, NexusTier
         }
     }
 
-    public static List<UpgradeDefinition> defaults(SurveyUpgrade survey) {
+    static List<UpgradeDefinition> defaults(SurveyUpgrade survey) {
+        var definitions = new ArrayList<>(reinforcedDefaults(survey));
+        definitions.add(new UpgradeDefinition("vanguard_discipline", "Vanguard Discipline", Branch.COMBAT, NexusTier.ADVANCED,
+            65, Effect.COMBAT_BONUS, 2, List.of()));
+        definitions.add(new UpgradeDefinition("cartographers_log", "Cartographer's Log", Branch.EXPLORATION, NexusTier.ADVANCED,
+            55, Effect.BIOME_BONUS, 15, List.of()));
+        return List.copyOf(definitions);
+    }
+
+    static List<UpgradeDefinition> reinforcedDefaults(SurveyUpgrade survey) {
         return List.of(legacySurvey(survey),
             new UpgradeDefinition("chartered_routes", "Chartered Routes", Branch.EXPANSION, NexusTier.REINFORCED,
                 35, Effect.CHUNK_DISCOUNT, 35, List.of(SurveyUpgrade.ID)),
@@ -95,7 +105,7 @@ public record UpgradeDefinition(String id, String name, Branch branch, NexusTier
     public enum Branch { EXPANSION, MINING, AGRICULTURE, COMBAT, EXPLORATION, PROTECTION, DIMENSIONS, FORTUNE, AUTOMATION, MASTERY }
 
     public enum Effect {
-        CHUNK_DISCOUNT(90), MINING_BONUS(100), HARVEST_BONUS(100);
+        CHUNK_DISCOUNT(90), MINING_BONUS(100), HARVEST_BONUS(100), COMBAT_BONUS(100), BIOME_BONUS(100);
 
         private final int maximum;
 

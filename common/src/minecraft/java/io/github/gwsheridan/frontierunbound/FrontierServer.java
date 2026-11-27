@@ -553,7 +553,7 @@ public final class FrontierServer {
             awardOnce(player, "dimension/" + dimension, dimensionXp);
             long biomeXp = progress.settings().reward(Activity.BIOME, id, dimension,
                 tag -> biome.is(TagKey.create(Registries.BIOME, Identifier.parse(tag))));
-            awardOnce(player, "biome/" + dimension + "/" + id, biomeXp);
+            awardOnce(player, "biome/" + dimension + "/" + id, upgradedReward(level, Activity.BIOME, biomeXp));
         });
     }
 
@@ -586,8 +586,12 @@ public final class FrontierServer {
             long current = map == null ? progress.earnedXp() : progress.spendableXp();
             awardOnce(player, "origin/survey", Math.max(0, firstExpansion - current));
         } else {
-            award(player, level == server.overworld() ? progress.improvedBlockReward(activity, reward) : reward);
+            award(player, upgradedReward(level, activity, reward));
         }
+    }
+
+    private long upgradedReward(ServerLevel level, Activity activity, long reward) {
+        return level == server.overworld() ? progress.improvedReward(activity, reward) : reward;
     }
 
     private long blockReward(Activity activity, ServerLevel level, BlockState state) {
@@ -605,7 +609,7 @@ public final class FrontierServer {
         long xp = progress.settings().reward(Activity.KILL, BuiltInRegistries.ENTITY_TYPE.getKey(type).toString(),
             player.level().dimension().identifier().toString(),
             tag -> type.builtInRegistryHolder().is(TagKey.create(Registries.ENTITY_TYPE, Identifier.parse(tag))));
-        award(player, xp);
+        award(player, entity.level() == player.level() ? upgradedReward(player.level(), Activity.KILL, xp) : xp);
     }
 
     public void advancement(ServerPlayer player, AdvancementHolder advancement) {
@@ -707,7 +711,7 @@ public final class FrontierServer {
 
     private NexusTier purchaseTier(ServerPlayer player) {
         if (player == null) {
-            return NexusTier.REINFORCED;
+            return NexusTier.ADVANCED;
         }
         var access = lastNexus.get(player.getUUID());
         if (access != null && access.level() == player.level() && player.isWithinBlockInteractionRange(access.position(), 0)

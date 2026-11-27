@@ -24,7 +24,7 @@ public record FrontierDashboardPayload(ProgressOverview overview, long contribut
                                        List<UpgradeOption> upgrades, NexusTier openNexus)
     implements CustomPacketPayload {
     public static final Type<FrontierDashboardPayload> TYPE =
-        new Type<>(Identifier.fromNamespaceAndPath(FrontierServer.MOD_ID, "dashboard_v6"));
+        new Type<>(Identifier.fromNamespaceAndPath(FrontierServer.MOD_ID, "dashboard_v7"));
     public static final StreamCodec<RegistryFriendlyByteBuf, FrontierDashboardPayload> CODEC =
         StreamCodec.of((buffer, value) -> value.write(buffer), FrontierDashboardPayload::read);
     public static final FrontierDashboardPayload INACTIVE = new FrontierDashboardPayload(null, 0, List.of(), List.of(), null);

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.11
+
+- Added the Advanced Frontier Nexus with a recessed slate face, animated survey lens, and an upgrade recipe that uses a Reinforced Nexus.
+- Added Vanguard Discipline for eligible Overworld combat rewards and Cartographer's Log for first rewarded Overworld biome discoveries.
+- Existing worlds using the previous bundled upgrade catalogue gain both branches and keep their purchased upgrades.
+
 ## 0.1.0-alpha.10
 
 - Added the Reinforced Frontier Nexus with its own recipe, model, and animated textures.

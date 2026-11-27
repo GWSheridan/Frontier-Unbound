@@ -355,15 +355,65 @@ class ProgressionTest {
         var upgraded = world.purchasedUpgradeCopy("prospectors_ledger", 20, NexusTier.BASIC)
             .purchasedUpgradeCopy("deep_survey", 45, NexusTier.REINFORCED)
             .purchasedUpgradeCopy("harvest_records", 20, NexusTier.BASIC);
-        assertEquals(0, upgraded.improvedBlockReward(FrontierSettings.Activity.MINE, 0));
-        assertEquals(5, upgraded.improvedBlockReward(FrontierSettings.Activity.MINE, 3));
-        assertEquals(4, upgraded.improvedBlockReward(FrontierSettings.Activity.HARVEST, 3));
-        assertEquals(Long.MAX_VALUE, upgraded.improvedBlockReward(FrontierSettings.Activity.MINE, Long.MAX_VALUE));
+        assertEquals(0, upgraded.improvedReward(FrontierSettings.Activity.MINE, 0));
+        assertEquals(5, upgraded.improvedReward(FrontierSettings.Activity.MINE, 3));
+        assertEquals(4, upgraded.improvedReward(FrontierSettings.Activity.HARVEST, 3));
+        assertEquals(Long.MAX_VALUE, upgraded.improvedReward(FrontierSettings.Activity.MINE, Long.MAX_VALUE));
         assertEquals(100, upgraded.earnedXp());
         assertEquals(15, upgraded.spendableXp());
         Path save = directory.resolve("activity-upgrades.json");
         ProgressFiles.writeWorld(save, upgraded);
         assertTrue(ProgressFiles.readWorld(save).ownsUpgrade("deep_survey"));
+    }
+
+    @Test
+    void advancedUpgradesRequireTheirTierAndOnlyImprovePositiveMatchingRewards() throws IOException {
+        var world = start(defaults());
+        world.award(null, 120);
+        assertThrows(IllegalStateException.class,
+            () -> world.purchasedUpgradeCopy("vanguard_discipline", 65, NexusTier.REINFORCED));
+        assertThrows(IllegalStateException.class,
+            () -> world.purchasedUpgradeCopy("cartographers_log", 55, NexusTier.REINFORCED));
+        var advanced = world.purchasedUpgradeCopy("vanguard_discipline", 65, NexusTier.ADVANCED)
+            .purchasedUpgradeCopy("cartographers_log", 55, NexusTier.ADVANCED);
+        assertEquals(0, advanced.spendableXp());
+        assertEquals(120, advanced.earnedXp());
+        assertEquals(7, advanced.improvedReward(FrontierSettings.Activity.KILL, 5));
+        assertEquals(115, advanced.improvedReward(FrontierSettings.Activity.BIOME, 100));
+        assertEquals(0, advanced.improvedReward(FrontierSettings.Activity.KILL, 0));
+        assertEquals(0, advanced.improvedReward(FrontierSettings.Activity.BIOME, 0));
+        assertEquals(250, advanced.improvedReward(FrontierSettings.Activity.DIMENSION, 250));
+        assertEquals(Long.MAX_VALUE, advanced.improvedReward(FrontierSettings.Activity.BIOME, Long.MAX_VALUE - 1));
+    }
+
+    @Test
+    void migrationExpandsTheOldBundledCatalogAndKeepsCustomCatalogs() throws IOException {
+        var world = start(defaults());
+        world.award(null, 120);
+        var upgraded = world.purchasedUpgradeCopy("prospectors_ledger", 20, NexusTier.BASIC);
+        Path save = directory.resolve("alpha-10-catalog.json");
+        ProgressFiles.writeWorld(save, upgraded);
+        var json = com.google.gson.JsonParser.parseString(Files.readString(save)).getAsJsonObject();
+        var oldCatalog = new com.google.gson.Gson().toJsonTree(UpgradeDefinition.reinforcedDefaults(SurveyUpgrade.DEFAULT));
+        json.getAsJsonObject("settings").add("upgrades", oldCatalog);
+        json.remove("upgradeCatalogVersion");
+        Files.writeString(save, json.toString());
+        var migrated = ProgressFiles.readWorld(save);
+        assertEquals(8, migrated.settings().upgrades().size());
+        assertTrue(migrated.ownsUpgrade("prospectors_ledger"));
+        assertEquals(100, migrated.spendableXp());
+
+        json.addProperty("upgradeCatalogVersion", 1);
+        Files.writeString(save, json.toString());
+        assertEquals(6, ProgressFiles.readWorld(save).settings().upgrades().size());
+
+        json.remove("upgradeCatalogVersion");
+        oldCatalog.getAsJsonArray().get(0).getAsJsonObject().addProperty("price", 13);
+        Files.writeString(save, json.toString());
+        var custom = ProgressFiles.readWorld(save);
+        assertEquals(6, custom.settings().upgrades().size());
+        assertEquals(13, custom.upgrade(SurveyUpgrade.ID).price());
+        assertTrue(custom.ownsUpgrade("prospectors_ledger"));
     }
 
     @Test

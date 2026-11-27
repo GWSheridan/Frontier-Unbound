@@ -102,6 +102,14 @@ public record FrontierSettings(int version, Difficulty difficulty, BigDecimal cu
             maximumWidth, animationTicks, starterKit, milestones, rewards, expansionMode, chunkRules, value, surveyUpgrade, upgrades);
     }
 
+    FrontierSettings migrateReinforcedCatalog() {
+        if (!upgrades.equals(UpgradeDefinition.reinforcedDefaults(surveyUpgrade))) {
+            return this;
+        }
+        return new FrontierSettings(version, difficulty, customMultiplier, difficultyLock, startingWidth, maximumWidth,
+            animationTicks, starterKit, milestones, rewards, expansionMode, chunkRules, dimensions, surveyUpgrade, null);
+    }
+
     public FrontierSettings applyWorldSetup(FrontierSettings setup) {
         if (difficultyLock == LockMode.UNLOCKED) {
             return setup;

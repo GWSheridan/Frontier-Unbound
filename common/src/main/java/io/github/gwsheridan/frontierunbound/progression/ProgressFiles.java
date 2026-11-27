@@ -100,9 +100,11 @@ public final class ProgressFiles {
     private record Snapshot(int version, FrontierSettings settings, WorldProgress.Origin origin, Long earnedXp,
                             Long spendableXp, Integer milestone, Map<UUID, Long> contributions,
                             Set<String> claims, Map<String, Set<Long>> placedBlocks, TerritoryBounds bounds,
-                            ChunkTerritory chunks, Map<String, DimensionProgress> dimensions, Set<String> upgrades) {
+                            ChunkTerritory chunks, Map<String, DimensionProgress> dimensions, Set<String> upgrades,
+                            int upgradeCatalogVersion) {
         WorldProgress toWorld() {
-            return new WorldProgress(version, settings, origin, earnedXp, spendableXp, milestone, contributions,
+            var worldSettings = upgradeCatalogVersion == 0 ? settings.migrateReinforcedCatalog() : settings;
+            return new WorldProgress(version, worldSettings, origin, earnedXp, spendableXp, milestone, contributions,
                 claims, placedBlocks, bounds, chunks, dimensions, upgrades);
         }
     }

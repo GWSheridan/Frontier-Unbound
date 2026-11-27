@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "GGG",
+    "ANA",
+    " C "
+  ],
+  "key": {
+    "G": "minecraft:gold_ingot",
+    "A": "minecraft:amethyst_shard",
+    "N": "frontierunbound:nexus_reinforced",
+    "C": "minecraft:compass"
+  },
+  "result": {
+    "id": "frontierunbound:nexus_advanced"
+  }
+}

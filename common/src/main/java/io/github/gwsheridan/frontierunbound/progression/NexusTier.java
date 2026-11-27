@@ -1,7 +1,7 @@
 package io.github.gwsheridan.frontierunbound.progression;
 
 public enum NexusTier {
-    BASIC("basic"), REINFORCED("reinforced");
+    BASIC("basic"), REINFORCED("reinforced"), ADVANCED("advanced");
 
     private final String id;
 

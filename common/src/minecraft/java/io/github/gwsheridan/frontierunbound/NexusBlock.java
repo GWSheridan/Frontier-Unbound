@@ -29,8 +29,8 @@ public final class NexusBlock extends Block {
 
     public NexusBlock(NexusTier tier) {
         super(Properties.of().setId(ResourceKey.create(Registries.BLOCK, id(tier))).requiresCorrectToolForDrops()
-            .strength(tier == NexusTier.BASIC ? 2.5F : 4.0F, 6.0F)
-            .lightLevel(state -> tier == NexusTier.BASIC ? 5 : 8));
+            .strength(2.5F + 1.5F * tier.ordinal(), 6.0F)
+            .lightLevel(state -> Math.min(15, 5 + 3 * tier.ordinal())));
         this.tier = tier;
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
     }
