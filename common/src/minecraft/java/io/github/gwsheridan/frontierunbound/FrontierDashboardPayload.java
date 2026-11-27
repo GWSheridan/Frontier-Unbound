@@ -5,21 +5,26 @@ import io.github.gwsheridan.frontierunbound.progression.ChunkMap;
 import io.github.gwsheridan.frontierunbound.progression.ChunkRules;
 import io.github.gwsheridan.frontierunbound.progression.ChunkTerritory;
 import io.github.gwsheridan.frontierunbound.progression.Difficulty;
+import io.github.gwsheridan.frontierunbound.progression.DimensionOverview;
+import io.github.gwsheridan.frontierunbound.progression.DimensionRules;
 import io.github.gwsheridan.frontierunbound.progression.ProgressOverview;
 import io.github.gwsheridan.frontierunbound.progression.TerritoryBounds;
 import io.netty.handler.codec.DecoderException;
 import java.util.HashSet;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 
-public record FrontierDashboardPayload(ProgressOverview overview, long contribution) implements CustomPacketPayload {
+public record FrontierDashboardPayload(ProgressOverview overview, long contribution, List<DimensionOverview> dimensions)
+    implements CustomPacketPayload {
     public static final Type<FrontierDashboardPayload> TYPE =
-        new Type<>(Identifier.fromNamespaceAndPath(FrontierServer.MOD_ID, "dashboard_v3"));
+        new Type<>(Identifier.fromNamespaceAndPath(FrontierServer.MOD_ID, "dashboard_v4"));
     public static final StreamCodec<RegistryFriendlyByteBuf, FrontierDashboardPayload> CODEC =
         StreamCodec.of((buffer, value) -> value.write(buffer), FrontierDashboardPayload::read);
-    public static final FrontierDashboardPayload INACTIVE = new FrontierDashboardPayload(null, 0);
+    public static final FrontierDashboardPayload INACTIVE = new FrontierDashboardPayload(null, 0, List.of());
 
     @Override
     public Type<FrontierDashboardPayload> type() {
@@ -66,6 +71,23 @@ public record FrontierDashboardPayload(ProgressOverview overview, long contribut
             }
         }
         buffer.writeVarLong(contribution);
+        buffer.writeVarInt(dimensions.size());
+        for (var dimension : dimensions) {
+            buffer.writeUtf(dimension.id(), 256);
+            buffer.writeBoolean(dimension.mode() != null);
+            if (dimension.mode() != null) {
+                buffer.writeEnum(dimension.mode());
+                buffer.writeBoolean(dimension.accessible());
+                buffer.writeBoolean(dimension.visited());
+                buffer.writeVarInt(dimension.width());
+                buffer.writeVarLong(dimension.earned());
+                buffer.writeVarLong(dimension.spendable());
+                buffer.writeVarLong(dimension.entryXp());
+                buffer.writeVarInt(dimension.nextWidth());
+                buffer.writeVarLong(dimension.nextXp());
+                buffer.writeVarLong(dimension.nextOverworldXp());
+            }
+        }
     }
 
     private static FrontierDashboardPayload read(RegistryFriendlyByteBuf buffer) {
@@ -90,7 +112,21 @@ public record FrontierDashboardPayload(ProgressOverview overview, long contribut
         ChunkMap map = buffer.readBoolean() ? readChunks(buffer) : null;
         var overview = new ProgressOverview(stage, difficulty, width, originX, originZ, earned, spendable, nextWidth,
             expansionXp, nextStage, stageXp, bounds == null ? width : bounds.depth(), bounds, allocated, ready, map);
-        return new FrontierDashboardPayload(overview, buffer.readVarLong());
+        long contribution = buffer.readVarLong();
+        int count = buffer.readVarInt();
+        if (count < 0 || count > DimensionRules.MAX_DIMENSIONS) {
+            throw new DecoderException("Invalid Frontier dimension count");
+        }
+        var dimensions = new ArrayList<DimensionOverview>(count);
+        for (int i = 0; i < count; i++) {
+            String id = buffer.readUtf(256);
+            dimensions.add(buffer.readBoolean()
+                ? new DimensionOverview(id, buffer.readEnum(DimensionRules.Mode.class), buffer.readBoolean(),
+                    buffer.readBoolean(), buffer.readVarInt(), buffer.readVarLong(), buffer.readVarLong(), buffer.readVarLong(),
+                    buffer.readVarInt(), buffer.readVarLong(), buffer.readVarLong())
+                : new DimensionOverview(id, null, true, false, 0, 0, 0, 0, 0, 0, 0));
+        }
+        return new FrontierDashboardPayload(overview, contribution, List.copyOf(dimensions));
     }
 
     private static ChunkMap readChunks(RegistryFriendlyByteBuf buffer) {

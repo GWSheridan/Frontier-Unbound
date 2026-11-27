@@ -10,7 +10,8 @@ import java.util.regex.Pattern;
 public record FrontierSettings(int version, Difficulty difficulty, BigDecimal customMultiplier,
                                LockMode difficultyLock, int startingWidth, int maximumWidth,
                                int animationTicks, boolean starterKit, List<Milestone> milestones,
-                               List<RewardRule> rewards, ExpansionMode expansionMode, ChunkRules chunkRules) {
+                               List<RewardRule> rewards, ExpansionMode expansionMode, ChunkRules chunkRules,
+                               DimensionRules dimensions) {
     public static final int VERSION = 1;
     public static final int VANILLA_WIDTH = 59_999_968;
     private static final Pattern RESOURCE_ID = Pattern.compile("[a-z0-9_.-]+:[a-z0-9_./-]+");
@@ -26,6 +27,7 @@ public record FrontierSettings(int version, Difficulty difficulty, BigDecimal cu
         Objects.requireNonNull(difficultyLock, "difficultyLock");
         expansionMode = expansionMode == null ? ExpansionMode.CLASSIC : expansionMode;
         chunkRules = chunkRules == null ? ChunkRules.DEFAULT : chunkRules;
+        dimensions = dimensions == null ? DimensionRules.DISABLED : dimensions;
         if (!isValidCustomMultiplier(customMultiplier)) {
             throw new IllegalArgumentException("Custom multiplier must be between 0.001 and 10000 with at most six decimals");
         }
@@ -59,12 +61,12 @@ public record FrontierSettings(int version, Difficulty difficulty, BigDecimal cu
                             int startingWidth, int maximumWidth, int animationTicks, boolean starterKit,
                             List<Milestone> milestones, List<RewardRule> rewards) {
         this(version, difficulty, customMultiplier, difficultyLock, startingWidth, maximumWidth,
-            animationTicks, starterKit, milestones, rewards, ExpansionMode.CLASSIC, ChunkRules.DEFAULT);
+            animationTicks, starterKit, milestones, rewards, ExpansionMode.CLASSIC, ChunkRules.DEFAULT, DimensionRules.DISABLED);
     }
 
     public FrontierSettings withDifficulty(Difficulty selected) {
         return new FrontierSettings(version, selected, customMultiplier, difficultyLock, startingWidth,
-            maximumWidth, animationTicks, starterKit, milestones, rewards, expansionMode, chunkRules);
+            maximumWidth, animationTicks, starterKit, milestones, rewards, expansionMode, chunkRules, dimensions);
     }
 
     public static boolean isValidCustomMultiplier(BigDecimal value) {
@@ -75,12 +77,17 @@ public record FrontierSettings(int version, Difficulty difficulty, BigDecimal cu
     public FrontierSettings withWorldOptions(Difficulty selected, BigDecimal multiplier, LockMode lock,
                                              int width, boolean includeStarterKit) {
         return new FrontierSettings(version, selected, multiplier, lock, width,
-            maximumWidth, animationTicks, includeStarterKit, milestones, rewards, expansionMode, chunkRules);
+            maximumWidth, animationTicks, includeStarterKit, milestones, rewards, expansionMode, chunkRules, dimensions);
     }
 
     public FrontierSettings withExpansionMode(ExpansionMode mode) {
         return new FrontierSettings(version, difficulty, customMultiplier, difficultyLock, startingWidth,
-            maximumWidth, animationTicks, starterKit, milestones, rewards, Objects.requireNonNull(mode), chunkRules);
+            maximumWidth, animationTicks, starterKit, milestones, rewards, Objects.requireNonNull(mode), chunkRules, dimensions);
+    }
+
+    public FrontierSettings withDimensions(DimensionRules value) {
+        return new FrontierSettings(version, difficulty, customMultiplier, difficultyLock, startingWidth,
+            maximumWidth, animationTicks, starterKit, milestones, rewards, expansionMode, chunkRules, value);
     }
 
     public FrontierSettings applyWorldSetup(FrontierSettings setup) {
@@ -100,9 +107,16 @@ public record FrontierSettings(int version, Difficulty difficulty, BigDecimal cu
     }
 
     public long reward(Activity activity, String entry, String dimension, Predicate<String> hasTag) {
+        var local = dimensions.rule(dimension);
+        if (local != null) {
+            for (RewardRule rule : local.rewards()) {
+                if (rule.applies(activity, entry, dimension, hasTag)) {
+                    return rule.xp;
+                }
+            }
+        }
         for (RewardRule rule : rewards) {
-            if (rule.activity == activity && (rule.dimension == null || rule.dimension.equals(dimension))
-                && rule.matches(entry, hasTag)) {
+            if (rule.applies(activity, entry, dimension, hasTag)) {
                 return rule.xp;
             }
         }
@@ -142,6 +156,11 @@ public record FrontierSettings(int version, Difficulty difficulty, BigDecimal cu
                 && !RESOURCE_ID.matcher(selector.startsWith("#") ? selector.substring(1) : selector).matches()) {
                 throw new IllegalArgumentException("Invalid reward selector " + selector);
             }
+        }
+
+        private boolean applies(Activity activity, String entry, String dimension, Predicate<String> hasTag) {
+            return this.activity == activity && (this.dimension == null || this.dimension.equals(dimension))
+                && matches(entry, hasTag);
         }
 
         private boolean matches(String entry, Predicate<String> hasTag) {

@@ -34,7 +34,9 @@ public final class DashboardScreen extends Screen {
     protected void init() {
         panelWidth = Math.min(366, width - 16);
         left = (width - panelWidth) / 2;
-        top = Math.max(8, (height - 216) / 2);
+        var payload = FrontierDashboardClient.latest();
+        boolean dimensions = payload != null && !payload.dimensions().isEmpty();
+        top = Math.max(dimensions ? 4 : 8, (height - (dimensions ? 240 : 216)) / 2);
         int half = (panelWidth - 8) / 2;
         var overview = FrontierDashboardClient.overview();
         boolean directional = overview != null && overview.bounds() != null;
@@ -53,6 +55,10 @@ public final class DashboardScreen extends Screen {
             .bounds(interactive ? left + buttonWidth + 8 : left, top + 191, buttonWidth, 20).build());
         addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, button -> onClose())
             .bounds(left + panelWidth - buttonWidth, top + 191, buttonWidth, 20).build());
+        if (dimensions) {
+            addRenderableWidget(Button.builder(label("dimensions"), button ->
+                minecraft.gui.setScreen(new DimensionScreen(this))).bounds(left, top + 214, panelWidth, 20).build());
+        }
     }
 
     @Override
@@ -65,7 +71,7 @@ public final class DashboardScreen extends Screen {
         minecraft.gui.setScreen(parent);
     }
 
-    void onExpansionConfirmed() {
+    void afterWorldAction() {
         minecraft.gui.setScreen(parent == null ? null : this);
     }
 

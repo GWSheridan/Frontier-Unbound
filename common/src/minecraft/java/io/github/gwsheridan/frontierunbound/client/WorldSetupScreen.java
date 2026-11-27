@@ -46,6 +46,7 @@ public final class WorldSetupScreen extends Screen {
     private Difficulty difficulty;
     private LockMode lock;
     private ExpansionMode expansionMode;
+    private boolean dimensionProgression;
     private boolean starterKit;
     private String multiplierInput;
     private String widthInput;
@@ -114,6 +115,12 @@ public final class WorldSetupScreen extends Screen {
                 multiplierInput = value;
                 updateDifficulty();
             });
+        var dimensions = Button.builder(dimensionsLabel(dimensionProgression), button -> {
+            dimensionProgression = !dimensionProgression;
+            button.setMessage(dimensionsLabel(dimensionProgression));
+        }).bounds(left, top + 110, panelWidth, 20).tooltip(Tooltip.create(message("dimensions_help"))).build();
+        dimensions.active = difficultyEditable();
+        addRenderableWidget(dimensions);
         navigation(Page.CHOOSER, message("next"), () -> show(Page.TERRITORY));
         updateDifficulty();
     }
@@ -152,7 +159,7 @@ public final class WorldSetupScreen extends Screen {
             if (multiplier != null && startingWidth != null) {
                 int presetWidth = expansionMode == ExpansionMode.CHUNK ? draft.startingWidth() : startingWidth;
                 setDraft(draft.withWorldOptions(difficulty, multiplier, lock, presetWidth, starterKit)
-                    .withExpansionMode(expansionMode));
+                    .withExpansionMode(expansionMode).withDimensions(draft.dimensions().withEnabled(dimensionProgression)));
                 openReview(Page.TERRITORY);
             }
         });
@@ -216,6 +223,7 @@ public final class WorldSetupScreen extends Screen {
         difficulty = settings.difficulty();
         lock = settings.difficultyLock();
         expansionMode = settings.expansionMode();
+        dimensionProgression = settings.dimensions().enabled();
         starterKit = settings.starterKit();
         multiplierInput = settings.customMultiplier().toPlainString();
         widthInput = Integer.toString(settings.startingWidth());
@@ -329,15 +337,15 @@ public final class WorldSetupScreen extends Screen {
         }
         var multiplier = multiplier();
         if (multiplier == null) {
-            drawLines(graphics, message("invalid_multiplier"), left, top + 120, panelWidth, ERROR, 2, false);
+            drawLines(graphics, message("invalid_multiplier"), left, top + 134, panelWidth, ERROR, 2, false);
         } else {
             int hours = difficulty.estimatedHours();
             if (difficulty == Difficulty.CUSTOM) {
                 hours = Math.max(1, multiplier.multiply(BigDecimal.valueOf(hours)).setScale(0, RoundingMode.HALF_UP).intValueExact());
             }
-            drawLines(graphics, message("estimate", hours), left, top + 120, panelWidth, SECONDARY, 2, false);
+            drawLines(graphics, message("estimate", hours), left, top + 134, panelWidth, SECONDARY, 2, false);
             if (!difficultyEditable()) {
-                drawLines(graphics, message("pack_locked"), left, top + 148, panelWidth, ACCENT, 2, false);
+                drawLines(graphics, message("pack_locked"), left, top + 157, panelWidth, ACCENT, 1, false);
             }
         }
     }
@@ -373,6 +381,7 @@ public final class WorldSetupScreen extends Screen {
                 : message("review_difficulty", difficultyName(draft.difficulty())),
             message("review_width", width, width),
             message("review_expansion", expansionName(draft.expansionMode())),
+            dimensionsLabel(draft.dimensions().enabled()),
             draft.starterKit() && width >= 16 ? message("starter_kit_wide") : kit(draft.starterKit()),
             message("review_lock", lockName(draft.difficultyLock())),
             message("review_goal", draft.requirement(draft.milestones().getLast()))
@@ -383,9 +392,9 @@ public final class WorldSetupScreen extends Screen {
             graphics.text(font, rows[row], left + 7, y + 4, PARCHMENT);
         }
         if (confirmPermanent()) {
-            drawLines(graphics, message("confirm_permanent"), left, top + 145, panelWidth, ACCENT, 2, false);
+            drawLines(graphics, message("confirm_permanent"), left, top + 157, panelWidth, ACCENT, 2, false);
         } else if (!difficultyEditable()) {
-            drawLines(graphics, message("pack_locked"), left, top + 145, panelWidth, ACCENT, 2, false);
+            drawLines(graphics, message("pack_locked"), left, top + 157, panelWidth, ACCENT, 2, false);
         }
     }
 
@@ -401,6 +410,10 @@ public final class WorldSetupScreen extends Screen {
 
     private static Component message(String key, Object... args) {
         return Component.translatable(KEY + key, args);
+    }
+
+    private static Component dimensionsLabel(boolean enabled) {
+        return message("dimensions", enabled ? CommonComponents.OPTION_ON : CommonComponents.OPTION_OFF);
     }
 
     private static Component difficultyName(Difficulty value) {

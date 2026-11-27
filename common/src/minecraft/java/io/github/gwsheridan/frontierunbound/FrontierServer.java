@@ -2,6 +2,7 @@ package io.github.gwsheridan.frontierunbound;
 
 import io.github.gwsheridan.frontierunbound.progression.ChunkCell;
 import io.github.gwsheridan.frontierunbound.progression.Difficulty;
+import io.github.gwsheridan.frontierunbound.progression.DimensionRules;
 import io.github.gwsheridan.frontierunbound.progression.FrontierSettings;
 import io.github.gwsheridan.frontierunbound.progression.FrontierSettings.Activity;
 import io.github.gwsheridan.frontierunbound.progression.ProgressOverview;
@@ -59,11 +60,12 @@ public final class FrontierServer {
     private static final int SAVE_INTERVAL = 200;
     private static final int SPAWN_SEARCH_RADIUS = 12;
     private final MinecraftServer server;
+    private final FrontierDimensionTravel travel;
     private final Path save;
     private final boolean newWorld;
     private final Map<UUID, Observation> lastObserved = new HashMap<>();
     private final Map<UUID, FrontierDashboardPayload> lastDashboard = new HashMap<>();
-    private final Map<UUID, Vec3> lastInside = new HashMap<>();
+    private final Map<UUID, SafePosition> lastInside = new HashMap<>();
     private WorldProgress progress;
     private String loadError;
     private boolean dirty;
@@ -71,6 +73,7 @@ public final class FrontierServer {
 
     private FrontierServer(MinecraftServer server) {
         this.server = server;
+        this.travel = new FrontierDimensionTravel(server);
         this.save = server.getWorldPath(LevelResource.DATA).resolve(MOD_ID).resolve("progression.json");
         this.newWorld = isNewWorld(server);
         if (!Files.notExists(save)) {
@@ -113,6 +116,7 @@ public final class FrontierServer {
         FrontierServer frontier = SESSIONS.computeIfAbsent(server, FrontierServer::new);
         if (frontier.progress != null) {
             frontier.applyBorder(false);
+            frontier.travel.applyBorders(frontier.progress);
             var chunks = frontier.progress.chunkMap();
             String territory = frontier.progress.bounds() == null ? Integer.toString(frontier.progress.width())
                 : frontier.progress.width() + " × " + frontier.progress.depth();
@@ -308,7 +312,7 @@ public final class FrontierServer {
         if (progress == null) {
             return;
         }
-        if (progress.customTerritory() && !synced) {
+        if ((progress.customTerritory() || FrontierDimensionTravel.active(progress)) && !synced) {
             player.connection.disconnect(Component.translatableWithFallback("frontierunbound.territory.client_required",
                 "Install a compatible Frontier Unbound client to join this world."));
             return;
@@ -328,11 +332,12 @@ public final class FrontierServer {
         lastObserved.remove(player.getUUID());
         lastDashboard.remove(player.getUUID());
         lastInside.remove(player.getUUID());
+        travel.removePlayer(player);
     }
 
     public void tick() {
         int tick = server.getTickCount();
-        if (progress != null && progress.customTerritory()) {
+        if (progress != null && (progress.customTerritory() || FrontierDimensionTravel.active(progress))) {
             server.getPlayerList().getPlayers().forEach(this::keepInside);
         }
         if (tick % 20 == 0) {
@@ -355,18 +360,31 @@ public final class FrontierServer {
     private void keepInside(ServerPlayer player) {
         UUID id = player.getUUID();
         ServerLevel level = player.level();
-        if (level != server.overworld() || player.isSpectator()) {
+        boolean overworld = level == server.overworld();
+        String idKey = FrontierDimensionTravel.id(level);
+        boolean managed = progress.settings().dimensions().rule(idKey) != null;
+        if (player.isSpectator() || (!managed && (!overworld || !progress.customTerritory()))) {
             lastInside.remove(id);
             return;
         }
-        if (progress.contains(player.getX(), player.getZ())) {
-            lastInside.put(id, player.position());
+        if (permitsDestination(level, player.getX(), player.getZ())) {
+            if (managed && progress.dimension(idKey) == null) {
+                if (!enterDimension(player)) {
+                    evacuate(player);
+                }
+                return;
+            }
+            lastInside.put(id, new SafePosition(level, player.position()));
             return;
         }
-        Vec3 target = lastInside.get(id);
+        SafePosition saved = lastInside.get(id);
+        Vec3 target = saved != null && saved.level() == level ? saved.position() : null;
         if (target == null || !level.noCollision(player, player.getBoundingBox().move(target.subtract(player.position())))) {
             BlockPos spawn = spawnOverride(level);
             if (spawn == null) {
+                if (managed) {
+                    evacuate(player);
+                }
                 return;
             }
             target = Vec3.atBottomCenterOf(spawn);
@@ -377,8 +395,11 @@ public final class FrontierServer {
 
     public static boolean permitsDestination(ServerLevel level, double x, double z) {
         var frontier = get(level.getServer());
-        return frontier == null || frontier.progress == null || level != frontier.server.overworld()
-            || frontier.progress.contains(x, z);
+        if (frontier == null || frontier.progress == null) {
+            return true;
+        }
+        return level == frontier.server.overworld() ? frontier.progress.contains(x, z)
+            : FrontierDimensionTravel.inside(frontier.progress, level, x, z);
     }
 
     public static boolean permitsInteraction(ServerLevel level, BlockPos pos) {
@@ -389,13 +410,98 @@ public final class FrontierServer {
         Vec3 position = transition.position();
         double x = position.x + (transition.relatives().contains(Relative.X) ? entity.getX() : 0);
         double z = position.z + (transition.relatives().contains(Relative.Z) ? entity.getZ() : 0);
-        return permitsDestination(transition.newLevel(), x, z);
+        ServerLevel target = transition.newLevel();
+        if (!permitsDestination(target, x, z)) {
+            return false;
+        }
+        var frontier = get(target.getServer());
+        if (!(entity instanceof ServerPlayer player) || player.level() == target || frontier == null
+            || !FrontierDimensionTravel.active(frontier.progress)
+            || (target != frontier.server.overworld()
+                && frontier.progress.settings().dimensions().rule(FrontierDimensionTravel.id(target)) == null)) {
+            return true;
+        }
+        Vec3 arrival = FrontierDimensionTravel.destination(player, transition);
+        return frontier.travel.permitsArrival(frontier.progress, target, arrival)
+            && FrontierDimensionTravel.safe(target, arrival, player);
+    }
+
+    public static boolean checkPortalEntry(ServerPlayer player, ServerLevel target) {
+        var frontier = get(player.level().getServer());
+        return target == null || player.isSpectator() || frontier == null
+            || !FrontierDimensionTravel.active(frontier.progress) || frontier.travel.checkEntry(frontier.progress, player, target);
+    }
+
+    public static TeleportTransition validatePortal(ServerPlayer player, ServerLevel target, TeleportTransition transition) {
+        var frontier = get(player.level().getServer());
+        return player.isSpectator() || frontier == null || !FrontierDimensionTravel.active(frontier.progress) ? transition
+            : frontier.travel.validatePortal(frontier.progress, player, target, transition);
+    }
+
+    public static boolean restrictPortalFootprint(ServerLevel level) {
+        var frontier = get(level.getServer());
+        return FrontierBorder.chunks(level.getWorldBorder()) != null
+            || (frontier != null && FrontierDimensionTravel.active(frontier.progress)
+                && (level == frontier.server.overworld() || frontier.progress.dimension(FrontierDimensionTravel.id(level)) != null));
+    }
+
+    public static void arrived(ServerPlayer player) {
+        var frontier = get(player.level().getServer());
+        if (!player.isSpectator() && frontier != null && FrontierDimensionTravel.active(frontier.progress)) {
+            frontier.enterDimension(player);
+        }
+    }
+
+    private boolean enterDimension(ServerPlayer player) {
+        ServerLevel level = player.level();
+        String id = FrontierDimensionTravel.id(level);
+        if (progress.settings().dimensions().rule(id) == null || progress.dimension(id) != null) {
+            return true;
+        }
+        if (!travel.permitsArrival(progress, level, player.position()) || !FrontierDimensionTravel.safe(level, player.position(), player)) {
+            return false;
+        }
+        BlockPos pos = player.blockPosition();
+        if (!progress.enterDimension(id, new WorldProgress.Origin(pos.getX(), pos.getY(), pos.getZ()))) {
+            return false;
+        }
+        dirty = true;
+        travel.applyBorder(progress, level);
+        if (eligible(player)) {
+            awardOnce(player, "dimension/" + id, progress.settings().reward(Activity.DIMENSION, id, id, tag -> false));
+        }
+        flush();
+        syncDashboard(player, ProgressOverview.from(progress));
+        return true;
+    }
+
+    private boolean evacuate(ServerPlayer player) {
+        var route = travel.returnRoute(progress, player);
+        if (route == null) {
+            return false;
+        }
+        player.stopRiding();
+        return player.teleport(route) != null;
+    }
+
+    public boolean returnToOverworld(ServerPlayer player) {
+        if (!FrontierDimensionTravel.active(progress) || player.level() == server.overworld()) {
+            throw new IllegalStateException("Frontier return is available from other dimensions when dimension progression is enabled.");
+        }
+        if (!evacuate(player)) {
+            player.sendOverlayMessage(FrontierNotice.message(Component.translatable("frontierunbound.dimensions.notice.unsafe"),
+                Component.translatable("frontierunbound.dimensions.unsafe_detail")));
+            return false;
+        }
+        player.sendOverlayMessage(FrontierNotice.message(Component.translatable("frontierunbound.dimensions.notice.fallback"),
+            Component.translatable("frontierunbound.dimensions.return_detail")));
+        return true;
     }
 
     private boolean syncDashboard(ServerPlayer player, ProgressOverview overview) {
         UUID id = player.getUUID();
         var payload = overview == null ? FrontierDashboardPayload.INACTIVE
-            : new FrontierDashboardPayload(overview, progress.contribution(id));
+            : new FrontierDashboardPayload(overview, progress.contribution(id), travel.overview(progress));
         if (payload.equals(lastDashboard.get(id))) {
             return true;
         }
@@ -408,7 +514,7 @@ public final class FrontierServer {
 
     private void observe(ServerPlayer player) {
         ServerLevel level = player.level();
-        if (level == server.overworld() && !level.getWorldBorder().isWithinBounds(player.getX(), player.getZ())) {
+        if (!inTerritory(level, player.blockPosition())) {
             return;
         }
         String dimension = level.dimension().identifier().toString();
@@ -417,7 +523,8 @@ public final class FrontierServer {
             String id = key.identifier().toString();
             Observation observation = new Observation(dimension, id);
             Observation previous = lastObserved.put(player.getUUID(), observation);
-            if (previous == null || observation.equals(previous) || progress.milestone() == 0) {
+            if (previous == null || observation.equals(previous)
+                || (progress.milestone() == 0 && progress.settings().dimensions().rule(dimension) == null)) {
                 return;
             }
             long dimensionXp = progress.settings().reward(Activity.DIMENSION, dimension, dimension, tag -> false);
@@ -460,7 +567,7 @@ public final class FrontierServer {
             long current = map == null ? progress.earnedXp() : progress.spendableXp();
             awardOnce(player, "origin/survey", Math.max(0, firstExpansion - current));
         } else {
-            award(player.getUUID(), reward);
+            award(player, reward);
         }
     }
 
@@ -479,7 +586,7 @@ public final class FrontierServer {
         long xp = progress.settings().reward(Activity.KILL, BuiltInRegistries.ENTITY_TYPE.getKey(type).toString(),
             player.level().dimension().identifier().toString(),
             tag -> type.builtInRegistryHolder().is(TagKey.create(Registries.ENTITY_TYPE, Identifier.parse(tag))));
-        award(player.getUUID(), xp);
+        award(player, xp);
     }
 
     public void advancement(ServerPlayer player, AdvancementHolder advancement) {
@@ -495,8 +602,45 @@ public final class FrontierServer {
     private void awardOnce(ServerPlayer player, String key, long amount) {
         if (amount > 0 && progress.claim(key)) {
             dirty = true;
-            award(player.getUUID(), amount);
+            award(player, amount);
         }
+    }
+
+    private void award(ServerPlayer player, long amount) {
+        if (amount <= 0) {
+            return;
+        }
+        ServerLevel level = player.level();
+        String dimension = FrontierDimensionTravel.id(level);
+        var rule = progress.settings().dimensions().rule(dimension);
+        if (rule == null || rule.mode() == DimensionRules.Mode.SHARED) {
+            if (rule == null || progress.canEnter(dimension)) {
+                award(player.getUUID(), amount);
+            }
+            return;
+        }
+        if (!enterDimension(player)) {
+            return;
+        }
+        awardDimension(level, amount);
+    }
+
+    public long awardDimension(ServerLevel level, long amount) {
+        String dimension = FrontierDimensionTravel.id(level);
+        var rule = progress.settings().dimensions().rule(dimension);
+        var before = progress.dimension(dimension);
+        if (rule == null || before == null || rule.mode() == DimensionRules.Mode.SHARED) {
+            throw new IllegalStateException("An independent or linked dimension must be visited before adding local FXP.");
+        }
+        long credited = progress.awardDimension(dimension, amount);
+        dirty |= credited > 0;
+        var after = progress.dimension(dimension);
+        if (after.step() != before.step()) {
+            travel.applyBorder(progress, level);
+            var message = FrontierNotice.dimensionExpanded(dimension, after.bounds(rule).width());
+            level.players().forEach(p -> p.sendOverlayMessage(message));
+        }
+        return credited;
     }
 
     public long award(UUID player, long amount) {
@@ -508,6 +652,9 @@ public final class FrontierServer {
         boolean expansionReady = expansionReady();
         long credited = progress.award(player, amount);
         dirty |= credited > 0;
+        if (credited > 0) {
+            travel.applyBorders(progress);
+        }
         updateTerritory(previousWidth, previousStage, expansionReady);
         return credited;
     }
@@ -518,6 +665,7 @@ public final class FrontierServer {
         boolean expansionReady = expansionReady();
         progress.changeDifficulty(selected, confirmed);
         dirty = true;
+        travel.applyBorders(progress);
         updateTerritory(previousWidth, previousStage, expansionReady);
     }
 
@@ -614,7 +762,11 @@ public final class FrontierServer {
     }
 
     private boolean inTerritory(ServerLevel level, BlockPos pos) {
-        return level != server.overworld() || level.getWorldBorder().isWithinBounds(pos);
+        return level == server.overworld() ? level.getWorldBorder().isWithinBounds(pos)
+            : permitsInteraction(level, pos);
+    }
+
+    private record SafePosition(ServerLevel level, Vec3 position) {
     }
 
     private record Observation(String dimension, String biome) {

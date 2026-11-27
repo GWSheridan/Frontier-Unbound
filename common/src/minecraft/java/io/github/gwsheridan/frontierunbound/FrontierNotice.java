@@ -9,6 +9,15 @@ public final class FrontierNotice {
     private FrontierNotice() {
     }
 
+    public static Component message(Component heading, Component detail) {
+        return Component.translatableWithFallback(MESSAGE, "%s · %s", heading, detail);
+    }
+
+    public static Component dimensionExpanded(String dimension, int width) {
+        return message(Component.translatable("frontierunbound.notice.expanded"),
+            Component.translatable("frontierunbound.dimensions.notice.width", dimension, width));
+    }
+
     public static Component territory(String stage, int width, int depth) {
         Component heading = stage == null ? Component.translatable("frontierunbound.notice.expanded")
             : Component.translatable("frontierunbound.notice.stage", stage);

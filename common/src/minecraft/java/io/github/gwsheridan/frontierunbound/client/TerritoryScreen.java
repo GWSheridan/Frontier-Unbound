@@ -75,7 +75,7 @@ final class TerritoryScreen extends Screen {
         updateButtons(overview);
         if (confirm.active) {
             minecraft.getConnection().sendCommand("frontier expand " + selected.id() + " " + previewAllocation);
-            parent.onExpansionConfirmed();
+            parent.afterWorldAction();
         }
     }
 

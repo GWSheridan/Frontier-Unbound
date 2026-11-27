@@ -36,4 +36,12 @@ abstract class ServerPlayerTeleportMixin {
             result.setReturnValue(null);
         }
     }
+
+    @Inject(method = "teleport(Lnet/minecraft/world/level/portal/TeleportTransition;)Lnet/minecraft/server/level/ServerPlayer;",
+        at = @At("RETURN"))
+    private void frontierRecordArrival(TeleportTransition transition, CallbackInfoReturnable<ServerPlayer> result) {
+        if (result.getReturnValue() != null) {
+            FrontierServer.arrived(result.getReturnValue());
+        }
+    }
 }

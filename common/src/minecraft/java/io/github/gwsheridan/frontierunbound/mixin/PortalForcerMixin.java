@@ -1,6 +1,5 @@
 package io.github.gwsheridan.frontierunbound.mixin;
 
-import io.github.gwsheridan.frontierunbound.FrontierBorder;
 import io.github.gwsheridan.frontierunbound.FrontierServer;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
@@ -24,7 +23,7 @@ abstract class PortalForcerMixin {
         cancellable = true)
     private void frontierPreventFallbackExcavation(BlockPos origin, Direction.Axis axis,
                                                    CallbackInfoReturnable<Optional<BlockUtil.FoundRectangle>> result) {
-        if (FrontierBorder.chunks(level.getWorldBorder()) != null) {
+        if (FrontierServer.restrictPortalFootprint(level)) {
             result.setReturnValue(Optional.empty());
         }
     }
@@ -32,12 +31,12 @@ abstract class PortalForcerMixin {
     @Inject(method = "canHostFrame", at = @At("HEAD"), cancellable = true)
     private void frontierCheckPortalFootprint(BlockPos origin, BlockPos.MutableBlockPos cursor, Direction direction,
                                               int offset, CallbackInfoReturnable<Boolean> result) {
-        if (FrontierBorder.chunks(level.getWorldBorder()) == null) {
+        if (!FrontierServer.restrictPortalFootprint(level)) {
             return;
         }
         BlockPos row = origin.relative(direction.getClockWise(), offset);
         for (int width = -1; width <= 2; width++) {
-            if (!FrontierServer.permitsInteraction(level, row.relative(direction, width))) {
+            if (!level.getWorldBorder().isWithinBounds(row.relative(direction, width))) {
                 result.setReturnValue(false);
                 return;
             }

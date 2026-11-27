@@ -5,6 +5,7 @@
   "difficultyLock": "UNLOCKED",
   "expansionMode": "CLASSIC",
   "chunkRules": {"bootstrapCost": 2, "cost": 6, "maxChunks": 1024, "adjacency": "EDGE"},
+  "dimensions": {"enabled": false},
   "startingWidth": 1,
   "maximumWidth": 59999968,
   "animationTicks": 12,

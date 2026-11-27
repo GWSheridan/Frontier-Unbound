@@ -11,6 +11,7 @@ public final class WorldProgress {
     public static final int VERSION = 1;
     public static final int DIRECTIONAL_VERSION = 2;
     public static final int CHUNK_VERSION = 3;
+    public static final int DIMENSION_VERSION = 4;
 
     private final int version;
     private FrontierSettings settings;
@@ -23,15 +24,18 @@ public final class WorldProgress {
     private final Map<UUID, Long> contributions;
     private final Set<String> claims;
     private final Map<String, Set<Long>> placedBlocks;
+    private final Map<String, DimensionProgress> dimensions;
 
     WorldProgress(int version, FrontierSettings settings, Origin origin, long earnedXp, long spendableXp,
                   int milestone, Map<UUID, Long> contributions, Set<String> claims,
-                  Map<String, Set<Long>> placedBlocks, TerritoryBounds bounds, ChunkTerritory chunks) {
+                  Map<String, Set<Long>> placedBlocks, TerritoryBounds bounds, ChunkTerritory chunks,
+                  Map<String, DimensionProgress> dimensions) {
         this.version = version;
         this.settings = Objects.requireNonNull(settings, "settings");
         this.origin = Objects.requireNonNull(origin, "origin");
-        if (version != versionFor(settings) || (version == DIRECTIONAL_VERSION) != (bounds != null)
-            || (version == CHUNK_VERSION) != (chunks != null)
+        if (version != versionFor(settings) || (settings.expansionMode() == FrontierSettings.ExpansionMode.DIRECTIONAL) != (bounds != null)
+            || (settings.expansionMode() == FrontierSettings.ExpansionMode.CHUNK) != (chunks != null)
+            || settings.dimensions().enabled() != (dimensions != null)
             || earnedXp < 0 || spendableXp < 0 || spendableXp > earnedXp
             || milestone < 0 || milestone >= settings.milestones().size()) {
             throw new IllegalArgumentException("Invalid Frontier progression data");
@@ -41,6 +45,20 @@ public final class WorldProgress {
         this.milestone = milestone;
         this.bounds = bounds;
         this.chunks = chunks;
+        this.dimensions = dimensions == null ? null : new HashMap<>(dimensions);
+        if (this.dimensions != null) {
+            if (this.dimensions.size() > DimensionRules.MAX_DIMENSIONS) {
+                throw new IllegalArgumentException("Too many saved Frontier dimensions.");
+            }
+            this.dimensions.forEach((id, state) -> {
+                var rule = settings.dimensions().rule(id);
+                if (rule == null || state.step() >= rule.steps().size() || earnedXp < rule.entryXp()
+                    || (rule.mode() == DimensionRules.Mode.SHARED && state.earned() != 0)
+                    || (DimensionRules.END.equals(id) && (state.origin().x() != 0 || state.origin().z() != 0))) {
+                    throw new IllegalArgumentException("Invalid saved Frontier dimension " + id);
+                }
+            });
+        }
         if (chunks != null) {
             chunks.validate(originChunk(), settings.chunkRules());
         }
@@ -64,13 +82,17 @@ public final class WorldProgress {
 
     public static WorldProgress start(FrontierSettings settings, Origin origin) {
         int version = versionFor(settings);
-        var bounds = version == DIRECTIONAL_VERSION
+        var bounds = settings.expansionMode() == FrontierSettings.ExpansionMode.DIRECTIONAL
             ? TerritoryBounds.start(origin, settings.startingWidth()) : null;
         return new WorldProgress(version, settings, origin, 0, 0, 0, Map.of(), Set.of(), Map.of(), bounds,
-            version == CHUNK_VERSION ? ChunkTerritory.BOOTSTRAP : null);
+            settings.expansionMode() == FrontierSettings.ExpansionMode.CHUNK ? ChunkTerritory.BOOTSTRAP : null,
+            settings.dimensions().enabled() ? Map.of() : null);
     }
 
     private static int versionFor(FrontierSettings settings) {
+        if (settings.dimensions().enabled()) {
+            return DIMENSION_VERSION;
+        }
         return switch (settings.expansionMode()) {
             case CLASSIC -> VERSION;
             case DIRECTIONAL -> DIRECTIONAL_VERSION;
@@ -127,6 +149,40 @@ public final class WorldProgress {
 
     public boolean customTerritory() {
         return bounds != null || chunks != null;
+    }
+
+    public DimensionProgress dimension(String id) {
+        return dimensions == null ? null : dimensions.get(id);
+    }
+
+    public boolean canEnter(String id) {
+        var rule = settings.dimensions().rule(id);
+        return rule == null || (earnedXp >= rule.entryXp()
+            && (dimension(id) != null || dimensions.size() < DimensionRules.MAX_DIMENSIONS));
+    }
+
+    public boolean enterDimension(String id, Origin arrival) {
+        var rule = settings.dimensions().rule(id);
+        if (rule == null || dimension(id) != null || !canEnter(id)) {
+            return false;
+        }
+        Origin anchor = DimensionRules.END.equals(id) ? new Origin(0, arrival.y(), 0) : arrival;
+        dimensions.put(id, new DimensionProgress(anchor, 0, 0, 0).advance(rule, earnedXp, settings));
+        return true;
+    }
+
+    public long awardDimension(String id, long amount) {
+        var rule = settings.dimensions().rule(id);
+        var state = dimension(id);
+        if (rule == null || rule.mode() == DimensionRules.Mode.SHARED || state == null || amount <= 0) {
+            return 0;
+        }
+        long credited = Math.min(Long.MAX_VALUE - state.earned(), amount);
+        if (credited > 0) {
+            dimensions.put(id, new DimensionProgress(state.origin(), state.earned() + credited,
+                state.spendable() + credited, state.step()).advance(rule, earnedXp, settings));
+        }
+        return credited;
     }
 
     public boolean chunkUnlockReady() {
@@ -189,7 +245,7 @@ public final class WorldProgress {
 
     public WorldProgress expandedCopy(TerritoryBounds.Edge edge, int expectedAllocation) {
         var copy = new WorldProgress(version, settings, origin, earnedXp, spendableXp, milestone,
-            contributions, claims, placedBlocks, bounds, chunks);
+            contributions, claims, placedBlocks, bounds, chunks, dimensions);
         copy.expand(edge, expectedAllocation);
         return copy;
     }
@@ -217,7 +273,7 @@ public final class WorldProgress {
             throw new IllegalStateException("There is not enough spendable Frontier XP.");
         }
         return new WorldProgress(version, settings, origin, earnedXp, spendableXp - quotedCost, milestone,
-            contributions, claims, placedBlocks, null, chunks.with(cell));
+            contributions, claims, placedBlocks, null, chunks.with(cell), dimensions);
     }
 
     public FrontierSettings.Milestone stage() {
@@ -287,6 +343,9 @@ public final class WorldProgress {
         var milestones = settings.milestones();
         while (milestone + 1 < milestones.size() && earnedXp >= settings.requirement(milestones.get(milestone + 1))) {
             milestone++;
+        }
+        if (dimensions != null) {
+            dimensions.replaceAll((id, state) -> state.advance(settings.dimensions().rule(id), earnedXp, settings));
         }
     }
 

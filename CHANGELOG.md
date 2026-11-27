@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.8
+
+- Added opt-in dimension progression with independent, shared, or linked Frontier XP and configurable travel gates, territory milestones, and rewards.
+- Added a Dimensions view for the Nether, the End, and registered modded dimensions.
+- Added safe landing checks for dimension travel, a return route to the Overworld, and an End border that includes the vanilla arrival platform and dragon arena.
+
 ## 0.1.0-alpha.7
 
 - Added Chunk Unlocks, an optional Overworld mode with a one-column start, spendable FXP purchases, configurable adjacency, and a chunk limit.

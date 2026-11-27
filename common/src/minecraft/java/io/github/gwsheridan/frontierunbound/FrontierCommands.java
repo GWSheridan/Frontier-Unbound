@@ -15,8 +15,10 @@ import io.github.gwsheridan.frontierunbound.progression.TerritoryBounds;
 import java.io.IOException;
 import java.util.Locale;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.arguments.DimensionArgument;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.Permissions;
 
@@ -35,6 +37,7 @@ public final class FrontierCommands {
             .then(literal("border").executes(context -> stats(context.getSource())))
             .then(literal("level").executes(context -> stats(context.getSource())))
             .then(literal("leaderboard").executes(context -> leaderboard(context.getSource())))
+            .then(literal("return").executes(context -> returnToOverworld(context.getSource())))
             .then(literal("claim").requires(FrontierCommands::canExpand)
                 .then(argument("chunkX", IntegerArgumentType.integer()).then(argument("chunkZ", IntegerArgumentType.integer())
                     .then(argument("quotedCost", LongArgumentType.longArg(1)).executes(context -> claim(context.getSource(),
@@ -59,6 +62,10 @@ public final class FrontierCommands {
                 .then(literal("validate").executes(context -> validate(context.getSource())))
                 .then(literal("backup").executes(context -> backup(context.getSource())))
                 .then(literal("export").executes(context -> export(context.getSource())))
+                .then(literal("dimensionxp").then(argument("dimension", DimensionArgument.dimension())
+                    .then(argument("amount", LongArgumentType.longArg(1)).executes(context ->
+                        addDimensionXp(context.getSource(), DimensionArgument.getDimension(context, "dimension"),
+                            LongArgumentType.getLong(context, "amount"))))))
                 .then(literal("addxp").then(argument("amount", LongArgumentType.longArg(1))
                     .executes(context -> addXp(context.getSource(), null, LongArgumentType.getLong(context, "amount")))
                     .then(argument("player", EntityArgument.player())
@@ -76,6 +83,25 @@ public final class FrontierCommands {
                     .executes(context -> difficulty(context.getSource(), StringArgumentType.getString(context, "preset"), false))
                     .then(literal("confirm").executes(context ->
                         difficulty(context.getSource(), StringArgumentType.getString(context, "preset"), true)))))));
+    }
+
+    private static int returnToOverworld(CommandSourceStack source) throws CommandSyntaxException {
+        try {
+            return active(source).returnToOverworld(source.getPlayerOrException()) ? 1 : 0;
+        } catch (IllegalStateException e) {
+            throw ERROR.create(e.getMessage());
+        }
+    }
+
+    private static int addDimensionXp(CommandSourceStack source, ServerLevel level, long amount) throws CommandSyntaxException {
+        try {
+            var frontier = active(source);
+            long credited = frontier.awardDimension(level, amount);
+            frontier.flush();
+            return say(source, "Granted " + credited + " local Frontier XP in " + FrontierDimensionTravel.id(level) + ".");
+        } catch (IllegalStateException e) {
+            throw ERROR.create(e.getMessage());
+        }
     }
 
     private static int stats(CommandSourceStack source) throws CommandSyntaxException {

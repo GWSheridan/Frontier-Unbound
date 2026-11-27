@@ -31,8 +31,12 @@ public enum Difficulty {
     }
 
     public long requirement(long baseXp, BigDecimal customMultiplier) {
+        return requirement(baseXp, customMultiplier, BigDecimal.ONE);
+    }
+
+    long requirement(long baseXp, BigDecimal customMultiplier, BigDecimal dimensionMultiplier) {
         BigDecimal scale = this == CUSTOM ? customMultiplier : multiplier;
-        return scale.multiply(BigDecimal.valueOf(baseXp))
+        return scale.multiply(dimensionMultiplier).multiply(BigDecimal.valueOf(baseXp))
             .setScale(0, RoundingMode.CEILING)
             .min(BigDecimal.valueOf(Long.MAX_VALUE)).longValueExact();
     }

@@ -24,6 +24,8 @@ In a Directional world, choose **Plan Expansion** in the Dashboard to preview No
 
 In a Chunk Unlocks world, open **Chunk Map** from the Dashboard. Buy the full starting chunk first, then select and confirm neighbouring chunks as your balance grows. The map shows territory and coordinates. Chunk Unlocks worlds require matching client and server mods.
 
+Enable **Dimension progression** during world setup to apply separate territory and travel rules outside the Overworld. Open **Dimensions** in the Dashboard to check entry requirements and the next expansion. Bundled rules give the Nether and the End independent Frontier XP. If a return portal cannot find a safe landing, Frontier searches near the Overworld starting territory.
+
 Existing worlds require opt-in. `/frontier admin activate` explains the territory change. An administrator can then run `/frontier admin activate confirm` once the starting location and width are suitable. Activation can put existing builds outside the accessible territory.
 
 ## Configuration
@@ -33,6 +35,8 @@ Copy the [bundled settings](common/src/main/resources/data/frontierunbound/defau
 Set `difficulty` to `PEACEFUL`, `CASUAL`, `NORMAL`, `HARD`, `EXTREME`, `NIGHTMARE`, `LEGENDARY` or `CUSTOM`. Custom uses `customMultiplier`. The difficulty lock accepts `UNLOCKED`, `SOFT`, or `PERMANENT`. Review the preset before activating a permanent lock. A soft lock requires `/frontier admin difficulty <preset> confirm`. Difficulty changes preserve the highest unlocked milestone.
 
 Set `expansionMode` to `CLASSIC`, `DIRECTIONAL`, or `CHUNK` before activation. Classic is the default for older presets. Use `chunkRules` to configure the first and subsequent purchase prices, chunk cap, and adjacency.
+
+Use `dimensions.enabled` to opt in before activation. Set `dimensions.rules` by dimension ID to choose independent, shared or linked FXP, entry thresholds, expansion widths, and optional reward overrides. The Wiki documents the fields and gives a preset example.
 
 Reward rules match in file order. A selector can be an exact registry ID, `#namespace:tag`, `namespace:*` or `*`. Set an optional `dimension` to scope the rule. The first matching rule supplies the FXP, so a specific zero-value rule can exclude an entry before a broader rule.
 

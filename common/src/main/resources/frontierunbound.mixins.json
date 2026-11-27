@@ -6,8 +6,10 @@
   "mixins": [
     "BlockItemMixin",
     "DedicatedServerMixin",
+    "EndPortalMixin",
     "EntityTeleportMixin",
     "LivingEntityTeleportMixin",
+    "NetherPortalMixin",
     "PlayerAdvancementsMixin",
     "PlayerSpawnFinderMixin",
     "PortalForcerMixin",

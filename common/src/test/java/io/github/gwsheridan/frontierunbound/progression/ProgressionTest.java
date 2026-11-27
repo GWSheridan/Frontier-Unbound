@@ -13,6 +13,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -222,6 +223,66 @@ class ProgressionTest {
         assertThrows(IllegalArgumentException.class, () -> claimed.validate(origin,
             new ChunkRules(2, 7, 2, ChunkRules.Adjacency.EDGE)));
         assertEquals(ChunkMap.Status.FULL, new ChunkMap(claimed, rules).status(new ChunkCell(0, 1), origin));
+    }
+
+    @Test
+    void dimensionProgressionKeepsIndependentSharedAndLinkedMilestones() throws IOException {
+        String independent = "example:independent";
+        String shared = "example:shared";
+        String linked = "example:linked";
+        var settings = defaults().withDimensions(new DimensionRules(true, Map.of(
+            independent, dimensionRule(DimensionRules.Mode.INDEPENDENT, 10, 200, 0),
+            shared, dimensionRule(DimensionRules.Mode.SHARED, 0, 100, 0),
+            linked, dimensionRule(DimensionRules.Mode.LINKED, 10, 200, 250))));
+        var world = start(settings);
+        var arrival = new WorldProgress.Origin(-27, 66, 7);
+        assertFalse(world.canEnter(independent));
+        assertFalse(world.enterDimension(independent, arrival));
+        assertTrue(world.enterDimension(shared, arrival));
+        world.award(null, 100);
+        assertTrue(world.enterDimension(independent, arrival));
+        assertTrue(world.enterDimension(linked, arrival));
+        assertEquals(1, world.dimension(shared).step());
+        assertEquals(100, DimensionOverview.from(shared, world).earned());
+        assertEquals(0, world.awardDimension(shared, 200));
+        assertEquals(200, world.awardDimension(independent, 200));
+        assertEquals(200, world.awardDimension(linked, 200));
+        assertEquals(1, world.dimension(independent).step());
+        assertEquals(0, world.dimension(linked).step());
+        assertEquals(100, world.earnedXp());
+        world.award(null, 150);
+        assertEquals(1, world.dimension(linked).step());
+        world.changeDifficulty(Difficulty.LEGENDARY, false);
+        assertEquals(1, world.dimension(linked).step());
+
+        Path save = directory.resolve("dimensions.json");
+        ProgressFiles.writeWorld(save, world);
+        var restored = ProgressFiles.readWorld(save);
+        assertEquals(world.dimension(independent), restored.dimension(independent));
+        assertEquals(world.dimension(linked), restored.dimension(linked));
+        assertEquals(world.dimension(shared), restored.dimension(shared));
+        assertEquals(250, restored.earnedXp());
+    }
+
+    @Test
+    void optedInEndTerritoryAlwaysCoversTheVanillaArrivalAndArena() throws IOException {
+        var settings = defaults().withDimensions(DimensionRules.DISABLED.withEnabled(true));
+        var world = start(settings);
+        world.award(null, 8800);
+        assertTrue(world.enterDimension(DimensionRules.END, new WorldProgress.Origin(100, 49, 0)));
+        var end = world.dimension(DimensionRules.END);
+        var bounds = end.bounds(settings.dimensions().rule(DimensionRules.END));
+        assertEquals(256, bounds.width());
+        assertTrue(bounds.contains(100.5, 0.5));
+        assertTrue(bounds.contains(0.5, 0.5));
+        assertFalse(bounds.contains(256.0, 0.5));
+        assertThrows(IllegalArgumentException.class, () -> new DimensionRules(true, Map.of(
+            DimensionRules.END, dimensionRule(DimensionRules.Mode.INDEPENDENT, 0, 10, 0))));
+    }
+
+    private static DimensionRules.Rule dimensionRule(DimensionRules.Mode mode, long entry, long xp, long worldXp) {
+        return new DimensionRules.Rule(mode, entry, BigDecimal.ONE,
+            List.of(new DimensionRules.Step(0, 16, 0), new DimensionRules.Step(xp, 32, worldXp)), List.of());
     }
 
     @Test
