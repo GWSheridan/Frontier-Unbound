@@ -27,7 +27,7 @@ public record AdvancementReward(long xp, Scope scope) {
     }
 
     private static boolean independentGoal(String id) {
-        return !id.startsWith("frontierunbound:") || COMPASS_IN_STONE.equals(id);
+        return !id.startsWith("frontierunbound:") || COMPASS_IN_STONE.equals(id) || SurvivalGoal.includes(id);
     }
 
     static Map<String, AdvancementReward> validated(Map<String, AdvancementReward> rewards) {

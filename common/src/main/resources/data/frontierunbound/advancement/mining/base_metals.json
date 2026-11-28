@@ -1,0 +1,29 @@
+{
+  "parent": "frontierunbound:mining/first_vein",
+  "display": {
+    "icon": {
+      "id": "minecraft:copper_ingot"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.mining.base_metals.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.mining.base_metals.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "copper": {
+      "trigger": "minecraft:impossible"
+    },
+    "iron": {
+      "trigger": "minecraft:impossible"
+    },
+    "gold": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

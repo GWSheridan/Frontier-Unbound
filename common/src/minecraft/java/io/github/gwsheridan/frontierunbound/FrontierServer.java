@@ -8,6 +8,7 @@ import io.github.gwsheridan.frontierunbound.progression.FrontierSettings.Activit
 import io.github.gwsheridan.frontierunbound.progression.NexusTier;
 import io.github.gwsheridan.frontierunbound.progression.ProgressOverview;
 import io.github.gwsheridan.frontierunbound.progression.ProgressFiles;
+import io.github.gwsheridan.frontierunbound.progression.SurvivalGoal;
 import io.github.gwsheridan.frontierunbound.progression.TerritoryBounds;
 import io.github.gwsheridan.frontierunbound.progression.UpgradeDefinition;
 import io.github.gwsheridan.frontierunbound.progression.WorldAdvancements;
@@ -626,6 +627,13 @@ public final class FrontierServer {
                 reward = progress.fortuneReward(reward, () -> level.getRandom().nextInt(100));
             }
             award(player, reward);
+            if (reward > 0 && level == server.overworld()) {
+                if (harvested) {
+                    SurvivalAdvancements.harvested(player, oldState);
+                } else {
+                    SurvivalAdvancements.mined(player, oldState);
+                }
+            }
         }
     }
 
@@ -658,6 +666,9 @@ public final class FrontierServer {
             player.level().dimension().identifier().toString(),
             tag -> type.builtInRegistryHolder().is(TagKey.create(Registries.ENTITY_TYPE, Identifier.parse(tag))));
         award(player, entity.level() == player.level() ? upgradedReward(player.level(), Activity.KILL, xp) : xp);
+        if (xp > 0 && entity instanceof Enemy && entity.level() == server.overworld() && player.level() == entity.level()) {
+            SurvivalAdvancements.killed(player, type, source);
+        }
     }
 
     public void advancement(ServerPlayer player, AdvancementHolder advancement) {
@@ -666,6 +677,10 @@ public final class FrontierServer {
             return;
         }
         String id = advancement.id().toString();
+        if (SurvivalGoal.includes(id)) {
+            player.sendOverlayMessage(FrontierNotice.message(Component.translatable("frontierunbound.notice.advancement_complete"),
+                display.get().title()));
+        }
         if (progress.settings().advancementRewards().containsKey(id)) {
             payAdvancementReward(new AdvancementClaim(player.getUUID(), id, display.get().title()));
         } else if (!advancement.id().getNamespace().equals(MOD_ID) && !progress.claimedWorldAdvancement(id)) {

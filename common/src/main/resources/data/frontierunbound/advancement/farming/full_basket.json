@@ -1,0 +1,68 @@
+{
+  "parent": "frontierunbound:farming/first_harvest",
+  "display": {
+    "icon": {
+      "id": "minecraft:hay_block"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.farming.full_basket.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.farming.full_basket.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "crop_01": {
+      "trigger": "minecraft:impossible"
+    },
+    "crop_02": {
+      "trigger": "minecraft:impossible"
+    },
+    "crop_03": {
+      "trigger": "minecraft:impossible"
+    },
+    "crop_04": {
+      "trigger": "minecraft:impossible"
+    },
+    "crop_05": {
+      "trigger": "minecraft:impossible"
+    },
+    "crop_06": {
+      "trigger": "minecraft:impossible"
+    },
+    "crop_07": {
+      "trigger": "minecraft:impossible"
+    },
+    "crop_08": {
+      "trigger": "minecraft:impossible"
+    },
+    "crop_09": {
+      "trigger": "minecraft:impossible"
+    },
+    "crop_10": {
+      "trigger": "minecraft:impossible"
+    },
+    "crop_11": {
+      "trigger": "minecraft:impossible"
+    },
+    "crop_12": {
+      "trigger": "minecraft:impossible"
+    },
+    "crop_13": {
+      "trigger": "minecraft:impossible"
+    },
+    "crop_14": {
+      "trigger": "minecraft:impossible"
+    },
+    "crop_15": {
+      "trigger": "minecraft:impossible"
+    },
+    "crop_16": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

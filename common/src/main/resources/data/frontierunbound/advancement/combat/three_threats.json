@@ -1,0 +1,29 @@
+{
+  "parent": "frontierunbound:combat/hold_the_line",
+  "display": {
+    "icon": {
+      "id": "minecraft:creeper_head"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.combat.three_threats.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.combat.three_threats.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "zombie": {
+      "trigger": "minecraft:impossible"
+    },
+    "skeleton": {
+      "trigger": "minecraft:impossible"
+    },
+    "creeper": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

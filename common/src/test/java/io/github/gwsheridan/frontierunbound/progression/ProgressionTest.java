@@ -25,6 +25,21 @@ class ProgressionTest {
     @TempDir Path directory;
 
     @Test
+    void survivalGoalsSupportExactRulesWithoutAddingBundledPayouts() throws IOException {
+        var original = defaults();
+        var rules = new java.util.HashMap<>(original.advancementRewards());
+        for (var goal : SurvivalGoal.values()) {
+            String id = "frontierunbound:" + goal.path();
+            assertFalse(original.advancementRewards().containsKey(id));
+            rules.put(id, new AdvancementReward(5, AdvancementReward.Scope.PLAYER));
+        }
+        var edited = original.withAdvancementRewards(rules);
+        assertEquals(original.advancementRewards().size() + SurvivalGoal.values().length, edited.advancementRewards().size());
+        rules.put("frontierunbound:mining/undefined_goal", new AdvancementReward(5, AdvancementReward.Scope.PLAYER));
+        assertThrows(IllegalArgumentException.class, () -> original.withAdvancementRewards(rules));
+    }
+
+    @Test
     void editedAdvancementRewardsRoundTripWithoutChangingOtherPresetFields() throws IOException {
         var original = defaults().withDifficulty(Difficulty.HARD)
             .withExpansionMode(FrontierSettings.ExpansionMode.CHUNK).withDimensions(DimensionRules.DISABLED.withEnabled(true));

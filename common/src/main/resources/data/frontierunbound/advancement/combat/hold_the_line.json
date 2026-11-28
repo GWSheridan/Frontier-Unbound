@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:progression/origins",
+  "display": {
+    "icon": {
+      "id": "minecraft:shield"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.combat.hold_the_line.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.combat.hold_the_line.description"
+    },
+    "frame": "task",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "hostile": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

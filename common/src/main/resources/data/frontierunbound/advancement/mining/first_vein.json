@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:progression/origins",
+  "display": {
+    "icon": {
+      "id": "minecraft:raw_iron"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.mining.first_vein.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.mining.first_vein.description"
+    },
+    "frame": "task",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "ore": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

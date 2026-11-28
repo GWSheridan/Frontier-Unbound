@@ -1,0 +1,32 @@
+{
+  "parent": "frontierunbound:farming/first_harvest",
+  "display": {
+    "icon": {
+      "id": "minecraft:beetroot"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.farming.root_and_grain.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.farming.root_and_grain.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "wheat": {
+      "trigger": "minecraft:impossible"
+    },
+    "carrot": {
+      "trigger": "minecraft:impossible"
+    },
+    "potato": {
+      "trigger": "minecraft:impossible"
+    },
+    "beetroot": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

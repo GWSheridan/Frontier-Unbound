@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.18
+
+- Added nine personal survival advancements for rewarded ore mining, mature crop harvests, and hostile mob combat in unlocked Overworld territory.
+- Added Frontier overlay notices for the new goals. Their optional FXP rules are available in the advancement reward editor.
+- Individual advancement criteria save with each player, including the 16-harvest count for A Full Basket.
+
 ## 0.1.0-alpha.17
 
 - Added an in-game advancement reward editor to Modpack Developer world setup.
