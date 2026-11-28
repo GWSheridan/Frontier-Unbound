@@ -1,0 +1,26 @@
+{
+  "parent": "frontierunbound:exploration/first_trail",
+  "display": {
+    "icon": {
+      "id": "minecraft:snow_block"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.exploration.frostline_circuit.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.exploration.frostline_circuit.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "snowy_slopes": {
+      "trigger": "minecraft:impossible"
+    },
+    "frozen_peaks": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

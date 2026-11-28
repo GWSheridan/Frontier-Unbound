@@ -25,6 +25,8 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.animal.equine.AbstractChestedHorse;
+import net.minecraft.world.entity.animal.equine.AbstractHorse;
 import net.minecraft.world.entity.animal.equine.Horse;
 import net.minecraft.world.entity.item.PrimedTnt;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
@@ -49,7 +51,9 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.BubbleColumnBlock;
 import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.CaveVines;
+import net.minecraft.world.level.block.ChiseledBookShelfBlock;
 import net.minecraft.world.level.block.CocoaBlock;
+import net.minecraft.world.level.block.ComparatorBlock;
 import net.minecraft.world.level.block.ComposterBlock;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.DoorBlock;
@@ -57,6 +61,7 @@ import net.minecraft.world.level.block.FarmlandBlock;
 import net.minecraft.world.level.block.FlowerPotBlock;
 import net.minecraft.world.level.block.HopperBlock;
 import net.minecraft.world.level.block.JukeboxBlock;
+import net.minecraft.world.level.block.LadderBlock;
 import net.minecraft.world.level.block.LanternBlock;
 import net.minecraft.world.level.block.NetherWartBlock;
 import net.minecraft.world.level.block.PoweredRailBlock;
@@ -66,6 +71,7 @@ import net.minecraft.world.level.block.SculkShriekerBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.StainedGlassPaneBlock;
 import net.minecraft.world.level.block.SweetBerryBushBlock;
+import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.entity.JukeboxBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -206,6 +212,15 @@ final class SurvivalAdvancements {
     static void used(ServerPlayer player, BlockPos pos, FrontierServer.BlockUseSnapshot snapshot, BlockState after) {
         var before = snapshot.state();
         var level = player.level();
+        if (before.is(Blocks.CHISELED_BOOKSHELF) && after.is(Blocks.CHISELED_BOOKSHELF)
+            && ChiseledBookShelfBlock.SLOT_OCCUPIED_PROPERTIES.stream().anyMatch(slot -> !before.getValue(slot) && after.getValue(slot))
+            && hasShelfComparator(level, pos)) {
+            grant(player, SurvivalGoal.LIBRARY_SIGNAL, "book_inserted");
+        }
+        if (before.getBlock() instanceof TrapDoorBlock && !before.getValue(TrapDoorBlock.OPEN)
+            && hasLadderHatch(level, pos, after)) {
+            grant(player, SurvivalGoal.HATCHWAY, "open_hatch");
+        }
         if (before.is(Blocks.FLOWER_POT) && after.getBlock() instanceof FlowerPotBlock pot) {
             var plant = pot.getPotted();
             if (plant == Blocks.FERN) {
@@ -393,6 +408,13 @@ final class SurvivalAdvancements {
     static void built(ServerPlayer player, BlockPos pos, BlockState state, Item item, WorldProgress.Origin origin) {
         var block = state.getBlock();
         var level = player.level();
+        if (block == Blocks.SPONGE && level.getBlockState(pos).is(Blocks.WET_SPONGE)) {
+            grant(player, SurvivalGoal.DRY_DOCK, "absorbed_water");
+        }
+        if ((block instanceof TrapDoorBlock && hasLadderHatch(level, pos, state))
+            || (state.is(Blocks.LADDER) && hasLadderHatch(level, pos.above(), level.getBlockState(pos.above())))) {
+            grant(player, SurvivalGoal.HATCHWAY, "open_hatch");
+        }
         if ((block == Blocks.LANTERN || block == Blocks.SOUL_LANTERN) && state.getValue(LanternBlock.HANGING)) {
             var support = level.getBlockState(pos.above());
             if (support.is(Blocks.IRON_CHAIN) && support.getValue(BlockStateProperties.AXIS) == Direction.Axis.Y) {
@@ -489,6 +511,26 @@ final class SurvivalAdvancements {
         if (state.is(Blocks.CHORUS_FLOWER) && player.level().getBlockState(pos.below()).is(Blocks.END_STONE)) {
             grant(player, SurvivalGoal.CHORUS_GARDENER, "planted_flower");
         }
+    }
+
+    private static boolean hasShelfComparator(ServerLevel level, BlockPos shelf) {
+        for (Direction side : Direction.Plane.HORIZONTAL) {
+            var input = shelf.relative(side);
+            var comparator = level.getBlockState(input);
+            if (comparator.is(Blocks.COMPARATOR) && comparator.getValue(ComparatorBlock.FACING) == side.getOpposite()
+                && level.getWorldBorder().isWithinBounds(input)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean hasLadderHatch(ServerLevel level, BlockPos pos, BlockState hatch) {
+        if (!(hatch.getBlock() instanceof TrapDoorBlock) || !hatch.getValue(TrapDoorBlock.OPEN)) {
+            return false;
+        }
+        var ladder = level.getBlockState(pos.below());
+        return ladder.is(Blocks.LADDER) && ladder.getValue(LadderBlock.FACING) == hatch.getValue(TrapDoorBlock.FACING);
     }
 
     private static boolean completesStockroomChute(ServerLevel level, BlockPos pos, BlockState state) {
@@ -680,6 +722,15 @@ final class SurvivalAdvancements {
             grant(player, SurvivalGoal.FIRST_TRAIL, "distance");
             if (player.getVehicle() instanceof Horse horse && horse.isTamed()) {
                 grant(player, SurvivalGoal.TRAIL_RIDER, "mounted_distance");
+            } else if (player.getVehicle() instanceof AbstractChestedHorse mount
+                && (mount.getType() == EntityTypes.DONKEY || mount.getType() == EntityTypes.MULE)
+                && mount.hasChest() && mount.getControllingPassenger() == player) {
+                for (int slot = 0; slot < mount.getInventorySize(); slot++) {
+                    if (!mount.getSlot(AbstractHorse.INVENTORY_SLOT_OFFSET + slot).get().isEmpty()) {
+                        grant(player, SurvivalGoal.OVERLAND_FREIGHT, "cargo_ride");
+                        break;
+                    }
+                }
             }
         }
         if (biome.is(BiomeTags.IS_RIVER)) {
@@ -749,6 +800,15 @@ final class SurvivalAdvancements {
             grant(player, SurvivalGoal.MARSH_CIRCUIT, "swamp");
         } else if (biome.is(Biomes.MANGROVE_SWAMP)) {
             grant(player, SurvivalGoal.MARSH_CIRCUIT, "mangrove_swamp");
+        }
+        if (biome.is(Biomes.SNOWY_SLOPES)) {
+            grant(player, SurvivalGoal.FROSTLINE_CIRCUIT, "snowy_slopes");
+        } else if (biome.is(Biomes.FROZEN_PEAKS)) {
+            grant(player, SurvivalGoal.FROSTLINE_CIRCUIT, "frozen_peaks");
+        }
+        if (biome.is(Biomes.DEEP_DARK) && pos.getY() < 0 && player.onGround() && !player.isPassenger()
+            && player.level().getBlockState(player.getOnPos()).is(Blocks.SCULK)) {
+            grant(player, SurvivalGoal.ECHOES_BELOW, "deep_dark_sculk");
         }
     }
 

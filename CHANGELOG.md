@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.40
+
+- Added Dry Dock for absorbing water with a placed sponge, Library Signal for putting a book into a comparator-linked shelf, and Hatchway for fitting an open trapdoor to a ladder.
+- Added Frostline Circuit for visiting two snowy mountain biomes, Echoes Below for standing on sculk in the Deep Dark below Y 0, and Overland Freight for riding a loaded donkey or mule at least 64 blocks from the starting column.
+- All six personal goals support optional one-time FXP rewards.
+
 ## 0.1.0-alpha.39
 
 - Added Across the Strata for mining eligible stone and deepslate and Silent Recovery for harvesting a Warden-capable sculk shrieker with Silk Touch.

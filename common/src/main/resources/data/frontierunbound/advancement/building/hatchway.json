@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:building/framed_and_glazed",
+  "display": {
+    "icon": {
+      "id": "minecraft:oak_trapdoor"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.building.hatchway.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.building.hatchway.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "open_hatch": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

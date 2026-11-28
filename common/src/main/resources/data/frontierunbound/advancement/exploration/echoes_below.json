@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:exploration/below_the_surface",
+  "display": {
+    "icon": {
+      "id": "minecraft:sculk"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.exploration.echoes_below.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.exploration.echoes_below.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "deep_dark_sculk": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

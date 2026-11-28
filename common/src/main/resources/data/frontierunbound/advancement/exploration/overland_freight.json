@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:exploration/first_trail",
+  "display": {
+    "icon": {
+      "id": "minecraft:chest"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.exploration.overland_freight.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.exploration.overland_freight.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "cargo_ride": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:building/hall_of_books",
+  "display": {
+    "icon": {
+      "id": "minecraft:comparator"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.building.library_signal.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.building.library_signal.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "book_inserted": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}
