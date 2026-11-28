@@ -683,6 +683,16 @@ public final class FrontierServer {
         if (progress == null || !eligible(player) || !inTerritory(level, pos)) {
             return;
         }
+        if (level == server.overworld()) {
+            for (Direction side : Direction.Plane.HORIZONTAL) {
+                var neighbor = pos.relative(side);
+                if (inTerritory(level, neighbor) && level.getBlockState(neighbor).getBlock() instanceof NexusBlock) {
+                    grantAdvancement(player, SurvivalGoal.NEXUS_BEARING.path(), "nexus_compass");
+                    break;
+                }
+            }
+            return;
+        }
         String dimension = FrontierDimensionTravel.id(level);
         if (progress.dimension(dimension) != null) {
             switch (dimension) {
@@ -702,6 +712,12 @@ public final class FrontierServer {
     public void bottledBreath(ServerPlayer player) {
         if (inManagedTerritory(player, player.blockPosition(), DimensionRules.END)) {
             grantAdvancement(player, SurvivalGoal.DRAGONS_DRAUGHT.path(), "bottled_breath");
+        }
+    }
+
+    public void craftedEndCache(ServerPlayer player) {
+        if (inManagedTerritory(player, player.blockPosition(), DimensionRules.END)) {
+            grantAdvancement(player, SurvivalGoal.END_CACHE.path(), "shulker_box");
         }
     }
 
@@ -766,6 +782,9 @@ public final class FrontierServer {
             SurvivalAdvancements.minedObsidian(player, snapshot);
             SurvivalAdvancements.minedShrieker(player, snapshot);
             SurvivalAdvancements.harvestedProduce(player, pos, snapshot);
+        } else if (level.dimension().equals(Level.NETHER) && progress.dimension(DimensionRules.NETHER) != null
+            && oldState.is(Blocks.GLOWSTONE) && snapshot.correctTool() && snapshot.silkTouch()) {
+            grantAdvancement(player, SurvivalGoal.LIGHT_FROM_BELOW.path(), "silk_glowstone");
         }
         boolean harvested = oldState.getBlock() instanceof CropBlock crop && crop.isMaxAge(oldState);
         Activity activity = harvested ? Activity.HARVEST : Activity.MINE;
@@ -991,26 +1010,37 @@ public final class FrontierServer {
         if (rule == null || rule.mode() == DimensionRules.Mode.SHARED) {
             return rule == null || progress.canEnter(dimension) ? award(player.getUUID(), amount) : 0;
         }
-        return enterDimension(player) ? awardDimension(level, amount) : 0;
+        return enterDimension(player) ? awardDimension(level, amount, player) : 0;
     }
 
     public long awardDimension(ServerLevel level, long amount) {
+        return awardDimension(level, amount, null);
+    }
+
+    private long awardDimension(ServerLevel level, long amount, ServerPlayer player) {
         String dimension = FrontierDimensionTravel.id(level);
         var rule = progress.settings().dimensions().rule(dimension);
         var before = progress.dimension(dimension);
         if (rule == null || before == null || rule.mode() == DimensionRules.Mode.SHARED) {
             throw new IllegalStateException("An independent or linked dimension must be visited before adding local FXP.");
         }
+        boolean netherReward = player != null && eligible(player) && DimensionRules.NETHER.equals(dimension)
+            && inTerritory(level, player.blockPosition());
         int dimensionGoals = WorldAdvancements.dimensionGoalCount(progress);
         long credited = progress.awardDimension(dimension, amount);
         dirty |= credited > 0;
         var after = progress.dimension(dimension);
         if (after.step() != before.step()) {
+            boolean discountMadeADifference = netherReward
+                && rule.advance(before.step(), after.earned(), progress.earnedXp(), progress.settings(), 0) < after.step();
             travel.applyBorder(progress, level);
             var message = FrontierNotice.dimensionExpanded(dimension, after.bounds(rule).width());
             level.players().forEach(p -> p.sendOverlayMessage(message));
             if (WorldAdvancements.dimensionGoalCount(progress) > dimensionGoals) {
                 syncWorldAdvancements();
+            }
+            if (discountMadeADifference) {
+                grantAdvancement(player, SurvivalGoal.WAYFINDERS_BREAKTHROUGH.path(), "nether_discount");
             }
         }
         return credited;
@@ -1067,22 +1097,22 @@ public final class FrontierServer {
     }
 
     public void purchaseUpgrade(String id, long quotedCost, ServerPlayer player) throws IOException {
-        var upgraded = progress.purchasedUpgradeCopy(id, quotedCost, purchaseTier(player));
+        var access = player == null ? null : lastNexus.get(player.getUUID());
+        var tier = player == null ? NexusTier.highest() : NexusTier.BASIC;
+        boolean fromOutpost = false;
+        if (access != null && access.level() == player.level() && player.isWithinBlockInteractionRange(access.position(), 0)
+            && access.level().getBlockState(access.position()).getBlock() instanceof NexusBlock nexus) {
+            tier = nexus.tier();
+            fromOutpost = eligible(player) && access.level() == server.overworld() && inTerritory(access.level(), access.position())
+                && SurvivalAdvancements.reachedTrailDistance(access.position(), progress.origin());
+        }
+        var upgraded = progress.purchasedUpgradeCopy(id, quotedCost, tier);
         var definition = upgraded.upgrade(id);
         saveTerritoryChange(upgraded, FrontierNotice.message(Component.translatable("frontierunbound.nexus.acquired"),
             Component.literal(definition.name())));
-    }
-
-    private NexusTier purchaseTier(ServerPlayer player) {
-        if (player == null) {
-            return NexusTier.highest();
+        if (fromOutpost) {
+            grantAdvancement(player, SurvivalGoal.OUTPOST_INVESTMENT.path(), "outpost_purchase");
         }
-        var access = lastNexus.get(player.getUUID());
-        if (access != null && access.level() == player.level() && player.isWithinBlockInteractionRange(access.position(), 0)
-            && access.level().getBlockState(access.position()).getBlock() instanceof NexusBlock nexus) {
-            return nexus.tier();
-        }
-        return NexusTier.BASIC;
     }
 
     private void saveTerritoryChange(WorldProgress expanded, Component message) throws IOException {

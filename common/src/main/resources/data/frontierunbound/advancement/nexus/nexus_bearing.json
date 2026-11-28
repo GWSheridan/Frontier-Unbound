@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:nexus/compass_in_stone",
+  "display": {
+    "icon": {
+      "id": "minecraft:lodestone"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.nexus.nexus_bearing.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.nexus.nexus_bearing.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "nexus_compass": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -47,7 +47,7 @@ abstract class ServerPlayerGameModeMixin {
         var tool = player.getMainHandItem();
         boolean silkTouch = false;
         int fortune = 0;
-        if (correctTool && (state.is(BlockTags.ORES) || state.is(Blocks.SCULK_SHRIEKER))) {
+        if (correctTool && (state.is(BlockTags.ORES) || state.is(Blocks.SCULK_SHRIEKER) || state.is(Blocks.GLOWSTONE))) {
             for (var entry : tool.getEnchantments().entrySet()) {
                 var enchantment = entry.getKey();
                 if (enchantment.is(Enchantments.SILK_TOUCH)) {

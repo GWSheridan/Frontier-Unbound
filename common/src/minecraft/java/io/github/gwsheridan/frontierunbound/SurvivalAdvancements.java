@@ -207,6 +207,13 @@ final class SurvivalAdvancements {
             && after.getValue(RespawnAnchorBlock.CHARGE) == RespawnAnchorBlock.MAX_CHARGES) {
             grant(player, SurvivalGoal.ANCHOR_POINT, "fully_charged");
         }
+        if (snapshot.item() == Items.BONE_MEAL) {
+            if (before.is(Blocks.CRIMSON_FUNGUS) && after.is(Blocks.CRIMSON_STEM)) {
+                grant(player, SurvivalGoal.NETHER_CANOPY, "crimson");
+            } else if (before.is(Blocks.WARPED_FUNGUS) && after.is(Blocks.WARPED_STEM)) {
+                grant(player, SurvivalGoal.NETHER_CANOPY, "warped");
+            }
+        }
     }
 
     static void used(ServerPlayer player, BlockPos pos, FrontierServer.BlockUseSnapshot snapshot, BlockState after) {
@@ -877,7 +884,7 @@ final class SurvivalAdvancements {
         }
     }
 
-    private static boolean reachedTrailDistance(BlockPos pos, WorldProgress.Origin origin) {
+    static boolean reachedTrailDistance(BlockPos pos, WorldProgress.Origin origin) {
         long dx = (long) pos.getX() - origin.x();
         long dz = (long) pos.getZ() - origin.z();
         return dx * dx + dz * dz >= 64L * 64L;

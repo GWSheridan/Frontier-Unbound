@@ -22,6 +22,7 @@
     "PlayerAnimalInteractionMixin",
     "PlayerSpawnFinderMixin",
     "PortalForcerMixin",
+    "RecipeCraftedTriggerMixin",
     "ServerPlayerDamageMixin",
     "ServerPlayerGameModeMixin",
     "ServerPlayerTeleportMixin",

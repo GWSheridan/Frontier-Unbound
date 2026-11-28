@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:nexus/wayfinders_charter",
+  "display": {
+    "icon": {
+      "id": "minecraft:golden_pickaxe"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.nexus.wayfinders_breakthrough.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.nexus.wayfinders_breakthrough.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "nether_discount": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

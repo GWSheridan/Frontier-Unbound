@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:nexus/outpost_nexus",
+  "display": {
+    "icon": {
+      "id": "minecraft:emerald"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.nexus.outpost_investment.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.nexus.outpost_investment.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "outpost_purchase": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

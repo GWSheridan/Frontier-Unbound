@@ -118,6 +118,9 @@ public enum SurvivalGoal {
     HASTENED_ACCESS("nexus/hastened_access"),
     SURVEY_DIVIDEND("nexus/survey_dividend"),
     SURVEYED_CLAIM("nexus/surveyed_claim"),
+    NEXUS_BEARING("nexus/nexus_bearing"),
+    OUTPOST_INVESTMENT("nexus/outpost_investment"),
+    WAYFINDERS_BREAKTHROUGH("nexus/wayfinders_breakthrough"),
     EMBER_CROSSING("dimensions/ember_crossing"),
     THE_FAR_SHORE("dimensions/the_far_shore"),
     NETHER_FIELD_NOTES("dimensions/nether_field_notes"),
@@ -137,6 +140,9 @@ public enum SurvivalGoal {
     BASALT_CIRCUIT("dimensions/basalt_circuit"),
     FIREPROOF_DIVE("dimensions/fireproof_dive"),
     END_LIFT("dimensions/end_lift"),
+    LIGHT_FROM_BELOW("dimensions/light_from_below"),
+    NETHER_CANOPY("dimensions/nether_canopy"),
+    END_CACHE("dimensions/end_cache"),
     SAFE_PASSAGE("dimensions/safe_passage");
 
     private static final Set<String> IDS = Arrays.stream(values())

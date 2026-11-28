@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.41
+
+- Added Nexus Bearing for binding a compass at a lodestone beside a Nexus, Outpost Investment for buying an upgrade at a distant Nexus, and Wayfinder's Breakthrough for earning Nether FXP that triggers an expansion before its full-price threshold.
+- Added Light From Below for harvesting glowstone with Silk Touch, Nether Canopy for growing both huge Nether fungi, and End Cache for crafting a shulker box in the managed End.
+- All six personal goals support optional one-time FXP rewards.
+
 ## 0.1.0-alpha.40
 
 - Added Dry Dock for absorbing water with a placed sponge, Library Signal for putting a book into a comparator-linked shelf, and Hatchway for fitting an open trapdoor to a ladder.
