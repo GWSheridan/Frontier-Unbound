@@ -19,13 +19,16 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.entity.projectile.arrow.SpectralArrow;
+import net.minecraft.world.entity.projectile.arrow.ThrownTrident;
 import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CaveVines;
 import net.minecraft.world.level.block.FarmlandBlock;
 import net.minecraft.world.level.block.StainedGlassPaneBlock;
+import net.minecraft.world.level.block.SweetBerryBushBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
 final class SurvivalAdvancements {
@@ -34,7 +37,8 @@ final class SurvivalAdvancements {
 
     private SurvivalAdvancements() {}
 
-    static void mined(ServerPlayer player, BlockState state, boolean silkTouch) {
+    static void mined(ServerPlayer player, BlockPos pos, FrontierServer.MiningSnapshot snapshot) {
+        var state = snapshot.state();
         if (!state.is(BlockTags.ORES)) {
             return;
         }
@@ -48,19 +52,42 @@ final class SurvivalAdvancements {
         if (state.is(BlockTags.GOLD_ORES)) {
             grant(player, SurvivalGoal.BASE_METALS, "gold");
         }
-        if (state.is(DIAMOND_ORES)) {
+        boolean diamond = state.is(DIAMOND_ORES);
+        boolean emerald = state.is(EMERALD_ORES);
+        if (diamond) {
             grant(player, SurvivalGoal.RARE_FINDS, "diamond");
-            if (silkTouch) {
+            if (snapshot.silkTouch()) {
                 grant(player, SurvivalGoal.HANDLE_WITH_CARE, "diamond");
             }
         }
-        if (state.is(EMERALD_ORES)) {
+        if (emerald) {
             grant(player, SurvivalGoal.RARE_FINDS, "emerald");
+            if (pos.getY() >= 96) {
+                grant(player, SurvivalGoal.HIGHLAND_VEIN, "emerald");
+            }
+        }
+        if ((diamond || emerald) && snapshot.fortune() >= 3) {
+            grant(player, SurvivalGoal.LUCKY_STRIKE, "fortune");
         }
         if (state.is(Blocks.DEEPSLATE_REDSTONE_ORE)) {
             grant(player, SurvivalGoal.DEEP_SPECTRUM, "redstone");
         } else if (state.is(Blocks.DEEPSLATE_LAPIS_ORE)) {
             grant(player, SurvivalGoal.DEEP_SPECTRUM, "lapis");
+        }
+    }
+
+    static void used(ServerPlayer player, FrontierServer.BlockUseSnapshot snapshot, BlockState after) {
+        var before = snapshot.state();
+        if (before.is(Blocks.SWEET_BERRY_BUSH) && after.is(Blocks.SWEET_BERRY_BUSH)
+            && before.getValue(SweetBerryBushBlock.AGE) == SweetBerryBushBlock.MAX_AGE
+            && after.getValue(SweetBerryBushBlock.AGE) == 1) {
+            grant(player, SurvivalGoal.BERRY_FORAGER, "sweet_berries");
+        } else if (CaveVines.hasGlowBerries(before) && after.is(before.getBlock()) && !CaveVines.hasGlowBerries(after)) {
+            grant(player, SurvivalGoal.BERRY_FORAGER, "glow_berries");
+        } else if (snapshot.hoe() && before.is(Blocks.COARSE_DIRT) && after.is(Blocks.DIRT)) {
+            grant(player, SurvivalGoal.SOIL_TO_SEEDBED, "coarse_dirt");
+        } else if (snapshot.hoe() && before.is(Blocks.DIRT) && after.is(Blocks.FARMLAND)) {
+            grant(player, SurvivalGoal.SOIL_TO_SEEDBED, "farmland");
         }
     }
 
@@ -101,6 +128,13 @@ final class SurvivalAdvancements {
         if (daytime >= 13_000 && daytime < 23_000 && level.canSeeSky(entity.blockPosition())) {
             grant(player, SurvivalGoal.NIGHT_WATCH, "night_kill");
         }
+        var direct = source.getDirectEntity();
+        boolean arrow = direct instanceof Arrow || direct instanceof SpectralArrow;
+        if (arrow && player.distanceToSqr(entity) >= 32.0 * 32.0) {
+            grant(player, SurvivalGoal.LONG_SHOT, "distant_arrow");
+        } else if (direct instanceof ThrownTrident) {
+            grant(player, SurvivalGoal.SPEARHEAD, "thrown_trident");
+        }
         var type = entity.getType();
         if (type == EntityTypes.ZOMBIE) {
             grant(player, SurvivalGoal.THREE_THREATS, "zombie");
@@ -112,7 +146,7 @@ final class SurvivalAdvancements {
             }
         } else if (type == EntityTypes.SKELETON) {
             grant(player, SurvivalGoal.THREE_THREATS, "skeleton");
-            if (source.getDirectEntity() instanceof Arrow || source.getDirectEntity() instanceof SpectralArrow) {
+            if (arrow) {
                 grant(player, SurvivalGoal.COUNTERSHOT, "arrow");
             }
         }

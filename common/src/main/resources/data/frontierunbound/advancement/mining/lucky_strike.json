@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:mining/rare_finds",
+  "display": {
+    "icon": {
+      "id": "minecraft:diamond_pickaxe"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.mining.lucky_strike.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.mining.lucky_strike.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "fortune": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

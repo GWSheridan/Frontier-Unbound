@@ -642,7 +642,16 @@ public final class FrontierServer {
         }
     }
 
-    public record MiningSnapshot(BlockState state, boolean correctTool, boolean silkTouch) {}
+    public record MiningSnapshot(BlockState state, boolean correctTool, boolean silkTouch, int fortune) {}
+
+    public record BlockUseSnapshot(BlockState state, boolean hoe) {}
+
+    public void used(ServerPlayer player, BlockPos pos, BlockUseSnapshot snapshot, BlockState result) {
+        var level = player.level();
+        if (progress != null && eligible(player) && level == server.overworld() && inTerritory(level, pos)) {
+            SurvivalAdvancements.used(player, snapshot, result);
+        }
+    }
 
     public void mined(ServerPlayer player, BlockPos pos, MiningSnapshot snapshot) {
         if (progress == null) {
@@ -677,7 +686,7 @@ public final class FrontierServer {
                 if (harvested) {
                     SurvivalAdvancements.harvested(player, pos, oldState);
                 } else {
-                    SurvivalAdvancements.mined(player, oldState, snapshot.silkTouch());
+                    SurvivalAdvancements.mined(player, pos, snapshot);
                 }
             }
         }

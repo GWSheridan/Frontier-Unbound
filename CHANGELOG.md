@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.24
+
+- Added Lucky Strike for using Fortune III on diamond or emerald ore and Highland Vein for mining emerald ore at Y 96 or higher.
+- Added Berry Forager for picking sweet and glow berries and Soil to Seedbed for hoeing coarse dirt and dirt.
+- Added Long Shot for a 32-block arrow kill and Spearhead for a thrown-trident kill. All six goals support optional one-time FXP rewards.
+
 ## 0.1.0-alpha.23
 
 - Added Nexus Network for using all five tiers, Branch Builder for purchasing an upgrade with a prerequisite, and Ancient Investment for buying an Ancient-tier upgrade.

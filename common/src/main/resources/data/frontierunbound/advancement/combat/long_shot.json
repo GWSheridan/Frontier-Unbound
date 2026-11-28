@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:combat/countershot",
+  "display": {
+    "icon": {
+      "id": "minecraft:bow"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.combat.long_shot.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.combat.long_shot.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "distant_arrow": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

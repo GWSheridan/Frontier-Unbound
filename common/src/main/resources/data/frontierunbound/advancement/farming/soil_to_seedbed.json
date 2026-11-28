@@ -1,0 +1,26 @@
+{
+  "parent": "frontierunbound:farming/first_harvest",
+  "display": {
+    "icon": {
+      "id": "minecraft:iron_hoe"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.farming.soil_to_seedbed.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.farming.soil_to_seedbed.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "coarse_dirt": {
+      "trigger": "minecraft:impossible"
+    },
+    "farmland": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

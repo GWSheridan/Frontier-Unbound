@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:mining/rare_finds",
+  "display": {
+    "icon": {
+      "id": "minecraft:emerald_ore"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.mining.highland_vein.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.mining.highland_vein.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "emerald": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

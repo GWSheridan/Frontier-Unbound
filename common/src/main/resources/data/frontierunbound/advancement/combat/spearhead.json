@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:combat/hold_the_line",
+  "display": {
+    "icon": {
+      "id": "minecraft:trident"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.combat.spearhead.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.combat.spearhead.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "thrown_trident": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}
