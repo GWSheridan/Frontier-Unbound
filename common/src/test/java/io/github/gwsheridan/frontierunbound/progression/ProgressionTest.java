@@ -2,6 +2,7 @@ package io.github.gwsheridan.frontierunbound.progression;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
@@ -22,6 +23,66 @@ import org.junit.jupiter.api.io.TempDir;
 
 class ProgressionTest {
     @TempDir Path directory;
+
+    @Test
+    void eachNamedDifficultyAwardsOnlyItsOwnMasteryAtCompletion() throws IOException {
+        for (Difficulty preset : Difficulty.values()) {
+            var world = start(defaults().withDifficulty(preset));
+            assertNull(world.masteredDifficulty());
+            world.award(null, Long.MAX_VALUE);
+            var mastery = WorldAdvancements.completed(world).stream()
+                .filter(id -> id.startsWith("mastery/complete_")).toList();
+            assertEquals(preset == Difficulty.CUSTOM ? List.of() : List.of("mastery/complete_" + preset.id()), mastery);
+        }
+    }
+
+    @Test
+    void changingPresetsBeforeCompletionDisqualifiesMasteryAcrossSaveAndTerritoryCopies() throws IOException {
+        var world = start(defaults().withDifficulty(Difficulty.CASUAL).withExpansionMode(FrontierSettings.ExpansionMode.CHUNK));
+        world.award(null, 200);
+        world = world.claimedCopy(world.originChunk(), 2);
+        world.changeDifficulty(Difficulty.LEGENDARY, false);
+        Path save = directory.resolve("changed-difficulty.json");
+        ProgressFiles.writeWorld(save, world);
+        world = ProgressFiles.readWorld(save).purchasedUpgradeCopy("prospectors_ledger", 20, NexusTier.BASIC);
+        world.changeDifficulty(Difficulty.CASUAL, false);
+        world.award(null, Long.MAX_VALUE);
+        assertTrue(world.completed());
+        assertNull(world.masteredDifficulty());
+    }
+
+    @Test
+    void rejectedChangesAndPostCompletionSwitchesPreserveEarnedMastery() throws IOException {
+        var world = start(lock(defaults().withDifficulty(Difficulty.HARD), FrontierSettings.LockMode.SOFT));
+        assertThrows(IllegalStateException.class, () -> world.changeDifficulty(Difficulty.LEGENDARY, false));
+        world.changeDifficulty(Difficulty.HARD, true);
+        world.award(null, Long.MAX_VALUE);
+        assertEquals(Difficulty.HARD, world.masteredDifficulty());
+        world.changeDifficulty(Difficulty.LEGENDARY, true);
+        Path save = directory.resolve("completed-before-difficulty-switch.json");
+        ProgressFiles.writeWorld(save, world);
+        var resumed = ProgressFiles.readWorld(save);
+        assertEquals(Difficulty.LEGENDARY, resumed.settings().difficulty());
+        assertEquals(Difficulty.HARD, resumed.masteredDifficulty());
+    }
+
+    @Test
+    void legacyMasteryUsesPermanentLocksAsProofOfUnchangedDifficulty() throws IOException {
+        for (var mode : FrontierSettings.LockMode.values()) {
+            var world = start(lock(defaults().withDifficulty(Difficulty.LEGENDARY), mode));
+            world.award(null, Long.MAX_VALUE);
+            Path save = directory.resolve("legacy-mastery-" + mode.name() + ".json");
+            ProgressFiles.writeWorld(save, world);
+            var json = com.google.gson.JsonParser.parseString(Files.readString(save)).getAsJsonObject();
+            json.remove("difficultyHistory");
+            Files.writeString(save, json.toString());
+            var loaded = ProgressFiles.readWorld(save);
+            assertTrue(loaded.completed());
+            assertEquals(mode == FrontierSettings.LockMode.PERMANENT ? Difficulty.LEGENDARY : null, loaded.masteredDifficulty());
+            ProgressFiles.writeWorld(save, loaded);
+            assertEquals(loaded.masteredDifficulty(), ProgressFiles.readWorld(save).masteredDifficulty());
+        }
+    }
 
     @Test
     void sharedTerritoryGoalsUseActualAllocatedLand() throws IOException {
@@ -386,7 +447,7 @@ class ProgressionTest {
             original.milestones(), original.rewards(), original.expansionMode(), original.chunkRules(), original.dimensions(),
             new SurveyUpgrade(9, 18), null);
         var world = new WorldProgress(WorldProgress.SURVEY_VERSION, legacy, new WorldProgress.Origin(0, 64, 0), 100, 89, 0,
-            Map.of(), Set.of(), Map.of(), null, ChunkTerritory.BOOTSTRAP.with(new ChunkCell(0, 0)), null, Set.of(SurveyUpgrade.ID), null);
+            Map.of(), Set.of(), Map.of(), null, ChunkTerritory.BOOTSTRAP.with(new ChunkCell(0, 0)), null, Set.of(SurveyUpgrade.ID), null, null);
         Path save = directory.resolve("alpha-9-survey.json");
         ProgressFiles.writeWorld(save, world);
         var json = com.google.gson.JsonParser.parseString(Files.readString(save)).getAsJsonObject();

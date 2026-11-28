@@ -34,11 +34,13 @@ public final class WorldProgress {
     private final Map<String, DimensionProgress> dimensions;
     private final Set<String> upgrades;
     private FurnaceBudget furnaceBudget;
+    private DifficultyHistory difficultyHistory;
 
     WorldProgress(int version, FrontierSettings settings, Origin origin, long earnedXp, long spendableXp,
                   int milestone, Map<UUID, Long> contributions, Set<String> claims,
                   Map<String, Set<Long>> placedBlocks, TerritoryBounds bounds, ChunkTerritory chunks,
-                  Map<String, DimensionProgress> dimensions, Set<String> upgrades, FurnaceBudget furnaceBudget) {
+                  Map<String, DimensionProgress> dimensions, Set<String> upgrades, FurnaceBudget furnaceBudget,
+                  DifficultyHistory difficultyHistory) {
         this.version = version;
         this.settings = Objects.requireNonNull(settings, "settings");
         this.origin = Objects.requireNonNull(origin, "origin");
@@ -57,6 +59,11 @@ public final class WorldProgress {
         this.earnedXp = earnedXp;
         this.spendableXp = spendableXp;
         this.milestone = milestone;
+        this.difficultyHistory = difficultyHistory == null ? DifficultyHistory.legacy(settings) : difficultyHistory;
+        if ((!completed() || settings.difficultyLock() == FrontierSettings.LockMode.PERMANENT)
+            && !this.difficultyHistory.presets().contains(settings.difficulty())) {
+            throw new IllegalArgumentException("Saved Frontier difficulty is missing from its history");
+        }
         if (furnaceBudget != null && (furnaceBudget.used() > settings.furnaceRewards().dailyCap()
             || furnaceBudget.used() > earnedXp)) {
             throw new IllegalArgumentException("Invalid saved Frontier furnace budget");
@@ -117,7 +124,7 @@ public final class WorldProgress {
             ? TerritoryBounds.start(origin, settings.startingWidth()) : null;
         return new WorldProgress(version, settings, origin, 0, 0, 0, Map.of(), Set.of(), Map.of(), bounds,
             settings.expansionMode() == FrontierSettings.ExpansionMode.CHUNK ? ChunkTerritory.BOOTSTRAP : null,
-            settings.dimensions().enabled() ? Map.of() : null, null, null);
+            settings.dimensions().enabled() ? Map.of() : null, null, null, DifficultyHistory.started(settings.difficulty()));
     }
 
     private static int versionFor(FrontierSettings settings) {
@@ -273,7 +280,7 @@ public final class WorldProgress {
         var purchased = new HashSet<>(upgrades == null ? Set.<String>of() : upgrades);
         purchased.add(id);
         var upgraded = new WorldProgress(UPGRADE_VERSION, settings, origin, earnedXp, spendableXp - quotedCost, milestone,
-            contributions, claims, placedBlocks, bounds, chunks, dimensions, purchased, furnaceBudget);
+            contributions, claims, placedBlocks, bounds, chunks, dimensions, purchased, furnaceBudget, difficultyHistory);
         if (definition.effect() == UpgradeDefinition.Effect.NETHER_MILESTONE_DISCOUNT) {
             upgraded.dimensions.computeIfPresent(DimensionRules.NETHER, upgraded::advanceDimension);
         }
@@ -463,7 +470,7 @@ public final class WorldProgress {
 
     public WorldProgress expandedCopy(TerritoryBounds.Edge edge, int expectedAllocation) {
         var copy = new WorldProgress(version, settings, origin, earnedXp, spendableXp, milestone,
-            contributions, claims, placedBlocks, bounds, chunks, dimensions, upgrades, furnaceBudget);
+            contributions, claims, placedBlocks, bounds, chunks, dimensions, upgrades, furnaceBudget, difficultyHistory);
         copy.expand(edge, expectedAllocation);
         return copy;
     }
@@ -491,7 +498,7 @@ public final class WorldProgress {
             throw new IllegalStateException("There is not enough spendable Frontier XP.");
         }
         return new WorldProgress(version, settings, origin, earnedXp, spendableXp - quotedCost, milestone,
-            contributions, claims, placedBlocks, null, chunks.with(cell), dimensions, upgrades, furnaceBudget);
+            contributions, claims, placedBlocks, null, chunks.with(cell), dimensions, upgrades, furnaceBudget, difficultyHistory);
     }
 
     public FrontierSettings.Milestone stage() {
@@ -545,6 +552,14 @@ public final class WorldProgress {
         return true;
     }
 
+    public boolean completed() {
+        return milestone == settings.milestones().size() - 1;
+    }
+
+    public Difficulty masteredDifficulty() {
+        return completed() ? difficultyHistory.masteredPreset() : null;
+    }
+
     public void changeDifficulty(Difficulty selected, boolean confirmed) {
         if (settings.difficulty() == selected) {
             return;
@@ -552,6 +567,9 @@ public final class WorldProgress {
         if (settings.difficultyLock() == FrontierSettings.LockMode.PERMANENT
             || (settings.difficultyLock() == FrontierSettings.LockMode.SOFT && !confirmed)) {
             throw new IllegalStateException("The saved world difficulty is locked");
+        }
+        if (!completed()) {
+            difficultyHistory = difficultyHistory.withPreset(selected);
         }
         settings = settings.withDifficulty(selected);
         advance();

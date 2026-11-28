@@ -33,8 +33,11 @@ public final class WorldAdvancements {
         if (netherExpanded(progress)) {
             completed.add("dimensions/charted_depths");
         }
-        if (progress.milestone() == settings.milestones().size() - 1
-            && settings.difficultyLock() == FrontierSettings.LockMode.PERMANENT) {
+        var mastered = progress.masteredDifficulty();
+        if (mastered != null) {
+            completed.add("mastery/complete_" + mastered.id());
+        }
+        if (progress.completed() && settings.difficultyLock() == FrontierSettings.LockMode.PERMANENT) {
             completed.add("mastery/no_turning_back");
             if (settings.difficulty() == Difficulty.LEGENDARY) {
                 completed.add("mastery/uncompromising");

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.15
+
+- Added seven preset-specific difficulty mastery advancements, from A Gentle Beginning on Peaceful to Living Legend on Legendary.
+- Saved the difficulty presets used from world activation to first completion. Changing presets before completion disqualifies preset-specific mastery, and changes after completion preserve the earned goal.
+- Existing permanently locked worlds can earn mastery through their saved lock. Existing unlocked and soft-locked worlds keep their progression and previously earned advancements.
+
 ## 0.1.0-alpha.14
 
 - Expanded the native Frontier Unbound advancement tab with nine goals for claiming territory, crafting a Nexus, buying shared upgrades, and expanding the managed Nether.

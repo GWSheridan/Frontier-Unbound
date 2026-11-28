@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:progression/unbound",
+  "display": {
+    "icon": {
+      "id": "minecraft:dandelion"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.mastery.complete_peaceful.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.mastery.complete_peaceful.description"
+    },
+    "frame": "challenge",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "frontier_goal": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}
