@@ -1,0 +1,26 @@
+{
+  "parent": "frontierunbound:mining/first_vein",
+  "display": {
+    "icon": {
+      "id": "minecraft:redstone"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.mining.live_wire.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.mining.live_wire.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "redstone": {
+      "trigger": "minecraft:impossible"
+    },
+    "deepslate_redstone": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

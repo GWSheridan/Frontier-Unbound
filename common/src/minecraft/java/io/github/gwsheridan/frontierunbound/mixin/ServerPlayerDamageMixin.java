@@ -37,13 +37,13 @@ abstract class ServerPlayerDamageMixin {
     }
 
     @Inject(method = "hurtServer", at = @At("RETURN"))
-    private void frontierTrackWard(ServerLevel level, DamageSource source, float damage, CallbackInfoReturnable<Boolean> result) {
+    private void frontierTrackSurvivedHit(ServerLevel level, DamageSource source, float damage, CallbackInfoReturnable<Boolean> result) {
         float before = frontierHealthBeforeHit.pop();
         var player = (ServerPlayer) (Object) this;
         if (result.getReturnValueZ() && player.isAlive() && player.getHealth() + player.getAbsorptionAmount() < before) {
             var frontier = FrontierServer.get(level.getServer());
             if (frontier != null) {
-                frontier.survivedWard(player, level, source, damage);
+                frontier.survivedHit(player, level, source, damage);
             }
         }
     }

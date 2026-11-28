@@ -149,6 +149,10 @@ final class SurvivalAdvancements {
         } else if (state.is(Blocks.DEEPSLATE_LAPIS_ORE)) {
             grant(player, SurvivalGoal.DEEP_SPECTRUM, "lapis");
         }
+        if ((state.is(Blocks.REDSTONE_ORE) || state.is(Blocks.DEEPSLATE_REDSTONE_ORE))
+            && state.getValue(BlockStateProperties.LIT)) {
+            grant(player, SurvivalGoal.LIVE_WIRE, state.is(Blocks.REDSTONE_ORE) ? "redstone" : "deepslate_redstone");
+        }
         if (state.is(COAL_ORES)) {
             awardNextCriterion(player, SurvivalGoal.A_COAL_SEAM, "ore_");
         }
@@ -186,6 +190,12 @@ final class SurvivalAdvancements {
         if (state.is(Blocks.SCULK_SHRIEKER) && state.getValue(SculkShriekerBlock.CAN_SUMMON)
             && snapshot.correctTool() && snapshot.silkTouch()) {
             grant(player, SurvivalGoal.SILENT_RECOVERY, "shrieker");
+        }
+    }
+
+    static void minedClay(ServerPlayer player, FrontierServer.MiningSnapshot snapshot) {
+        if (snapshot.state().is(Blocks.CLAY) && snapshot.correctTool()) {
+            grant(player, SurvivalGoal.CLAY_SPLIT, snapshot.silkTouch() ? "clay_block" : "clay_balls");
         }
     }
 
@@ -266,6 +276,13 @@ final class SurvivalAdvancements {
                 grant(player, SurvivalGoal.FUNGAL_GROWER, "brown");
             }
         }
+        if (snapshot.item() == Items.BONE_MEAL) {
+            if (before.is(Blocks.OAK_SAPLING) && after.is(Blocks.OAK_LOG)) {
+                grant(player, SurvivalGoal.ORCHARD_PAIR, "oak");
+            } else if (before.is(Blocks.BIRCH_SAPLING) && after.is(Blocks.BIRCH_LOG)) {
+                grant(player, SurvivalGoal.ORCHARD_PAIR, "birch");
+            }
+        }
         if (before.is(Blocks.SWEET_BERRY_BUSH) && after.is(Blocks.SWEET_BERRY_BUSH)
             && before.getValue(SweetBerryBushBlock.AGE) == SweetBerryBushBlock.MAX_AGE
             && after.getValue(SweetBerryBushBlock.AGE) == 1) {
@@ -300,6 +317,15 @@ final class SurvivalAdvancements {
         var soil = player.level().getBlockState(pos.below());
         if (soil.is(Blocks.FARMLAND) && soil.getValue(FarmlandBlock.MOISTURE) == FarmlandBlock.MAX_MOISTURE) {
             grant(player, SurvivalGoal.WATER_AT_THE_ROOTS, "hydrated_crop");
+        }
+        for (int height = 1; height <= 4; height++) {
+            var cover = player.level().getBlockState(pos.above(height));
+            if (!cover.isAir()) {
+                if (height >= 2 && cover.is(Blocks.GLASS)) {
+                    grant(player, SurvivalGoal.UNDER_GLASS, "glass_roof");
+                }
+                break;
+            }
         }
         grant(player, SurvivalGoal.FIRST_HARVEST, "crop");
         var plant = state.getBlock();
@@ -396,6 +422,11 @@ final class SurvivalAdvancements {
             grant(player, SurvivalGoal.SPEARHEAD, "thrown_trident");
         }
         var type = entity.getType();
+        if ((type == EntityTypes.SPIDER || type == EntityTypes.CAVE_SPIDER) && direct == player && source.is(DamageTypes.PLAYER_ATTACK)
+            && player.getMainHandItem().getEnchantments().entrySet().stream()
+                .anyMatch(enchantment -> enchantment.getKey().is(Enchantments.BANE_OF_ARTHROPODS))) {
+            grant(player, SurvivalGoal.WEB_BREAKER, "enchanted_melee");
+        }
         if (type == EntityTypes.ZOMBIE) {
             grant(player, SurvivalGoal.THREE_THREATS, "zombie");
         } else if (type == EntityTypes.CREEPER) {

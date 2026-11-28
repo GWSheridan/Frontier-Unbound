@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:farming/first_harvest",
+  "display": {
+    "icon": {
+      "id": "minecraft:glass"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.farming.under_glass.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.farming.under_glass.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "glass_roof": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

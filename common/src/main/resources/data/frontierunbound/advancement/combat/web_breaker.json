@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:combat/hold_the_line",
+  "display": {
+    "icon": {
+      "id": "minecraft:spider_eye"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.combat.web_breaker.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.combat.web_breaker.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "enchanted_melee": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

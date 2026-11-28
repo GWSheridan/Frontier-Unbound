@@ -781,6 +781,7 @@ public final class FrontierServer {
             SurvivalAdvancements.minedCrystal(player, pos, snapshot);
             SurvivalAdvancements.minedObsidian(player, snapshot);
             SurvivalAdvancements.minedShrieker(player, snapshot);
+            SurvivalAdvancements.minedClay(player, snapshot);
             SurvivalAdvancements.harvestedProduce(player, pos, snapshot);
         } else if (level.dimension().equals(Level.NETHER) && progress.dimension(DimensionRules.NETHER) != null
             && oldState.is(Blocks.GLOWSTONE) && snapshot.correctTool() && snapshot.silkTouch()) {
@@ -884,9 +885,15 @@ public final class FrontierServer {
         return damage;
     }
 
-    public void survivedWard(ServerPlayer player, ServerLevel level, DamageSource source, float damage) {
+    public void survivedHit(ServerPlayer player, ServerLevel level, DamageSource source, float damage) {
         if (protectedDamage(player, level, source, damage) < damage) {
             grantAdvancement(player, SurvivalGoal.WARD_AT_WORK.path(), "mitigated_hit");
+        }
+        var explosive = source.getDirectEntity();
+        if (progress != null && level == server.overworld() && eligible(player) && source.is(DamageTypeTags.IS_EXPLOSION)
+            && explosive != null && explosive.getType() == EntityTypes.CREEPER && explosive.level() == level
+            && inTerritory(level, player.blockPosition()) && inTerritory(level, explosive.blockPosition())) {
+            grantAdvancement(player, SurvivalGoal.BLAST_SURVIVOR.path(), "creeper_blast");
         }
     }
 

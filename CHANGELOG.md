@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-alpha.42
+
+- Added Live Wire for mining both kinds of glowing redstone ore and Clay Split for collecting clay with and without Silk Touch.
+- Added Orchard Pair for growing oak and birch with bone meal and Under Glass for harvesting a mature crop beneath clear glass.
+- Added Blast Survivor for surviving a damaging creeper explosion and Web Breaker for defeating an eligible spider with a Bane of Arthropods melee weapon.
+- All six personal goals support optional one-time FXP rewards.
+
 ## 0.1.0-alpha.41
 
 - Added Nexus Bearing for binding a compass at a lodestone beside a Nexus, Outpost Investment for buying an upgrade at a distant Nexus, and Wayfinder's Breakthrough for earning Nether FXP that triggers an expansion before its full-price threshold.

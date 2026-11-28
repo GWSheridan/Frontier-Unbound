@@ -1,0 +1,26 @@
+{
+  "parent": "frontierunbound:farming/a_little_encouragement",
+  "display": {
+    "icon": {
+      "id": "minecraft:birch_sapling"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.farming.orchard_pair.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.farming.orchard_pair.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "oak": {
+      "trigger": "minecraft:impossible"
+    },
+    "birch": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

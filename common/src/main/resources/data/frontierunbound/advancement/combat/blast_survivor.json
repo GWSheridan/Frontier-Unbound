@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:combat/hold_the_line",
+  "display": {
+    "icon": {
+      "id": "minecraft:gunpowder"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.combat.blast_survivor.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.combat.blast_survivor.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "creeper_blast": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}
