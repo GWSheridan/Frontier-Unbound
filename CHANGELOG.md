@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-alpha.45
+
+- Added five shared world challenges for fishing, workstation placement, sheep shearing, archaeology, and Nether mining.
+- Added pagination to the World Challenges screen and preserved progress from the first batch.
+
 ## 0.1.0-alpha.44
 
 - Added five shared Overworld challenges for mining, farming, animal breeding, combat, and biome exploration.

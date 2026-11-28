@@ -20,6 +20,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashSet;
@@ -40,6 +41,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.Prediction;
 import net.minecraft.world.damagesource.DamageSource;
@@ -56,6 +58,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.projectile.FishingHook;
 import net.minecraft.world.entity.projectile.hurtingprojectile.LargeFireball;
 import net.minecraft.world.entity.Relative;
 import net.minecraft.world.item.Item;
@@ -81,6 +84,8 @@ public final class FrontierServer {
         TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(MOD_ID, "fortune_ores"));
     private static final TagKey<Block> CHALLENGE_ORES =
         TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(MOD_ID, "challenge_ores"));
+    private static final TagKey<Block> CHALLENGE_NETHER_ORES =
+        TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(MOD_ID, "challenge_nether_ores"));
     private static final Logger LOG = LoggerFactory.getLogger(MOD_ID);
     private static final Path SERVER_SETTINGS = Path.of("config", MOD_ID + ".json");
     private static final Map<MinecraftServer, FrontierServer> SESSIONS = new IdentityHashMap<>();
@@ -644,6 +649,7 @@ public final class FrontierServer {
 
     public void placed(ServerLevel level, BlockPos pos, BlockState state) {
         if (progress != null && ((level == server.overworld() && state.is(CHALLENGE_ORES))
+            || (level.dimension() == Level.NETHER && state.is(CHALLENGE_NETHER_ORES))
             || blockReward(Activity.MINE, level, state) > 0)
             && progress.trackPlacement(level.dimension().identifier().toString(), pos.asLong())) {
             dirty = true;
@@ -657,6 +663,9 @@ public final class FrontierServer {
         }
         if (level == server.overworld()) {
             SurvivalAdvancements.built(player, pos, state, item, progress.origin());
+            if (progress.recordChallengeWorkstation(BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString())) {
+                challengeRecorded(WorldChallenge.WORKSHOPS);
+            }
         } else if (level.dimension().equals(Level.END) && progress.dimension(DimensionRules.END) != null) {
             SurvivalAdvancements.builtEnd(player, pos, state);
         }
@@ -738,6 +747,9 @@ public final class FrontierServer {
         var level = player.level();
         if (progress != null && level == server.overworld() && eligible(player) && inTerritory(level, pos)) {
             SurvivalAdvancements.brushed(player, state);
+            if (state.is(Blocks.SUSPICIOUS_SAND) || state.is(Blocks.SUSPICIOUS_GRAVEL)) {
+                recordChallenge(WorldChallenge.RELICS);
+            }
         }
     }
 
@@ -841,6 +853,9 @@ public final class FrontierServer {
             } else if (!placed && snapshot.correctTool() && oldState.is(CHALLENGE_ORES)) {
                 recordChallenge(WorldChallenge.ORES);
             }
+        } else if (level.dimension() == Level.NETHER && !placed && snapshot.correctTool()
+            && oldState.is(CHALLENGE_NETHER_ORES)) {
+            recordChallenge(WorldChallenge.NETHER_ORES);
         }
     }
 
@@ -882,6 +897,16 @@ public final class FrontierServer {
         if (progress != null && level == server.overworld() && eligible(player)
             && sheep.level() == level && sheep.isSheared() && inTerritory(level, sheep.blockPosition())) {
             grantAdvancement(player, SurvivalGoal.SHEPHERDS_TALLY.path(), sheep.getColor() == DyeColor.WHITE ? "white" : "coloured");
+            recordChallenge(WorldChallenge.WOOL);
+        }
+    }
+
+    public void caughtFish(ServerPlayer player, FishingHook hook, Collection<ItemStack> loot) {
+        var level = player.level();
+        if (progress != null && level == server.overworld() && hook.level() == level && eligible(player)
+            && inTerritory(level, player.blockPosition()) && inTerritory(level, hook.blockPosition())
+            && loot.stream().anyMatch(stack -> stack.is(ItemTags.FISHES))) {
+            recordChallenge(WorldChallenge.FISH);
         }
     }
 

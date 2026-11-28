@@ -1,6 +1,7 @@
 package io.github.gwsheridan.frontierunbound.client;
 
 import io.github.gwsheridan.frontierunbound.progression.WorldChallenge;
+import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
@@ -15,10 +16,14 @@ final class WorldChallengesScreen extends Screen {
     private static final int MUTED = 0xffc4d8ca;
     private static final int COMPLETE = 0xffaed898;
     private static final int ROW_HEIGHT = 36;
+    private static final int PAGE_SIZE = 5;
     private final Screen parent;
     private int left;
     private int top;
     private int panelWidth;
+    private int page;
+    private Button previous;
+    private Button next;
 
     WorldChallengesScreen(Screen parent) {
         super(label("title"));
@@ -30,8 +35,42 @@ final class WorldChallengesScreen extends Screen {
         panelWidth = Math.min(366, width - 16);
         left = (width - panelWidth) / 2;
         top = Math.max(4, (height - 236) / 2);
+        int buttonWidth = (panelWidth - 16) / 3;
+        int buttonsY = Math.min(top + 212, height - 24);
+        previous = addRenderableWidget(Button.builder(label("previous"), button -> turnPage(-1))
+            .bounds(left, buttonsY, buttonWidth, 20).build());
         addRenderableWidget(Button.builder(CommonComponents.GUI_BACK, button -> onClose())
-            .bounds(left, Math.min(top + 212, height - 24), panelWidth, 20).build());
+            .bounds((width - buttonWidth) / 2, buttonsY, buttonWidth, 20).build());
+        next = addRenderableWidget(Button.builder(label("next"), button -> turnPage(1))
+            .bounds(left + panelWidth - buttonWidth, buttonsY, buttonWidth, 20).build());
+        updatePager();
+    }
+
+    @Override
+    public void tick() {
+        updatePager();
+    }
+
+    private void turnPage(int amount) {
+        page += amount;
+        updatePager();
+    }
+
+    private void updatePager() {
+        int pages = pageCount(challenges().size());
+        page = Math.clamp(page, 0, pages - 1);
+        previous.visible = next.visible = pages > 1;
+        previous.active = page > 0;
+        next.active = page + 1 < pages;
+    }
+
+    private static int pageCount(int size) {
+        return Math.max(1, (size + PAGE_SIZE - 1) / PAGE_SIZE);
+    }
+
+    private static List<WorldChallenge.Status> challenges() {
+        var payload = FrontierDashboardClient.latest();
+        return payload == null ? List.of() : payload.challenges();
     }
 
     @Override
@@ -53,14 +92,27 @@ final class WorldChallengesScreen extends Screen {
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float tickDelta) {
         graphics.centeredText(font, title, width / 2, top + 2, GOLD);
         graphics.centeredText(font, label("shared"), width / 2, top + 15, MUTED);
-        var payload = FrontierDashboardClient.latest();
-        if (payload == null || payload.overview() == null || payload.challenges().isEmpty()) {
+        var challenges = challenges();
+        if (challenges.isEmpty()) {
             graphics.centeredText(font, label("empty"), width / 2, top + 90, TEXT);
         } else {
-            int y = top + 28;
-            for (var status : payload.challenges()) {
+            int pages = pageCount(challenges.size());
+            if (pages > 1) {
+                var number = label("page", page + 1, pages);
+                graphics.text(font, number, left + panelWidth - font.width(number), top + 15, MUTED);
+            }
+            int start = page * PAGE_SIZE;
+            for (int i = start; i < Math.min(start + PAGE_SIZE, challenges.size()); i++) {
+                int y = top + 28 + (i - start) * ROW_HEIGHT;
+                var status = challenges.get(i);
                 drawChallenge(graphics, y, status);
-                y += ROW_HEIGHT;
+                if (status.challenge() == WorldChallenge.WORKSHOPS && mouseX >= left && mouseX < left + panelWidth
+                    && mouseY >= y && mouseY < y + ROW_HEIGHT - 3) {
+                    var workstations = WorldChallenge.WORKSTATION_IDS.stream()
+                        .<Component>map(id -> Component.translatable("block." + id.replace(':', '.')))
+                        .toList();
+                    graphics.setComponentTooltipForNextFrame(font, workstations, mouseX, mouseY);
+                }
             }
         }
         super.extractRenderState(graphics, mouseX, mouseY, tickDelta);

@@ -14,6 +14,7 @@
     "DedicatedServerMixin",
     "EndPortalMixin",
     "EntityTeleportMixin",
+    "FishingRodHookedTriggerMixin",
     "LivingEntityBlockingMixin",
     "LivingEntityTeleportMixin",
     "NetherPortalMixin",

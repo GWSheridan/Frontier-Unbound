@@ -9,9 +9,17 @@ public enum WorldChallenge {
     CROPS("bountiful_harvest", 32, 45),
     BREEDING("growing_herd", 8, 50),
     HOSTILES("frontier_defender", 12, 70),
-    BIOMES("overworld_scout", 4, 100);
+    BIOMES("overworld_scout", 4, 100),
+    FISH("rivers_bounty", 16, 70),
+    WORKSHOPS("workshop_circuit", 6, 80),
+    WOOL("wool_stockpile", 16, 50),
+    RELICS("trailside_relics", 8, 90),
+    NETHER_ORES("nether_delver", 24, 120);
 
     public static final List<WorldChallenge> CATALOG = List.of(values());
+    public static final List<String> WORKSTATION_IDS = List.of(
+        "minecraft:crafting_table", "minecraft:furnace", "minecraft:chest",
+        "minecraft:stonecutter", "minecraft:smithing_table", "minecraft:grindstone");
     private final String id;
     private final Rule defaults;
 
@@ -38,6 +46,9 @@ public enum WorldChallenge {
                 throw new IllegalArgumentException("Unknown Frontier world challenge ID");
             }
             rules.putAll(overrides);
+        }
+        if (rules.get(WORKSHOPS.id).target() > WORKSTATION_IDS.size()) {
+            throw new IllegalArgumentException("Workshop Circuit cannot require more than six workstation types");
         }
         return Map.copyOf(rules);
     }

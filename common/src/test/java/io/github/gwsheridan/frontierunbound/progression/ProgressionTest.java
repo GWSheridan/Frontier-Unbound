@@ -35,7 +35,7 @@ class ProgressionTest {
         Files.writeString(save, legacy.toString());
 
         world = ProgressFiles.readWorld(save);
-        assertEquals(5, world.challenges().size());
+        assertEquals(10, world.challenges().size());
         assertTrue(world.recordChallenge(WorldChallenge.ORES));
         assertTrue(world.recordChallengeBiome("minecraft:plains"));
         world.award(null, 20);
@@ -60,7 +60,7 @@ class ProgressionTest {
             """));
         Files.writeString(preset, json.toString());
         var world = start(ProgressFiles.readSettings(preset).withDifficulty(Difficulty.HARD));
-        assertEquals(4, world.challenges().size());
+        assertEquals(9, world.challenges().size());
         assertEquals(8, WorldChallenge.BREEDING.rule(world.settings()).target());
         assertEquals(10, WorldChallenge.ORES.rule(world.settings()).xp());
         assertFalse(world.recordChallenge(WorldChallenge.CROPS));
@@ -68,6 +68,32 @@ class ProgressionTest {
         assertTrue(world.recordChallenge(WorldChallenge.ORES));
         assertFalse(world.recordChallenge(WorldChallenge.ORES));
         assertTrue(world.challenges().getFirst().complete());
+    }
+
+    @Test
+    void firstBatchSettingsAndProgressSurviveAndWorkstationTypesCountOnce() throws IOException {
+        var world = start(defaults());
+        assertTrue(world.recordChallenge(WorldChallenge.CROPS));
+        Path save = directory.resolve("alpha44-challenges.json");
+        ProgressFiles.writeWorld(save, world);
+        var json = com.google.gson.JsonParser.parseString(Files.readString(save)).getAsJsonObject();
+        var rules = json.getAsJsonObject("settings").getAsJsonObject("worldChallenges");
+        for (var challenge : WorldChallenge.CATALOG.subList(5, WorldChallenge.CATALOG.size())) {
+            rules.remove(challenge.id());
+        }
+        rules.getAsJsonObject(WorldChallenge.ORES.id()).addProperty("target", 30);
+        Files.writeString(save, json.toString());
+        var upgraded = ProgressFiles.readWorld(save);
+        assertEquals(30, WorldChallenge.ORES.rule(upgraded.settings()).target());
+        assertEquals(1, upgraded.challengeCount(WorldChallenge.CROPS));
+        assertEquals(16, WorldChallenge.FISH.rule(upgraded.settings()).target());
+        assertFalse(upgraded.recordChallengeWorkstation("minecraft:dirt"));
+        assertTrue(upgraded.recordChallengeWorkstation("minecraft:crafting_table"));
+        ProgressFiles.writeWorld(save, upgraded);
+        var loaded = ProgressFiles.readWorld(save);
+        assertFalse(loaded.recordChallengeWorkstation("minecraft:crafting_table"));
+        assertTrue(loaded.recordChallengeWorkstation("minecraft:furnace"));
+        assertEquals(2, loaded.challengeCount(WorldChallenge.WORKSHOPS));
     }
 
     @Test

@@ -12,7 +12,12 @@
     "bountiful_harvest": {"target": 32, "xp": 45},
     "growing_herd": {"target": 8, "xp": 50},
     "frontier_defender": {"target": 12, "xp": 70},
-    "overworld_scout": {"target": 4, "xp": 100}
+    "overworld_scout": {"target": 4, "xp": 100},
+    "rivers_bounty": {"target": 16, "xp": 70},
+    "workshop_circuit": {"target": 6, "xp": 80},
+    "wool_stockpile": {"target": 16, "xp": 50},
+    "trailside_relics": {"target": 8, "xp": 90},
+    "nether_delver": {"target": 24, "xp": 120}
   },
   "startingWidth": 1,
   "maximumWidth": 59999968,

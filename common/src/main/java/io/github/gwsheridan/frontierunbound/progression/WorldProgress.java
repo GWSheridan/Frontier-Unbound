@@ -586,16 +586,25 @@ public final class WorldProgress {
     }
 
     public boolean recordChallenge(WorldChallenge challenge) {
-        if (challenge == WorldChallenge.BIOMES) {
-            throw new IllegalArgumentException("A biome challenge requires a biome ID");
+        if (challenge == WorldChallenge.BIOMES || challenge == WorldChallenge.WORKSHOPS) {
+            throw new IllegalArgumentException("This world challenge requires a distinct ID");
         }
         return incrementChallenge(challenge);
     }
 
     public boolean recordChallengeBiome(String biome) {
-        var challenge = WorldChallenge.BIOMES;
+        return incrementDistinctChallenge(WorldChallenge.BIOMES, "challenge/overworld_biome/",
+            Objects.requireNonNull(biome, "biome"));
+    }
+
+    public boolean recordChallengeWorkstation(String block) {
+        return WorldChallenge.WORKSTATION_IDS.contains(block)
+            && incrementDistinctChallenge(WorldChallenge.WORKSHOPS, "challenge/workstation/", block);
+    }
+
+    private boolean incrementDistinctChallenge(WorldChallenge challenge, String prefix, String entry) {
         return challengeCount(challenge) < challenge.rule(settings).target()
-            && claim("challenge/overworld_biome/" + Objects.requireNonNull(biome, "biome"))
+            && claim(prefix + entry)
             && incrementChallenge(challenge);
     }
 
