@@ -586,7 +586,7 @@ public final class WorldProgress {
     }
 
     public boolean recordChallenge(WorldChallenge challenge) {
-        if (challenge == WorldChallenge.BIOMES || challenge == WorldChallenge.WORKSHOPS) {
+        if (challenge == WorldChallenge.BIOMES || challenge == WorldChallenge.WORKSHOPS || challenge == WorldChallenge.WAYSTONES) {
             throw new IllegalArgumentException("This world challenge requires a distinct ID");
         }
         return incrementChallenge(challenge);
@@ -600,6 +600,10 @@ public final class WorldProgress {
     public boolean recordChallengeWorkstation(String block) {
         return WorldChallenge.WORKSTATION_IDS.contains(block)
             && incrementDistinctChallenge(WorldChallenge.WORKSHOPS, "challenge/workstation/", block);
+    }
+
+    public boolean recordChallengeWaystone(ChunkCell chunk) {
+        return incrementDistinctChallenge(WorldChallenge.WAYSTONES, "challenge/waystone_chunk/", chunk.x() + "/" + chunk.z());
     }
 
     private boolean incrementDistinctChallenge(WorldChallenge challenge, String prefix, String entry) {

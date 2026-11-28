@@ -17,7 +17,12 @@
     "workshop_circuit": {"target": 6, "xp": 80},
     "wool_stockpile": {"target": 16, "xp": 50},
     "trailside_relics": {"target": 8, "xp": 90},
-    "nether_delver": {"target": 24, "xp": 120}
+    "nether_delver": {"target": 24, "xp": 120},
+    "ironworks": {"target": 32, "xp": 80},
+    "shield_line": {"target": 16, "xp": 70},
+    "waystone_network": {"target": 4, "xp": 130},
+    "gilded_exchange": {"target": 12, "xp": 90},
+    "end_city_sweep": {"target": 8, "xp": 150}
   },
   "startingWidth": 1,
   "maximumWidth": 59999968,

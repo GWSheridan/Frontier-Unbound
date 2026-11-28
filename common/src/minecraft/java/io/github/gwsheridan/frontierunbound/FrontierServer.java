@@ -86,6 +86,8 @@ public final class FrontierServer {
         TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(MOD_ID, "challenge_ores"));
     private static final TagKey<Block> CHALLENGE_NETHER_ORES =
         TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(MOD_ID, "challenge_nether_ores"));
+    private static final String RAW_IRON_SMELTING = "minecraft:iron_ingot_from_smelting_raw_iron";
+    private static final int WAYSTONE_DISTANCE = 32;
     private static final Logger LOG = LoggerFactory.getLogger(MOD_ID);
     private static final Path SERVER_SETTINGS = Path.of("config", MOD_ID + ".json");
     private static final Map<MinecraftServer, FrontierServer> SESSIONS = new IdentityHashMap<>();
@@ -691,6 +693,9 @@ public final class FrontierServer {
                 && (!hadReward || (!hadCompletedShift && progress.hasCompletedFoundryShift()))) {
                 syncWorldAdvancements();
             }
+            if (RAW_IRON_SMELTING.equals(recipe)) {
+                recordChallenge(WorldChallenge.IRONWORKS);
+            }
         }
     }
 
@@ -707,6 +712,12 @@ public final class FrontierServer {
                     break;
                 }
             }
+            long dx = (long) pos.getX() - progress.origin().x();
+            long dz = (long) pos.getZ() - progress.origin().z();
+            if (dx * dx + dz * dz >= WAYSTONE_DISTANCE * WAYSTONE_DISTANCE
+                && progress.recordChallengeWaystone(ChunkCell.at(pos.getX(), pos.getZ()))) {
+                challengeRecorded(WorldChallenge.WAYSTONES);
+            }
             return;
         }
         String dimension = FrontierDimensionTravel.id(level);
@@ -720,8 +731,12 @@ public final class FrontierServer {
     }
 
     public void offeredGold(ServerPlayer player, BlockPos pos) {
-        if (inManagedTerritory(player, pos, DimensionRules.NETHER)) {
-            grantAdvancement(player, SurvivalGoal.GOLDEN_OFFERING.path(), "accepted_gold");
+        var level = player.level();
+        if (progress != null && level.dimension() == Level.NETHER && eligible(player) && inTerritory(level, pos)) {
+            if (progress.dimension(DimensionRules.NETHER) != null) {
+                grantAdvancement(player, SurvivalGoal.GOLDEN_OFFERING.path(), "accepted_gold");
+            }
+            recordChallenge(WorldChallenge.PIGLIN_OFFERS);
         }
     }
 
@@ -966,6 +981,7 @@ public final class FrontierServer {
             && shooter != null && shooter.getType() == EntityTypes.SKELETON && shooter.level() == level
             && source.getDirectEntity() instanceof AbstractArrow) {
             grantAdvancement(player, SurvivalGoal.ARROW_GUARD.path(), "skeleton_arrow");
+            recordChallenge(WorldChallenge.SHIELD_LINE);
         }
     }
 
@@ -1020,6 +1036,8 @@ public final class FrontierServer {
         award(player, upgraded);
         if (sameLevel && entity.level() == server.overworld() && entity instanceof Enemy) {
             recordChallenge(WorldChallenge.HOSTILES);
+        } else if (sameLevel && entity.level().dimension() == Level.END && type == EntityTypes.SHULKER) {
+            recordChallenge(WorldChallenge.END_SHULKERS);
         }
         if (upgraded > xp) {
             grantAdvancement(player, SurvivalGoal.THREE_TRADES.path(), "combat");

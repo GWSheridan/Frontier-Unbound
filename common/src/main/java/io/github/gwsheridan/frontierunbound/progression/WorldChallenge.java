@@ -14,7 +14,12 @@ public enum WorldChallenge {
     WORKSHOPS("workshop_circuit", 6, 80),
     WOOL("wool_stockpile", 16, 50),
     RELICS("trailside_relics", 8, 90),
-    NETHER_ORES("nether_delver", 24, 120);
+    NETHER_ORES("nether_delver", 24, 120),
+    IRONWORKS("ironworks", 32, 80),
+    SHIELD_LINE("shield_line", 16, 70),
+    WAYSTONES("waystone_network", 4, 130),
+    PIGLIN_OFFERS("gilded_exchange", 12, 90),
+    END_SHULKERS("end_city_sweep", 8, 150);
 
     public static final List<WorldChallenge> CATALOG = List.of(values());
     public static final List<String> WORKSTATION_IDS = List.of(

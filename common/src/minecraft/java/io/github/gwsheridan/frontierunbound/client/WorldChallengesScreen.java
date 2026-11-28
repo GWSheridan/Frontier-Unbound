@@ -106,12 +106,15 @@ final class WorldChallengesScreen extends Screen {
                 int y = top + 28 + (i - start) * ROW_HEIGHT;
                 var status = challenges.get(i);
                 drawChallenge(graphics, y, status);
-                if (status.challenge() == WorldChallenge.WORKSHOPS && mouseX >= left && mouseX < left + panelWidth
-                    && mouseY >= y && mouseY < y + ROW_HEIGHT - 3) {
-                    var workstations = WorldChallenge.WORKSTATION_IDS.stream()
-                        .<Component>map(id -> Component.translatable("block." + id.replace(':', '.')))
-                        .toList();
-                    graphics.setComponentTooltipForNextFrame(font, workstations, mouseX, mouseY);
+                if (mouseX >= left && mouseX < left + panelWidth && mouseY >= y && mouseY < y + ROW_HEIGHT - 3) {
+                    if (status.challenge() == WorldChallenge.WORKSHOPS) {
+                        var workstations = WorldChallenge.WORKSTATION_IDS.stream()
+                            .<Component>map(id -> Component.translatable("block." + id.replace(':', '.')))
+                            .toList();
+                        graphics.setComponentTooltipForNextFrame(font, workstations, mouseX, mouseY);
+                    } else if (status.challenge() == WorldChallenge.WAYSTONES) {
+                        graphics.setTooltipForNextFrame(label("waystone_network.hint"), mouseX, mouseY);
+                    }
                 }
             }
         }

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-alpha.46
+
+- Added Ironworks, Shield Line, Waystone Network, Gilded Exchange, and End City Sweep.
+- The Dashboard now lists 15 shared world challenges, and existing worlds keep their previous challenge progress and settings.
+
 ## 0.1.0-alpha.45
 
 - Added five shared world challenges for fishing, workstation placement, sheep shearing, archaeology, and Nether mining.
