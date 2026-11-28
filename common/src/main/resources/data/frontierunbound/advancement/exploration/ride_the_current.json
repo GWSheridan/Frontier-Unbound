@@ -1,0 +1,26 @@
+{
+  "parent": "frontierunbound:exploration/waters_edge",
+  "display": {
+    "icon": {
+      "id": "minecraft:soul_sand"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.exploration.ride_the_current.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.exploration.ride_the_current.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "up": {
+      "trigger": "minecraft:impossible"
+    },
+    "down": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

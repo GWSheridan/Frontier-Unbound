@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:exploration/first_trail",
+  "display": {
+    "icon": {
+      "id": "minecraft:minecart"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.exploration.powered_passage.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.exploration.powered_passage.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "powered_ride": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -364,20 +364,27 @@ public final class FrontierServer {
 
     public void tick() {
         int tick = server.getTickCount();
-        if (progress != null && (progress.customTerritory() || FrontierDimensionTravel.active(progress))) {
-            server.getPlayerList().getPlayers().forEach(this::keepInside);
-        }
-        if (tick % 20 == 0) {
-            var online = server.getPlayerList().getPlayers();
+        boolean observeBiomes = tick % 20 == 0;
+        var online = server.getPlayerList().getPlayers();
+        if (progress != null) {
+            if (progress.customTerritory() || FrontierDimensionTravel.active(progress)) {
+                online.forEach(this::keepInside);
+            }
             for (ServerPlayer player : online) {
-                if (progress != null && eligible(player)) {
+                if (!eligible(player)) {
+                    continue;
+                }
+                if (player.level() == server.overworld()) {
+                    SurvivalAdvancements.observedTravel(player);
+                }
+                if (observeBiomes) {
                     observe(player);
                 }
             }
-            if (!online.isEmpty()) {
-                var overview = progress == null ? null : ProgressOverview.from(progress);
-                online.forEach(player -> syncDashboard(player, overview));
-            }
+        }
+        if (observeBiomes && !online.isEmpty()) {
+            var overview = progress == null ? null : ProgressOverview.from(progress);
+            online.forEach(player -> syncDashboard(player, overview));
         }
         if (progress != null && tick % SAVE_INTERVAL == 0) {
             retryAdvancementRewards();

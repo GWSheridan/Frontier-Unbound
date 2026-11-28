@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.37
+
+- Added Hanging Light for hanging a lantern from an iron chain, Stockroom Chute for connecting a hopper to a barrel, and Windowsill Garden for potting a fern and a small flower.
+- Added Marsh Circuit for visiting both swamp biomes, Ride the Current for entering both types of bubble column, and Powered Passage for riding a moving minecart across a powered rail.
+- All six personal goals support optional one-time FXP rewards.
+
 ## 0.1.0-alpha.36
 
 - Added Dark Seam for mining eligible ore under cover at zero block light and Obsidian Pair for harvesting ordinary and crying obsidian.

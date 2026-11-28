@@ -44,13 +44,17 @@ import net.minecraft.world.level.block.BeehiveBlock;
 import net.minecraft.world.level.block.AmethystClusterBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.BubbleColumnBlock;
 import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.CaveVines;
 import net.minecraft.world.level.block.ComposterBlock;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.FarmlandBlock;
+import net.minecraft.world.level.block.FlowerPotBlock;
+import net.minecraft.world.level.block.HopperBlock;
 import net.minecraft.world.level.block.JukeboxBlock;
+import net.minecraft.world.level.block.LanternBlock;
 import net.minecraft.world.level.block.PoweredRailBlock;
 import net.minecraft.world.level.block.RailBlock;
 import net.minecraft.world.level.block.RespawnAnchorBlock;
@@ -182,6 +186,14 @@ final class SurvivalAdvancements {
     static void used(ServerPlayer player, BlockPos pos, FrontierServer.BlockUseSnapshot snapshot, BlockState after) {
         var before = snapshot.state();
         var level = player.level();
+        if (before.is(Blocks.FLOWER_POT) && after.getBlock() instanceof FlowerPotBlock pot) {
+            var plant = pot.getPotted();
+            if (plant == Blocks.FERN) {
+                grant(player, SurvivalGoal.WINDOWSILL_GARDEN, "fern");
+            } else if (plant.defaultBlockState().is(BlockTags.SMALL_FLOWERS)) {
+                grant(player, SurvivalGoal.WINDOWSILL_GARDEN, "flower");
+            }
+        }
         if (before.is(Blocks.COMPOSTER) && before.getValue(ComposterBlock.LEVEL) == ComposterBlock.READY
             && after.is(Blocks.COMPOSTER) && after.getValue(ComposterBlock.LEVEL) == ComposterBlock.MIN_LEVEL) {
             grant(player, SurvivalGoal.COMPOST_CYCLE, "bone_meal");
@@ -351,6 +363,15 @@ final class SurvivalAdvancements {
     static void built(ServerPlayer player, BlockPos pos, BlockState state, Item item, WorldProgress.Origin origin) {
         var block = state.getBlock();
         var level = player.level();
+        if ((block == Blocks.LANTERN || block == Blocks.SOUL_LANTERN) && state.getValue(LanternBlock.HANGING)) {
+            var support = level.getBlockState(pos.above());
+            if (support.is(Blocks.IRON_CHAIN) && support.getValue(BlockStateProperties.AXIS) == Direction.Axis.Y) {
+                grant(player, SurvivalGoal.HANGING_LIGHT, "chain_lantern");
+            }
+        }
+        if (completesStockroomChute(level, pos, state)) {
+            grant(player, SurvivalGoal.STOCKROOM_CHUTE, "hopper_into_barrel");
+        }
         if ((block == Blocks.HAY_BLOCK && CampfireBlock.isLitCampfire(level.getBlockState(pos.above())))
             || (CampfireBlock.isLitCampfire(state) && level.getBlockState(pos.below()).is(Blocks.HAY_BLOCK))) {
             grant(player, SurvivalGoal.SMOKE_SIGNAL, "hay_campfire");
@@ -438,6 +459,26 @@ final class SurvivalAdvancements {
         if (state.is(Blocks.CHORUS_FLOWER) && player.level().getBlockState(pos.below()).is(Blocks.END_STONE)) {
             grant(player, SurvivalGoal.CHORUS_GARDENER, "planted_flower");
         }
+    }
+
+    private static boolean completesStockroomChute(ServerLevel level, BlockPos pos, BlockState state) {
+        var border = level.getWorldBorder();
+        if (state.is(Blocks.HOPPER)) {
+            var output = pos.relative(state.getValue(HopperBlock.FACING));
+            return border.isWithinBounds(output) && level.getBlockState(output).is(Blocks.BARREL);
+        }
+        if (state.is(Blocks.BARREL)) {
+            for (Direction direction : Direction.values()) {
+                var neighbor = pos.relative(direction);
+                if (border.isWithinBounds(neighbor)) {
+                    var hopper = level.getBlockState(neighbor);
+                    if (hopper.is(Blocks.HOPPER) && hopper.getValue(HopperBlock.FACING) == direction.getOpposite()) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
     }
 
     static void brushed(ServerPlayer player, BlockState state) {
@@ -673,6 +714,32 @@ final class SurvivalAdvancements {
             grant(player, SurvivalGoal.PETALS_AND_PALE_OAKS, "cherry_grove");
         } else if (biome.is(Biomes.PALE_GARDEN)) {
             grant(player, SurvivalGoal.PETALS_AND_PALE_OAKS, "pale_garden");
+        }
+        if (biome.is(Biomes.SWAMP)) {
+            grant(player, SurvivalGoal.MARSH_CIRCUIT, "swamp");
+        } else if (biome.is(Biomes.MANGROVE_SWAMP)) {
+            grant(player, SurvivalGoal.MARSH_CIRCUIT, "mangrove_swamp");
+        }
+    }
+
+    static void observedTravel(ServerPlayer player) {
+        var level = player.level();
+        var border = level.getWorldBorder();
+        if (player.isInWater() && !player.isPassenger()) {
+            var pos = player.blockPosition();
+            var column = level.getBlockState(pos);
+            if (column.is(Blocks.BUBBLE_COLUMN) && border.isWithinBounds(pos)) {
+                grant(player, SurvivalGoal.RIDE_THE_CURRENT, column.getValue(BubbleColumnBlock.DRAG_DOWN) ? "down" : "up");
+            }
+        }
+        if (player.getVehicle() instanceof AbstractMinecart cart && cart.isOnRails()
+            && cart.getDeltaMovement().horizontalDistanceSqr() > 0.0001) {
+            var pos = cart.getCurrentBlockPosOrRailBelow();
+            var rail = level.getBlockState(pos);
+            if (rail.is(Blocks.POWERED_RAIL) && rail.getValue(PoweredRailBlock.POWERED)
+                && border.isWithinBounds(pos) && border.isWithinBounds(player.blockPosition())) {
+                grant(player, SurvivalGoal.POWERED_PASSAGE, "powered_ride");
+            }
         }
     }
 
