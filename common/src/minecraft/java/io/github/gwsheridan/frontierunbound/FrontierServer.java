@@ -68,10 +68,12 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseRailBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CaveVines;
 import net.minecraft.world.level.block.ComposterBlock;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.NetherWartBlock;
 import net.minecraft.world.level.block.RespawnAnchorBlock;
+import net.minecraft.world.level.block.SweetBerryBushBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.dimension.DimensionType;
@@ -677,6 +679,12 @@ public final class FrontierServer {
                 && progress.recordChallengeChunk(WorldChallenge.RAIL_CHUNKS, ChunkCell.at(pos.getX(), pos.getZ()))) {
                 challengeRecorded(WorldChallenge.RAIL_CHUNKS);
             }
+            if (SurvivalAdvancements.completesBridge(level, pos, state)) {
+                grantAdvancement(player, SurvivalGoal.BRIDGEWRIGHT.path(), "span");
+                if (progress.recordChallengeChunk(WorldChallenge.BRIDGES, ChunkCell.at(pos.getX(), pos.getZ()))) {
+                    challengeRecorded(WorldChallenge.BRIDGES);
+                }
+            }
         } else if (level.dimension().equals(Level.END) && progress.dimension(DimensionRules.END) != null) {
             SurvivalAdvancements.builtEnd(player, pos, state);
         }
@@ -760,15 +768,13 @@ public final class FrontierServer {
     }
 
     public void craftedEndCache(ServerPlayer player) {
-        if (inManagedTerritory(player, player.blockPosition(), DimensionRules.END)) {
-            grantAdvancement(player, SurvivalGoal.END_CACHE.path(), "shulker_box");
-        }
-    }
-
-    private boolean inManagedTerritory(ServerPlayer player, BlockPos pos, String id) {
         var level = player.level();
-        return progress != null && eligible(player) && FrontierDimensionTravel.id(level).equals(id)
-            && progress.dimension(id) != null && inTerritory(level, pos);
+        if (progress != null && level.dimension() == Level.END && eligible(player) && inTerritory(level, player.blockPosition())) {
+            if (progress.dimension(DimensionRules.END) != null) {
+                grantAdvancement(player, SurvivalGoal.END_CACHE.path(), "shulker_box");
+            }
+            recordChallenge(WorldChallenge.END_CARGO);
+        }
     }
 
     public void brushed(ServerPlayer player, BlockPos pos, BlockState state) {
@@ -811,6 +817,15 @@ public final class FrontierServer {
                 recordChallenge(WorldChallenge.HONEY);
             }
             var before = snapshot.state();
+            if (before.is(Blocks.SWEET_BERRY_BUSH) && result.is(Blocks.SWEET_BERRY_BUSH)
+                && before.getValue(SweetBerryBushBlock.AGE) == SweetBerryBushBlock.MAX_AGE
+                && result.getValue(SweetBerryBushBlock.AGE) == 1) {
+                grantAdvancement(player, SurvivalGoal.BERRY_FORAGER.path(), "sweet_berries");
+                recordChallenge(WorldChallenge.BERRIES);
+            } else if (CaveVines.hasGlowBerries(before) && result.is(before.getBlock()) && !CaveVines.hasGlowBerries(result)) {
+                grantAdvancement(player, SurvivalGoal.BERRY_FORAGER.path(), "glow_berries");
+                recordChallenge(WorldChallenge.BERRIES);
+            }
             if (before.is(Blocks.COMPOSTER) && before.getValue(ComposterBlock.LEVEL) == ComposterBlock.READY
                 && result.is(Blocks.COMPOSTER) && result.getValue(ComposterBlock.LEVEL) == ComposterBlock.MIN_LEVEL) {
                 grantAdvancement(player, SurvivalGoal.COMPOST_CYCLE.path(), "bone_meal");
@@ -984,6 +999,7 @@ public final class FrontierServer {
         var level = player.level();
         if (progress != null && level == server.overworld() && eligible(player) && inTerritory(level, player.blockPosition())) {
             grantAdvancement(player, SurvivalGoal.TOTEMS_PROMISE.path(), "lethal_hit");
+            recordChallenge(WorldChallenge.TOTEMS);
         }
     }
 
@@ -1103,9 +1119,12 @@ public final class FrontierServer {
         if (upgraded > xp) {
             grantAdvancement(player, SurvivalGoal.THREE_TRADES.path(), "combat");
         }
-        if (sameLevel && type == EntityTypes.GHAST && source.getDirectEntity() instanceof LargeFireball && source.is(DamageTypes.FIREBALL)
-            && inManagedTerritory(player, entity.blockPosition(), DimensionRules.NETHER)) {
-            grantAdvancement(player, SurvivalGoal.BORROWED_FIRE.path(), "returned_fireball");
+        if (sameLevel && player.level().dimension() == Level.NETHER && type == EntityTypes.GHAST
+            && source.getDirectEntity() instanceof LargeFireball && source.is(DamageTypes.FIREBALL)) {
+            if (progress.dimension(DimensionRules.NETHER) != null) {
+                grantAdvancement(player, SurvivalGoal.BORROWED_FIRE.path(), "returned_fireball");
+            }
+            recordChallenge(WorldChallenge.GHAST_RETURNS);
         }
         if (xp > 0 && entity instanceof Enemy && sameLevel) {
             if (entity.level() == server.overworld()) {

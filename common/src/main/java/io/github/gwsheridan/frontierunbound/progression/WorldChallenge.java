@@ -29,7 +29,12 @@ public enum WorldChallenge {
     LAMPS("lamp_network", 6, 105),
     WOLF_PATROL("pack_patrol", 12, 95),
     ANCHORS("anchor_stations", 4, 135),
-    BREATH("breath_reserve", 6, 160);
+    BREATH("breath_reserve", 6, 160),
+    BERRIES("berry_baskets", 24, 75),
+    BRIDGES("bridge_crew", 4, 120),
+    TOTEMS("last_chance", 3, 145),
+    GHAST_RETURNS("ghast_rebound", 4, 160),
+    END_CARGO("end_cargo", 6, 155);
 
     public static final List<WorldChallenge> CATALOG = List.of(values());
     public static final List<String> WORKSTATION_IDS = List.of(

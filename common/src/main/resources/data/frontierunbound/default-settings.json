@@ -32,7 +32,12 @@
     "lamp_network": {"target": 6, "xp": 105},
     "pack_patrol": {"target": 12, "xp": 95},
     "anchor_stations": {"target": 4, "xp": 135},
-    "breath_reserve": {"target": 6, "xp": 160}
+    "breath_reserve": {"target": 6, "xp": 160},
+    "berry_baskets": {"target": 24, "xp": 75},
+    "bridge_crew": {"target": 4, "xp": 120},
+    "last_chance": {"target": 3, "xp": 145},
+    "ghast_rebound": {"target": 4, "xp": 160},
+    "end_cargo": {"target": 6, "xp": 155}
   },
   "startingWidth": 1,
   "maximumWidth": 59999968,

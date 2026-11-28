@@ -35,7 +35,7 @@ class ProgressionTest {
         Files.writeString(save, legacy.toString());
 
         world = ProgressFiles.readWorld(save);
-        assertEquals(25, world.challenges().size());
+        assertEquals(30, world.challenges().size());
         assertTrue(world.recordChallenge(WorldChallenge.ORES));
         assertTrue(world.recordChallengeBiome("minecraft:plains"));
         world.award(null, 20);
@@ -60,7 +60,7 @@ class ProgressionTest {
             """));
         Files.writeString(preset, json.toString());
         var world = start(ProgressFiles.readSettings(preset).withDifficulty(Difficulty.HARD));
-        assertEquals(24, world.challenges().size());
+        assertEquals(29, world.challenges().size());
         assertEquals(8, WorldChallenge.BREEDING.rule(world.settings()).target());
         assertEquals(10, WorldChallenge.ORES.rule(world.settings()).xp());
         assertFalse(world.recordChallenge(WorldChallenge.CROPS));
@@ -71,7 +71,7 @@ class ProgressionTest {
     }
 
     @Test
-    void alpha47ChallengeProgressSurvivesUpgradeAndDistinctGoalsSurviveReload() throws IOException {
+    void alpha48ChallengeProgressSurvivesUpgradeAndDistinctGoalsSurviveReload() throws IOException {
         var world = start(defaults());
         assertTrue(world.recordChallenge(WorldChallenge.CROPS));
         assertTrue(world.recordChallengeWorkstation("minecraft:crafting_table"));
@@ -79,11 +79,12 @@ class ProgressionTest {
         var second = ChunkCell.at(-16, 32);
         assertTrue(world.recordChallengeChunk(WorldChallenge.WAYSTONES, first));
         assertTrue(world.recordChallengeChunk(WorldChallenge.RAIL_CHUNKS, first));
-        Path save = directory.resolve("alpha47-challenges.json");
+        assertTrue(world.recordChallengeChunk(WorldChallenge.LAMPS, first));
+        Path save = directory.resolve("alpha48-challenges.json");
         ProgressFiles.writeWorld(save, world);
         var json = com.google.gson.JsonParser.parseString(Files.readString(save)).getAsJsonObject();
         var rules = json.getAsJsonObject("settings").getAsJsonObject("worldChallenges");
-        for (var challenge : WorldChallenge.CATALOG.subList(20, WorldChallenge.CATALOG.size())) {
+        for (var challenge : WorldChallenge.CATALOG.subList(25, WorldChallenge.CATALOG.size())) {
             rules.remove(challenge.id());
         }
         rules.getAsJsonObject(WorldChallenge.ORES.id()).addProperty("target", 30);
@@ -92,13 +93,14 @@ class ProgressionTest {
         assertEquals(30, WorldChallenge.ORES.rule(upgraded.settings()).target());
         assertEquals(1, upgraded.challengeCount(WorldChallenge.CROPS));
         assertEquals(32, WorldChallenge.IRONWORKS.rule(upgraded.settings()).target());
-        assertEquals(6, WorldChallenge.LAMPS.rule(upgraded.settings()).target());
+        assertEquals(4, WorldChallenge.BRIDGES.rule(upgraded.settings()).target());
         assertFalse(upgraded.recordChallengeWorkstation("minecraft:dirt"));
         assertFalse(upgraded.recordChallengeWorkstation("minecraft:crafting_table"));
         assertTrue(upgraded.recordChallengeWorkstation("minecraft:furnace"));
         assertFalse(upgraded.recordChallengeChunk(WorldChallenge.WAYSTONES, first));
         assertFalse(upgraded.recordChallengeChunk(WorldChallenge.RAIL_CHUNKS, first));
-        assertTrue(upgraded.recordChallengeChunk(WorldChallenge.LAMPS, first));
+        assertTrue(upgraded.recordChallengeChunk(WorldChallenge.BRIDGES, first));
+        assertFalse(upgraded.recordChallengeChunk(WorldChallenge.BRIDGES, first));
         assertTrue(upgraded.recordChallengeChunk(WorldChallenge.ANCHORS, first));
         assertFalse(upgraded.recordChallengeChunk(WorldChallenge.LAMPS, first));
         assertFalse(upgraded.recordChallengeChunk(WorldChallenge.ANCHORS, first));
@@ -116,6 +118,9 @@ class ProgressionTest {
         assertFalse(loaded.recordChallengeChunk(WorldChallenge.ANCHORS, first));
         assertEquals(1, loaded.challengeCount(WorldChallenge.LAMPS));
         assertEquals(1, loaded.challengeCount(WorldChallenge.ANCHORS));
+        assertFalse(loaded.recordChallengeChunk(WorldChallenge.BRIDGES, first));
+        assertTrue(loaded.recordChallengeChunk(WorldChallenge.BRIDGES, second));
+        assertEquals(2, loaded.challengeCount(WorldChallenge.BRIDGES));
     }
 
     @Test

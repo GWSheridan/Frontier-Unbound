@@ -50,7 +50,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.BubbleColumnBlock;
 import net.minecraft.world.level.block.CampfireBlock;
-import net.minecraft.world.level.block.CaveVines;
 import net.minecraft.world.level.block.ChiseledBookShelfBlock;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.CocoaBlock;
@@ -69,7 +68,6 @@ import net.minecraft.world.level.block.RailBlock;
 import net.minecraft.world.level.block.SculkShriekerBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.StainedGlassPaneBlock;
-import net.minecraft.world.level.block.SweetBerryBushBlock;
 import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.entity.JukeboxBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -307,13 +305,7 @@ final class SurvivalAdvancements {
                 grant(player, SurvivalGoal.ORCHARD_PAIR, "birch");
             }
         }
-        if (before.is(Blocks.SWEET_BERRY_BUSH) && after.is(Blocks.SWEET_BERRY_BUSH)
-            && before.getValue(SweetBerryBushBlock.AGE) == SweetBerryBushBlock.MAX_AGE
-            && after.getValue(SweetBerryBushBlock.AGE) == 1) {
-            grant(player, SurvivalGoal.BERRY_FORAGER, "sweet_berries");
-        } else if (CaveVines.hasGlowBerries(before) && after.is(before.getBlock()) && !CaveVines.hasGlowBerries(after)) {
-            grant(player, SurvivalGoal.BERRY_FORAGER, "glow_berries");
-        } else if (snapshot.hoe() && before.is(Blocks.COARSE_DIRT) && after.is(Blocks.DIRT)) {
+        if (snapshot.hoe() && before.is(Blocks.COARSE_DIRT) && after.is(Blocks.DIRT)) {
             grant(player, SurvivalGoal.SOIL_TO_SEEDBED, "coarse_dirt");
         } else if (snapshot.hoe() && before.is(Blocks.DIRT) && after.is(Blocks.FARMLAND)) {
             grant(player, SurvivalGoal.SOIL_TO_SEEDBED, "farmland");
@@ -532,10 +524,6 @@ final class SurvivalAdvancements {
                 grant(player, SurvivalGoal.WATERLINE_WORKS, "fence");
             }
         }
-        if (isBridgeSlab(level, pos, state)
-            && (hasBridgeSpan(level, pos, Direction.EAST) || hasBridgeSpan(level, pos, Direction.NORTH))) {
-            grant(player, SurvivalGoal.BRIDGEWRIGHT, "span");
-        }
         if (state.is(BlockTags.CONCRETE) && item instanceof BlockItem blockItem
             && blockItem.getBlock().builtInRegistryHolder().is(BlockTags.CONCRETE_POWDERS)) {
             grant(player, SurvivalGoal.CAST_IN_COLOUR, "hardened");
@@ -703,6 +691,11 @@ final class SurvivalAdvancements {
         }
         var state = level.getBlockState(pos);
         return state.is(Blocks.RAIL) && state.getValue(RailBlock.SHAPE) == shape;
+    }
+
+    static boolean completesBridge(ServerLevel level, BlockPos pos, BlockState state) {
+        return isBridgeSlab(level, pos, state)
+            && (hasBridgeSpan(level, pos, Direction.EAST) || hasBridgeSpan(level, pos, Direction.NORTH));
     }
 
     private static boolean hasBridgeSpan(ServerLevel level, BlockPos center, Direction direction) {

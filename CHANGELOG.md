@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-alpha.49
+
+- Added Berry Baskets, Bridge Crew, Last Chance, Ghast Rebound, and End Cargo.
+- The Dashboard now lists 30 shared world challenges. Existing challenge rules and progress carry over.
+
 ## 0.1.0-alpha.48
 
 - Added Compost Crew, Lamp Network, Pack Patrol, Anchor Stations, and Breath Reserve.
