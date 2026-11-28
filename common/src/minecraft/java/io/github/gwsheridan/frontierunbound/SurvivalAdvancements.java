@@ -27,6 +27,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.equine.Horse;
 import net.minecraft.world.entity.item.PrimedTnt;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.entity.monster.Strider;
 import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.entity.projectile.FireworkRocketEntity;
@@ -48,6 +49,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.BubbleColumnBlock;
 import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.CaveVines;
+import net.minecraft.world.level.block.CocoaBlock;
 import net.minecraft.world.level.block.ComposterBlock;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.DoorBlock;
@@ -56,9 +58,11 @@ import net.minecraft.world.level.block.FlowerPotBlock;
 import net.minecraft.world.level.block.HopperBlock;
 import net.minecraft.world.level.block.JukeboxBlock;
 import net.minecraft.world.level.block.LanternBlock;
+import net.minecraft.world.level.block.NetherWartBlock;
 import net.minecraft.world.level.block.PoweredRailBlock;
 import net.minecraft.world.level.block.RailBlock;
 import net.minecraft.world.level.block.RespawnAnchorBlock;
+import net.minecraft.world.level.block.SculkShriekerBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.StainedGlassPaneBlock;
 import net.minecraft.world.level.block.SweetBerryBushBlock;
@@ -79,6 +83,13 @@ final class SurvivalAdvancements {
 
     static void mined(ServerPlayer player, BlockPos pos, FrontierServer.MiningSnapshot snapshot) {
         var state = snapshot.state();
+        if (snapshot.pickaxe()) {
+            if (state.is(Blocks.STONE)) {
+                grant(player, SurvivalGoal.ACROSS_THE_STRATA, "stone");
+            } else if (state.is(Blocks.DEEPSLATE)) {
+                grant(player, SurvivalGoal.ACROSS_THE_STRATA, "deepslate");
+            }
+        }
         if (!state.is(BlockTags.ORES)) {
             return;
         }
@@ -161,6 +172,14 @@ final class SurvivalAdvancements {
     static void minedNexus(ServerPlayer player, NexusBlock nexus) {
         if (nexus.tier().supports(NexusTier.ENCHANTED)) {
             grant(player, SurvivalGoal.NEXUS_SALVAGER, "recovered_nexus");
+        }
+    }
+
+    static void minedShrieker(ServerPlayer player, FrontierServer.MiningSnapshot snapshot) {
+        var state = snapshot.state();
+        if (state.is(Blocks.SCULK_SHRIEKER) && state.getValue(SculkShriekerBlock.CAN_SUMMON)
+            && snapshot.correctTool() && snapshot.silkTouch()) {
+            grant(player, SurvivalGoal.SILENT_RECOVERY, "shrieker");
         }
     }
 
@@ -283,6 +302,10 @@ final class SurvivalAdvancements {
             if (player.level().getBlockState(pos.below()).is(stalk)) {
                 grant(player, SurvivalGoal.CUT_AND_COME_AGAIN, state.is(Blocks.SUGAR_CANE) ? "sugar_cane" : "bamboo");
             }
+        } else if (state.is(Blocks.COCOA) && state.getValue(CocoaBlock.AGE) == CocoaBlock.MAX_AGE) {
+            grant(player, SurvivalGoal.SPECIALTY_HARVEST, "cocoa");
+        } else if (state.is(Blocks.NETHER_WART) && state.getValue(NetherWartBlock.AGE) == NetherWartBlock.MAX_AGE) {
+            grant(player, SurvivalGoal.SPECIALTY_HARVEST, "nether_wart");
         }
     }
 
@@ -339,6 +362,12 @@ final class SurvivalAdvancements {
             grant(player, SurvivalGoal.THIN_MARGIN, "low_health");
         }
         boolean arrow = direct instanceof Arrow || direct instanceof SpectralArrow;
+        if (arrow && direct instanceof AbstractArrow shot && shot.getPierceLevel() > 0) {
+            var weapon = shot.getWeaponItem();
+            if (weapon != null && weapon.is(Items.CROSSBOW)) {
+                grant(player, SurvivalGoal.PIERCING_SHOT, "piercing_arrow");
+            }
+        }
         if (arrow && player.distanceToSqr(entity) >= 32.0 * 32.0) {
             grant(player, SurvivalGoal.LONG_SHOT, "distant_arrow");
         } else if (direct instanceof ThrownTrident) {

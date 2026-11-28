@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:mining/handle_with_care",
+  "display": {
+    "icon": {
+      "id": "minecraft:sculk_shrieker"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.mining.silent_recovery.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.mining.silent_recovery.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "shrieker": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -50,6 +50,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.animal.sheep.Sheep;
+import net.minecraft.world.entity.animal.wolf.Wolf;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.entity.monster.Enemy;
@@ -762,6 +764,7 @@ public final class FrontierServer {
             }
             SurvivalAdvancements.minedCrystal(player, pos, snapshot);
             SurvivalAdvancements.minedObsidian(player, snapshot);
+            SurvivalAdvancements.minedShrieker(player, snapshot);
             SurvivalAdvancements.harvestedProduce(player, pos, snapshot);
         }
         boolean harvested = oldState.getBlock() instanceof CropBlock crop && crop.isMaxAge(oldState);
@@ -835,6 +838,14 @@ public final class FrontierServer {
         }
     }
 
+    public void milked(ServerPlayer player, AgeableMob animal) {
+        var level = player.level();
+        if (progress != null && level == server.overworld() && eligible(player) && animal.level() == level
+            && inTerritory(level, animal.blockPosition())) {
+            grantAdvancement(player, SurvivalGoal.MILK_RUN.path(), animal.getType() == EntityTypes.COW ? "cow" : "goat");
+        }
+    }
+
     public void blockedArrow(ServerPlayer player, DamageSource source) {
         var level = player.level();
         var shooter = source.getEntity();
@@ -867,14 +878,24 @@ public final class FrontierServer {
     }
 
     public void killed(LivingEntity entity, DamageSource source) {
-        if (progress == null || !(source.getEntity() instanceof ServerPlayer player) || !eligible(player)
+        if (progress == null) {
+            return;
+        }
+        if (source.getEntity() instanceof Wolf wolf && source.getDirectEntity() == wolf && source.is(DamageTypes.MOB_ATTACK)) {
+            if (wolf.isTame() && wolf.getOwner() instanceof ServerPlayer owner && eligible(owner)
+                && entity instanceof Enemy && wolf.level() == server.overworld() && entity.level() == wolf.level()
+                && owner.level() == wolf.level() && inTerritory(owner.level(), entity.blockPosition())
+                && inTerritory(owner.level(), wolf.blockPosition()) && killReward(owner.level(), entity.getType()) > 0) {
+                grantAdvancement(owner, SurvivalGoal.PACK_DEFENDER.path(), "wolf_defeat");
+            }
+            return;
+        }
+        if (!(source.getEntity() instanceof ServerPlayer player) || !eligible(player)
             || !inTerritory(player.level(), entity.blockPosition())) {
             return;
         }
         var type = entity.getType();
-        long xp = progress.settings().reward(Activity.KILL, BuiltInRegistries.ENTITY_TYPE.getKey(type).toString(),
-            player.level().dimension().identifier().toString(),
-            tag -> type.builtInRegistryHolder().is(TagKey.create(Registries.ENTITY_TYPE, Identifier.parse(tag))));
+        long xp = killReward(player.level(), type);
         boolean sameLevel = entity.level() == player.level();
         long upgraded = sameLevel ? upgradedReward(player.level(), Activity.KILL, xp) : xp;
         award(player, upgraded);
@@ -893,6 +914,12 @@ public final class FrontierServer {
                 grantAdvancement(player, SurvivalGoal.SHELLBREAKER.path(), "shulker");
             }
         }
+    }
+
+    private long killReward(ServerLevel level, EntityType<?> type) {
+        return progress.settings().reward(Activity.KILL, BuiltInRegistries.ENTITY_TYPE.getKey(type).toString(),
+            level.dimension().identifier().toString(),
+            tag -> type.builtInRegistryHolder().is(TagKey.create(Registries.ENTITY_TYPE, Identifier.parse(tag))));
     }
 
     public void advancement(ServerPlayer player, AdvancementHolder advancement) {

@@ -1,0 +1,26 @@
+{
+  "parent": "frontierunbound:farming/first_harvest",
+  "display": {
+    "icon": {
+      "id": "minecraft:milk_bucket"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.farming.milk_run.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.farming.milk_run.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "cow": {
+      "trigger": "minecraft:impossible"
+    },
+    "goat": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-alpha.39
+
+- Added Across the Strata for mining eligible stone and deepslate and Silent Recovery for harvesting a Warden-capable sculk shrieker with Silk Touch.
+- Added Milk Run for milking a cow and a goat and Specialty Harvest for harvesting ripe cocoa and mature nether wart.
+- Added Pack Defender for a qualifying defeat by your tamed wolf and Piercing Shot for a qualifying defeat with a Piercing crossbow arrow.
+- All six personal goals support optional one-time FXP rewards.
+
 ## 0.1.0-alpha.38
 
 - Added Survey Dividend for earning an upgraded biome discovery reward and Surveyed Claim for buying a discounted neighbouring chunk.

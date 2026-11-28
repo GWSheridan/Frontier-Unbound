@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:combat/countershot",
+  "display": {
+    "icon": {
+      "id": "minecraft:crossbow"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.combat.piercing_shot.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.combat.piercing_shot.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "piercing_arrow": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

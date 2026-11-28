@@ -19,7 +19,7 @@
     "PiglinAiMixin",
     "PistonBaseBlockMixin",
     "PlayerAdvancementsMixin",
-    "PlayerShearingMixin",
+    "PlayerAnimalInteractionMixin",
     "PlayerSpawnFinderMixin",
     "PortalForcerMixin",
     "ServerPlayerDamageMixin",
