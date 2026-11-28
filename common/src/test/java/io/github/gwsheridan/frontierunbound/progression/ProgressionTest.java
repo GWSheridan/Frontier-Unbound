@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -328,7 +329,7 @@ class ProgressionTest {
             original.milestones(), original.rewards(), original.expansionMode(), original.chunkRules(), original.dimensions(),
             new SurveyUpgrade(9, 18), null);
         var world = new WorldProgress(WorldProgress.SURVEY_VERSION, legacy, new WorldProgress.Origin(0, 64, 0), 100, 89, 0,
-            Map.of(), Set.of(), Map.of(), null, ChunkTerritory.BOOTSTRAP.with(new ChunkCell(0, 0)), null, Set.of(SurveyUpgrade.ID));
+            Map.of(), Set.of(), Map.of(), null, ChunkTerritory.BOOTSTRAP.with(new ChunkCell(0, 0)), null, Set.of(SurveyUpgrade.ID), null);
         Path save = directory.resolve("alpha-9-survey.json");
         ProgressFiles.writeWorld(save, world);
         var json = com.google.gson.JsonParser.parseString(Files.readString(save)).getAsJsonObject();
@@ -399,7 +400,7 @@ class ProgressionTest {
         json.remove("upgradeCatalogVersion");
         Files.writeString(save, json.toString());
         var migrated = ProgressFiles.readWorld(save);
-        assertEquals(10, migrated.settings().upgrades().size());
+        assertEquals(12, migrated.settings().upgrades().size());
         assertTrue(migrated.ownsUpgrade("prospectors_ledger"));
         assertEquals(100, migrated.spendableXp());
 
@@ -417,6 +418,62 @@ class ProgressionTest {
     }
 
     @Test
+    void ancientUpgradesMigrateAndFortuneRollsOnlyOnEligibleRewards() throws IOException {
+        var world = start(defaults());
+        world.award(null, 250);
+        var enchanted = world.purchasedUpgradeCopy("frontier_ward", 80, NexusTier.ENCHANTED);
+        Path save = directory.resolve("alpha-12-catalog.json");
+        ProgressFiles.writeWorld(save, enchanted);
+        var json = com.google.gson.JsonParser.parseString(Files.readString(save)).getAsJsonObject();
+        var settings = json.getAsJsonObject("settings");
+        settings.add("upgrades", new com.google.gson.Gson().toJsonTree(UpgradeDefinition.enchantedDefaults(SurveyUpgrade.DEFAULT)));
+        settings.remove("furnaceRewards");
+        json.addProperty("upgradeCatalogVersion", 2);
+        Files.writeString(save, json.toString());
+
+        var migrated = ProgressFiles.readWorld(save);
+        assertTrue(migrated.ownsUpgrade("frontier_ward"));
+        assertEquals(170, migrated.spendableXp());
+        assertEquals(FrontierSettings.FurnaceRewards.DEFAULT, migrated.settings().furnaceRewards());
+        assertEquals(12, migrated.settings().upgrades().size());
+        assertEquals(12, migrated.fortuneReward(12, () -> fail("Fortune is unowned")));
+        assertThrows(IllegalStateException.class,
+            () -> migrated.purchasedUpgradeCopy("prospectors_luck", 100, NexusTier.ENCHANTED));
+        var ancient = migrated.purchasedUpgradeCopy("prospectors_luck", 100, NexusTier.ANCIENT);
+        assertEquals(22, ancient.fortuneReward(12, () -> 14));
+        assertEquals(12, ancient.fortuneReward(12, () -> 15));
+        assertEquals(0, ancient.fortuneReward(0, () -> fail("Unrewarded ore should not roll")));
+        assertEquals(Long.MAX_VALUE, ancient.fortuneReward(Long.MAX_VALUE - 3, () -> 0));
+    }
+
+    @Test
+    void furnaceAllowanceIsSharedAndSurvivesBuyingAnUpgradeAndReloading() throws IOException {
+        var world = start(defaults());
+        world.award(null, 300);
+        String copper = "minecraft:copper_ingot_from_smelting_raw_copper";
+        String iron = "minecraft:iron_ingot_from_smelting_raw_iron";
+        assertEquals(0, world.awardFurnace(copper, 36_000));
+        var foundry = world.purchasedUpgradeCopy("foundry_charter", 110, NexusTier.ANCIENT);
+        assertEquals(0, foundry.awardFurnace("minecraft:stone", 36_000));
+        assertEquals(2, foundry.awardFurnace(copper, 36_000));
+        var purchased = foundry.purchasedUpgradeCopy("prospectors_luck", 100, NexusTier.ANCIENT);
+        for (int i = 0; i < 59; i++) {
+            assertEquals(2, purchased.awardFurnace(iron, 36_000));
+        }
+        assertEquals(0, purchased.awardFurnace(copper, 47_999));
+        assertEquals(420, purchased.earnedXp());
+        assertEquals(210, purchased.spendableXp());
+        Path save = directory.resolve("furnace-allowance.json");
+        ProgressFiles.writeWorld(save, purchased);
+        var loaded = ProgressFiles.readWorld(save);
+        assertEquals(0, loaded.awardFurnace(iron, 100));
+        assertEquals(0, loaded.furnaceRemaining(47_999));
+        assertEquals(120, loaded.furnaceRemaining(48_000));
+        assertEquals(2, loaded.awardFurnace(iron, 48_000));
+        assertEquals(118, loaded.furnaceRemaining(48_000));
+    }
+
+    @Test
     void priorAdvancedCatalogGainsBothEnchantedDefinitionsAndKeepsPurchasedIds() throws IOException {
         var world = start(defaults());
         world.award(null, 200);
@@ -430,7 +487,7 @@ class ProgressionTest {
         Files.writeString(save, json.toString());
 
         var migrated = ProgressFiles.readWorld(save);
-        assertEquals(10, migrated.settings().upgrades().size());
+        assertEquals(12, migrated.settings().upgrades().size());
         assertTrue(migrated.ownsUpgrade("vanguard_discipline"));
         assertEquals(135, migrated.spendableXp());
         assertEquals(10F, migrated.reduceHostileDamage(10F));

@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.IntSupplier;
 
 public final class WorldProgress {
     public static final int VERSION = 1;
@@ -14,7 +15,9 @@ public final class WorldProgress {
     public static final int DIMENSION_VERSION = 4;
     public static final int SURVEY_VERSION = 5;
     public static final int UPGRADE_VERSION = 6;
-    static final int CURRENT_UPGRADE_CATALOG = 2;
+    static final int CURRENT_UPGRADE_CATALOG = 3;
+    private static final long FURNACE_PERIOD_TICKS = 24_000;
+    public static final int FORTUNE_BONUS = 10;
 
     private final int version;
     private final int upgradeCatalogVersion = CURRENT_UPGRADE_CATALOG;
@@ -30,11 +33,12 @@ public final class WorldProgress {
     private final Map<String, Set<Long>> placedBlocks;
     private final Map<String, DimensionProgress> dimensions;
     private final Set<String> upgrades;
+    private FurnaceBudget furnaceBudget;
 
     WorldProgress(int version, FrontierSettings settings, Origin origin, long earnedXp, long spendableXp,
                   int milestone, Map<UUID, Long> contributions, Set<String> claims,
                   Map<String, Set<Long>> placedBlocks, TerritoryBounds bounds, ChunkTerritory chunks,
-                  Map<String, DimensionProgress> dimensions, Set<String> upgrades) {
+                  Map<String, DimensionProgress> dimensions, Set<String> upgrades, FurnaceBudget furnaceBudget) {
         this.version = version;
         this.settings = Objects.requireNonNull(settings, "settings");
         this.origin = Objects.requireNonNull(origin, "origin");
@@ -53,6 +57,11 @@ public final class WorldProgress {
         this.earnedXp = earnedXp;
         this.spendableXp = spendableXp;
         this.milestone = milestone;
+        if (furnaceBudget != null && (furnaceBudget.used() > settings.furnaceRewards().dailyCap()
+            || furnaceBudget.used() > earnedXp)) {
+            throw new IllegalArgumentException("Invalid saved Frontier furnace budget");
+        }
+        this.furnaceBudget = furnaceBudget;
         this.bounds = bounds;
         this.chunks = chunks;
         if (this.upgrades != null) {
@@ -108,7 +117,7 @@ public final class WorldProgress {
             ? TerritoryBounds.start(origin, settings.startingWidth()) : null;
         return new WorldProgress(version, settings, origin, 0, 0, 0, Map.of(), Set.of(), Map.of(), bounds,
             settings.expansionMode() == FrontierSettings.ExpansionMode.CHUNK ? ChunkTerritory.BOOTSTRAP : null,
-            settings.dimensions().enabled() ? Map.of() : null, null);
+            settings.dimensions().enabled() ? Map.of() : null, null, null);
     }
 
     private static int versionFor(FrontierSettings settings) {
@@ -225,6 +234,10 @@ public final class WorldProgress {
                 return UpgradeDefinition.Status.NETHER_NO_EFFECT;
             }
         }
+        if (definition.effect() == UpgradeDefinition.Effect.FURNACE_REWARD
+            && settings.furnaceRewards().recipes().isEmpty()) {
+            return UpgradeDefinition.Status.FURNACE_INACTIVE;
+        }
         return UpgradeDefinition.Status.AVAILABLE;
     }
 
@@ -247,6 +260,7 @@ public final class WorldProgress {
                 case NO_EFFECT -> "This upgrade would not reduce the current chunk price.";
                 case NETHER_INACTIVE -> "Enable Dimension Progression with a Nether rule to buy this upgrade.";
                 case NETHER_NO_EFFECT -> "This upgrade would not lower any remaining Nether milestone.";
+                case FURNACE_INACTIVE -> "Enable at least one furnace reward recipe to buy this upgrade.";
                 case AVAILABLE -> throw new AssertionError(status);
             });
         }
@@ -259,7 +273,7 @@ public final class WorldProgress {
         var purchased = new HashSet<>(upgrades == null ? Set.<String>of() : upgrades);
         purchased.add(id);
         var upgraded = new WorldProgress(UPGRADE_VERSION, settings, origin, earnedXp, spendableXp - quotedCost, milestone,
-            contributions, claims, placedBlocks, bounds, chunks, dimensions, purchased);
+            contributions, claims, placedBlocks, bounds, chunks, dimensions, purchased, furnaceBudget);
         if (definition.effect() == UpgradeDefinition.Effect.NETHER_MILESTONE_DISCOUNT) {
             upgraded.dimensions.computeIfPresent(DimensionRules.NETHER, upgraded::advanceDimension);
         }
@@ -287,6 +301,44 @@ public final class WorldProgress {
             default -> null;
         };
         return effect == null ? reward : reward + Math.min(Long.MAX_VALUE - reward, strongestEffect(effect));
+    }
+
+    public long fortuneReward(long reward, IntSupplier percentRoll) {
+        int chance = strongestEffect(UpgradeDefinition.Effect.FORTUNE_CHANCE);
+        return reward > 0 && chance > 0 && percentRoll.getAsInt() < chance
+            ? reward + Math.min(Long.MAX_VALUE - reward, FORTUNE_BONUS) : reward;
+    }
+
+    public int furnaceRemaining(long gameTime) {
+        int used = furnaceBudget == null || furnacePeriod(gameTime) > furnaceBudget.period() ? 0 : furnaceBudget.used();
+        return settings.furnaceRewards().dailyCap() - used;
+    }
+
+    public long awardFurnace(String recipe, long gameTime) {
+        if (!settings.furnaceRewards().recipes().contains(recipe)) {
+            return 0;
+        }
+        int remaining = furnaceRemaining(gameTime);
+        int reward = Math.min(remaining, strongestEffect(UpgradeDefinition.Effect.FURNACE_REWARD));
+        int credited = (int) award(null, reward);
+        if (credited > 0) {
+            long period = Math.max(furnacePeriod(gameTime), furnaceBudget == null ? 0 : furnaceBudget.period());
+            int used = settings.furnaceRewards().dailyCap() - remaining + credited;
+            furnaceBudget = new FurnaceBudget(period, used);
+        }
+        return credited;
+    }
+
+    private static long furnacePeriod(long gameTime) {
+        return Math.max(0, gameTime) / FURNACE_PERIOD_TICKS;
+    }
+
+    record FurnaceBudget(long period, int used) {
+        FurnaceBudget {
+            if (period < 0 || used <= 0) {
+                throw new IllegalArgumentException("Invalid Frontier furnace budget");
+            }
+        }
     }
 
     private int strongestEffect(UpgradeDefinition.Effect effect) {
@@ -411,7 +463,7 @@ public final class WorldProgress {
 
     public WorldProgress expandedCopy(TerritoryBounds.Edge edge, int expectedAllocation) {
         var copy = new WorldProgress(version, settings, origin, earnedXp, spendableXp, milestone,
-            contributions, claims, placedBlocks, bounds, chunks, dimensions, upgrades);
+            contributions, claims, placedBlocks, bounds, chunks, dimensions, upgrades, furnaceBudget);
         copy.expand(edge, expectedAllocation);
         return copy;
     }
@@ -439,7 +491,7 @@ public final class WorldProgress {
             throw new IllegalStateException("There is not enough spendable Frontier XP.");
         }
         return new WorldProgress(version, settings, origin, earnedXp, spendableXp - quotedCost, milestone,
-            contributions, claims, placedBlocks, null, chunks.with(cell), dimensions, upgrades);
+            contributions, claims, placedBlocks, null, chunks.with(cell), dimensions, upgrades, furnaceBudget);
     }
 
     public FrontierSettings.Milestone stage() {

@@ -1,10 +1,12 @@
 package io.github.gwsheridan.frontierunbound.client;
 
+import io.github.gwsheridan.frontierunbound.FrontierDashboardPayload;
 import io.github.gwsheridan.frontierunbound.FrontierDashboardPayload.UpgradeOption;
 import io.github.gwsheridan.frontierunbound.progression.NexusTier;
 import io.github.gwsheridan.frontierunbound.progression.UpgradeDefinition;
 import io.github.gwsheridan.frontierunbound.progression.UpgradeDefinition.Branch;
 import io.github.gwsheridan.frontierunbound.progression.UpgradeDefinition.Status;
+import io.github.gwsheridan.frontierunbound.progression.WorldProgress;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -282,8 +284,12 @@ final class UpgradeTreeScreen extends Screen {
             case BIOME_BONUS -> "biome_bonus_short";
             case HOSTILE_DAMAGE_REDUCTION -> "hostile_damage_reduction_short";
             case NETHER_MILESTONE_DISCOUNT -> "nether_discount_short";
-        }, definition.value()), left, y + 20, NexusScreen.TEXT, 1);
-        line(graphics, shortPrerequisites(definition), left, y + 30, NexusScreen.MUTED, 1);
+            case FORTUNE_CHANCE -> "fortune_chance_short";
+            case FURNACE_REWARD -> "furnace_reward_short";
+        }, definition.value(), WorldProgress.FORTUNE_BONUS), left, y + 20, NexusScreen.TEXT, 1);
+        var dashboard = FrontierDashboardClient.latest();
+        line(graphics, dashboard != null && showAllowance(option) && definition.requires().isEmpty() ? allowance(dashboard) : shortPrerequisites(definition),
+            left, y + 30, NexusScreen.MUTED, 1);
         if (y + 50 < footer) {
             line(graphics, label("purchase_price", format(definition.price()), format(balance())), left, y + 40, NexusScreen.MUTED, 1);
             line(graphics, status(option), left, y + 50, NexusScreen.GOLD, 1);
@@ -316,7 +322,11 @@ final class UpgradeTreeScreen extends Screen {
         line(graphics, Component.literal(definition.name()), x, top + 32, NexusScreen.GOLD, 2);
         line(graphics, label("requires_tier", tierName(definition.tier())), x, top + 53, NexusScreen.MUTED, 1);
         line(graphics, effect(definition), x, top + 69, NexusScreen.TEXT, 3);
+        var dashboard = FrontierDashboardClient.latest();
         var overview = FrontierDashboardClient.overview();
+        if (dashboard != null && showAllowance(option)) {
+            line(graphics, allowance(dashboard), x, top + 99, NexusScreen.TEXT, 1);
+        }
         if (definition.effect() == UpgradeDefinition.Effect.CHUNK_DISCOUNT && overview != null && overview.chunkMap() != null) {
             line(graphics, label("chunk_prices", format(overview.chunkMap().rules().cost()), format(option.projectedCost())),
                 x, top + 99, NexusScreen.TEXT, 1);
@@ -325,6 +335,15 @@ final class UpgradeTreeScreen extends Screen {
         line(graphics, label("purchase_price", format(definition.price()), format(balance())),
             x, top + 128, NexusScreen.MUTED, 1);
         line(graphics, status(option), x, top + 144, NexusScreen.GOLD, 2);
+    }
+
+    private static boolean showAllowance(UpgradeOption option) {
+        return option.definition().effect() == UpgradeDefinition.Effect.FURNACE_REWARD
+            && option.status() != Status.FURNACE_INACTIVE;
+    }
+
+    private static Component allowance(FrontierDashboardPayload dashboard) {
+        return label("furnace_allowance", format(dashboard.furnaceRemaining()), format(dashboard.furnaceCap()));
     }
 
     private Component effect(UpgradeDefinition definition) {
@@ -336,7 +355,9 @@ final class UpgradeTreeScreen extends Screen {
             case BIOME_BONUS -> "biome_bonus";
             case HOSTILE_DAMAGE_REDUCTION -> "hostile_damage_reduction";
             case NETHER_MILESTONE_DISCOUNT -> "nether_discount";
-        }, definition.value());
+            case FORTUNE_CHANCE -> "fortune_chance";
+            case FURNACE_REWARD -> "furnace_reward";
+        }, definition.value(), WorldProgress.FORTUNE_BONUS);
     }
 
     private Component status(UpgradeOption option) {

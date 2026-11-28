@@ -11,7 +11,8 @@ public record FrontierSettings(int version, Difficulty difficulty, BigDecimal cu
                                LockMode difficultyLock, int startingWidth, int maximumWidth,
                                int animationTicks, boolean starterKit, List<Milestone> milestones,
                                List<RewardRule> rewards, ExpansionMode expansionMode, ChunkRules chunkRules,
-                               DimensionRules dimensions, SurveyUpgrade surveyUpgrade, List<UpgradeDefinition> upgrades) {
+                               DimensionRules dimensions, SurveyUpgrade surveyUpgrade, List<UpgradeDefinition> upgrades,
+                               FurnaceRewards furnaceRewards) {
     public static final int VERSION = 1;
     public static final int VANILLA_WIDTH = 59_999_968;
     private static final Pattern RESOURCE_ID = Pattern.compile("[a-z0-9_.-]+:[a-z0-9_./-]+");
@@ -29,6 +30,7 @@ public record FrontierSettings(int version, Difficulty difficulty, BigDecimal cu
         chunkRules = chunkRules == null ? ChunkRules.DEFAULT : chunkRules;
         dimensions = dimensions == null ? DimensionRules.DISABLED : dimensions;
         surveyUpgrade = surveyUpgrade == null ? SurveyUpgrade.DEFAULT : surveyUpgrade;
+        furnaceRewards = furnaceRewards == null ? FurnaceRewards.DEFAULT : furnaceRewards;
         upgrades = UpgradeDefinition.validated(upgrades == null ? UpgradeDefinition.defaults(surveyUpgrade) : upgrades);
         if (!isValidCustomMultiplier(customMultiplier)) {
             throw new IllegalArgumentException("Custom multiplier must be between 0.001 and 10000 with at most six decimals");
@@ -75,9 +77,18 @@ public record FrontierSettings(int version, Difficulty difficulty, BigDecimal cu
             animationTicks, starterKit, milestones, rewards, expansionMode, chunkRules, dimensions, SurveyUpgrade.DEFAULT, null);
     }
 
+    public FrontierSettings(int version, Difficulty difficulty, BigDecimal customMultiplier, LockMode difficultyLock,
+                            int startingWidth, int maximumWidth, int animationTicks, boolean starterKit,
+                            List<Milestone> milestones, List<RewardRule> rewards, ExpansionMode expansionMode,
+                            ChunkRules chunkRules, DimensionRules dimensions, SurveyUpgrade surveyUpgrade,
+                            List<UpgradeDefinition> upgrades) {
+        this(version, difficulty, customMultiplier, difficultyLock, startingWidth, maximumWidth, animationTicks,
+            starterKit, milestones, rewards, expansionMode, chunkRules, dimensions, surveyUpgrade, upgrades, null);
+    }
+
     public FrontierSettings withDifficulty(Difficulty selected) {
         return new FrontierSettings(version, selected, customMultiplier, difficultyLock, startingWidth,
-            maximumWidth, animationTicks, starterKit, milestones, rewards, expansionMode, chunkRules, dimensions, surveyUpgrade, upgrades);
+            maximumWidth, animationTicks, starterKit, milestones, rewards, expansionMode, chunkRules, dimensions, surveyUpgrade, upgrades, furnaceRewards);
     }
 
     public static boolean isValidCustomMultiplier(BigDecimal value) {
@@ -88,27 +99,29 @@ public record FrontierSettings(int version, Difficulty difficulty, BigDecimal cu
     public FrontierSettings withWorldOptions(Difficulty selected, BigDecimal multiplier, LockMode lock,
                                              int width, boolean includeStarterKit) {
         return new FrontierSettings(version, selected, multiplier, lock, width,
-            maximumWidth, animationTicks, includeStarterKit, milestones, rewards, expansionMode, chunkRules, dimensions, surveyUpgrade, upgrades);
+            maximumWidth, animationTicks, includeStarterKit, milestones, rewards, expansionMode, chunkRules, dimensions, surveyUpgrade, upgrades, furnaceRewards);
     }
 
     public FrontierSettings withExpansionMode(ExpansionMode mode) {
         return new FrontierSettings(version, difficulty, customMultiplier, difficultyLock, startingWidth,
             maximumWidth, animationTicks, starterKit, milestones, rewards, Objects.requireNonNull(mode), chunkRules,
-            dimensions, surveyUpgrade, upgrades);
+            dimensions, surveyUpgrade, upgrades, furnaceRewards);
     }
 
     public FrontierSettings withDimensions(DimensionRules value) {
         return new FrontierSettings(version, difficulty, customMultiplier, difficultyLock, startingWidth,
-            maximumWidth, animationTicks, starterKit, milestones, rewards, expansionMode, chunkRules, value, surveyUpgrade, upgrades);
+            maximumWidth, animationTicks, starterKit, milestones, rewards, expansionMode, chunkRules, value, surveyUpgrade, upgrades, furnaceRewards);
     }
 
     FrontierSettings migrateUpgradeCatalog(int previousVersion) {
-        if (!(previousVersion == 0 && upgrades.equals(UpgradeDefinition.reinforcedDefaults(surveyUpgrade)))
-            && !upgrades.equals(UpgradeDefinition.advancedDefaults(surveyUpgrade))) {
+        boolean oldBundled = (previousVersion == 0 && upgrades.equals(UpgradeDefinition.reinforcedDefaults(surveyUpgrade)))
+            || (previousVersion <= 1 && upgrades.equals(UpgradeDefinition.advancedDefaults(surveyUpgrade)))
+            || (previousVersion <= 2 && upgrades.equals(UpgradeDefinition.enchantedDefaults(surveyUpgrade)));
+        if (!oldBundled) {
             return this;
         }
         return new FrontierSettings(version, difficulty, customMultiplier, difficultyLock, startingWidth, maximumWidth,
-            animationTicks, starterKit, milestones, rewards, expansionMode, chunkRules, dimensions, surveyUpgrade, null);
+            animationTicks, starterKit, milestones, rewards, expansionMode, chunkRules, dimensions, surveyUpgrade, null, furnaceRewards);
     }
 
     public FrontierSettings applyWorldSetup(FrontierSettings setup) {
@@ -142,6 +155,22 @@ public record FrontierSettings(int version, Difficulty difficulty, BigDecimal cu
             }
         }
         return 0;
+    }
+
+    public record FurnaceRewards(int dailyCap, List<String> recipes) {
+        public static final FurnaceRewards DEFAULT = new FurnaceRewards(120, List.of(
+            "minecraft:iron_ingot_from_smelting_raw_iron",
+            "minecraft:copper_ingot_from_smelting_raw_copper",
+            "minecraft:gold_ingot_from_smelting_raw_gold"));
+
+        public FurnaceRewards {
+            recipes = List.copyOf(recipes);
+            if (dailyCap < 1 || dailyCap > 1_000_000 || recipes.size() > 256
+                || new HashSet<>(recipes).size() != recipes.size()
+                || recipes.stream().anyMatch(recipe -> recipe.length() > 256 || !RESOURCE_ID.matcher(recipe).matches())) {
+                throw new IllegalArgumentException("Invalid Frontier furnace rewards");
+            }
+        }
     }
 
     public enum Activity {

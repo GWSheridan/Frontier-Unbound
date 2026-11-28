@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "MMM",
+    "CNC",
+    " T "
+  ],
+  "key": {
+    "M": "minecraft:mossy_stone_bricks",
+    "C": "minecraft:copper_ingot",
+    "N": "frontierunbound:nexus_enchanted",
+    "T": "minecraft:clock"
+  },
+  "result": {
+    "id": "frontierunbound:nexus_ancient"
+  }
+}

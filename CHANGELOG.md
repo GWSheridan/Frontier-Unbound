@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-alpha.13
+
+- Added the craftable Ancient Frontier Nexus with an animated amber face.
+- Added Prospector's Luck, which can grant bonus Frontier XP when naturally generated diamond or emerald ore earns Overworld mining FXP.
+- Added Foundry Charter, which credits shared Frontier XP for approved regular furnace recipes, including hopper-fed furnaces. The shared allowance persists across restarts.
+- Previous bundled upgrade catalogues gain Fortune and Automation while preserving world purchases and custom catalogues.
+
 ## 0.1.0-alpha.12
 
 - Added the Enchanted Frontier Nexus with an animated amethyst core and an upgrade recipe that uses an Advanced Nexus.

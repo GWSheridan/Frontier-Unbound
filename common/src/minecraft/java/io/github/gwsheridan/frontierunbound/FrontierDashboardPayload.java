@@ -21,16 +21,16 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 
 public record FrontierDashboardPayload(ProgressOverview overview, long contribution, List<DimensionOverview> dimensions,
-                                       List<UpgradeOption> upgrades, NexusTier openNexus)
+                                       List<UpgradeOption> upgrades, NexusTier openNexus, int furnaceCap, int furnaceRemaining)
     implements CustomPacketPayload {
     public static final Type<FrontierDashboardPayload> TYPE =
-        new Type<>(Identifier.fromNamespaceAndPath(FrontierServer.MOD_ID, "dashboard_v8"));
+        new Type<>(Identifier.fromNamespaceAndPath(FrontierServer.MOD_ID, "dashboard_v9"));
     public static final StreamCodec<RegistryFriendlyByteBuf, FrontierDashboardPayload> CODEC =
         StreamCodec.of((buffer, value) -> value.write(buffer), FrontierDashboardPayload::read);
-    public static final FrontierDashboardPayload INACTIVE = new FrontierDashboardPayload(null, 0, List.of(), List.of(), null);
+    public static final FrontierDashboardPayload INACTIVE = new FrontierDashboardPayload(null, 0, List.of(), List.of(), null, 0, 0);
 
     public FrontierDashboardPayload openingNexus(NexusTier tier) {
-        return new FrontierDashboardPayload(overview, contribution, dimensions, upgrades, tier);
+        return new FrontierDashboardPayload(overview, contribution, dimensions, upgrades, tier, furnaceCap, furnaceRemaining);
     }
 
     @Override
@@ -116,6 +116,8 @@ public record FrontierDashboardPayload(ProgressOverview overview, long contribut
             buffer.writeEnum(option.status());
             buffer.writeVarLong(option.projectedCost());
         }
+        buffer.writeVarInt(furnaceCap);
+        buffer.writeVarInt(furnaceRemaining);
     }
 
     private static FrontierDashboardPayload read(RegistryFriendlyByteBuf buffer) {
@@ -179,7 +181,13 @@ public record FrontierDashboardPayload(ProgressOverview overview, long contribut
             var definition = new UpgradeDefinition(id, name, branch, tier, price, effect, value, requires);
             upgrades.add(new UpgradeOption(definition, buffer.readEnum(UpgradeDefinition.Status.class), buffer.readVarLong()));
         }
-        return new FrontierDashboardPayload(overview, contribution, List.copyOf(dimensions), List.copyOf(upgrades), openNexus);
+        int furnaceCap = buffer.readVarInt();
+        int furnaceRemaining = buffer.readVarInt();
+        if (furnaceCap <= 0 || furnaceRemaining < 0 || furnaceRemaining > furnaceCap) {
+            throw new DecoderException("Invalid Frontier furnace allowance");
+        }
+        return new FrontierDashboardPayload(overview, contribution, List.copyOf(dimensions), List.copyOf(upgrades),
+            openNexus, furnaceCap, furnaceRemaining);
     }
 
     private static ChunkMap readChunks(RegistryFriendlyByteBuf buffer) {

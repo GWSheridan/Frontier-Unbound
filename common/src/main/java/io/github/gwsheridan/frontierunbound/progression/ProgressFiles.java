@@ -101,12 +101,12 @@ public final class ProgressFiles {
                             Long spendableXp, Integer milestone, Map<UUID, Long> contributions,
                             Set<String> claims, Map<String, Set<Long>> placedBlocks, TerritoryBounds bounds,
                             ChunkTerritory chunks, Map<String, DimensionProgress> dimensions, Set<String> upgrades,
-                            int upgradeCatalogVersion) {
+                            int upgradeCatalogVersion, WorldProgress.FurnaceBudget furnaceBudget) {
         WorldProgress toWorld() {
             var worldSettings = upgradeCatalogVersion < WorldProgress.CURRENT_UPGRADE_CATALOG
                 ? settings.migrateUpgradeCatalog(upgradeCatalogVersion) : settings;
             return new WorldProgress(version, worldSettings, origin, earnedXp, spendableXp, milestone, contributions,
-                claims, placedBlocks, bounds, chunks, dimensions, upgrades);
+                claims, placedBlocks, bounds, chunks, dimensions, upgrades, furnaceBudget);
         }
     }
 }

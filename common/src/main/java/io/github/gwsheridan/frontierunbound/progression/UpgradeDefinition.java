@@ -33,6 +33,15 @@ public record UpgradeDefinition(String id, String name, Branch branch, NexusTier
     }
 
     static List<UpgradeDefinition> defaults(SurveyUpgrade survey) {
+        var definitions = new ArrayList<>(enchantedDefaults(survey));
+        definitions.add(new UpgradeDefinition("prospectors_luck", "Prospector's Luck", Branch.FORTUNE, NexusTier.ANCIENT,
+            100, Effect.FORTUNE_CHANCE, 15, List.of()));
+        definitions.add(new UpgradeDefinition("foundry_charter", "Foundry Charter", Branch.AUTOMATION, NexusTier.ANCIENT,
+            110, Effect.FURNACE_REWARD, 2, List.of()));
+        return List.copyOf(definitions);
+    }
+
+    static List<UpgradeDefinition> enchantedDefaults(SurveyUpgrade survey) {
         var definitions = new ArrayList<>(advancedDefaults(survey));
         definitions.add(new UpgradeDefinition("frontier_ward", "Frontier Ward", Branch.PROTECTION, NexusTier.ENCHANTED,
             80, Effect.HOSTILE_DAMAGE_REDUCTION, 20, List.of()));
@@ -115,7 +124,7 @@ public record UpgradeDefinition(String id, String name, Branch branch, NexusTier
 
     public enum Effect {
         CHUNK_DISCOUNT(90), MINING_BONUS(100), HARVEST_BONUS(100), COMBAT_BONUS(100), BIOME_BONUS(100),
-        HOSTILE_DAMAGE_REDUCTION(90), NETHER_MILESTONE_DISCOUNT(90);
+        HOSTILE_DAMAGE_REDUCTION(90), NETHER_MILESTONE_DISCOUNT(90), FORTUNE_CHANCE(100), FURNACE_REWARD(100);
 
         private final int maximum;
 
@@ -125,6 +134,7 @@ public record UpgradeDefinition(String id, String name, Branch branch, NexusTier
     }
 
     public enum Status {
-        AVAILABLE, OWNED, PREREQUISITE, WRONG_MODE, STARTING_CHUNK, TERRITORY_FULL, NO_EFFECT, NETHER_INACTIVE, NETHER_NO_EFFECT
+        AVAILABLE, OWNED, PREREQUISITE, WRONG_MODE, STARTING_CHUNK, TERRITORY_FULL, NO_EFFECT, NETHER_INACTIVE,
+        NETHER_NO_EFFECT, FURNACE_INACTIVE
     }
 }

@@ -44,7 +44,7 @@ tasks.register('verifyPlayableJar') {
             }
             def requiredResources = ['LICENSE', 'assets/frontierunbound/lang/en_us.json', 'frontierunbound.mixins.json',
                                      'data/frontierunbound/advancement/progression/origins.json']
-            def nexusTiers = ['basic', 'reinforced', 'advanced', 'enchanted']
+            def nexusTiers = ['basic', 'reinforced', 'advanced', 'enchanted', 'ancient']
             nexusTiers.each { tier ->
                 def nexus = "nexus_${tier}"
                 requiredResources.addAll([

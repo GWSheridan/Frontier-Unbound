@@ -23,6 +23,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.LongSupplier;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -44,6 +45,7 @@ import net.minecraft.world.entity.Relative;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -58,6 +60,8 @@ import org.slf4j.LoggerFactory;
 
 public final class FrontierServer {
     public static final String MOD_ID = "frontierunbound";
+    private static final TagKey<Block> FORTUNE_ORES =
+        TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(MOD_ID, "fortune_ores"));
     private static final Logger LOG = LoggerFactory.getLogger(MOD_ID);
     private static final Path SERVER_SETTINGS = Path.of("config", MOD_ID + ".json");
     private static final Map<MinecraftServer, FrontierServer> SESSIONS = new IdentityHashMap<>();
@@ -533,7 +537,8 @@ public final class FrontierServer {
                 definition.effect() == UpgradeDefinition.Effect.CHUNK_DISCOUNT ? progress.projectedChunkCost(definition) : 0))
             .toList();
         return new FrontierDashboardPayload(overview, progress.contribution(player.getUUID()), travel.overview(progress),
-            upgrades, null);
+            upgrades, null, progress.settings().furnaceRewards().dailyCap(),
+            progress.furnaceRemaining(server.overworld().getGameTime()));
     }
 
     private void observe(ServerPlayer player) {
@@ -566,6 +571,24 @@ public final class FrontierServer {
         }
     }
 
+    public void movePlacement(ServerLevel level, BlockPos source, BlockPos destination) {
+        if (progress == null) {
+            return;
+        }
+        String dimension = level.dimension().identifier().toString();
+        boolean placed = progress.removePlacement(dimension, source.asLong());
+        dirty |= progress.removePlacement(dimension, destination.asLong());
+        if (placed) {
+            dirty |= progress.trackPlacement(dimension, destination.asLong());
+        }
+    }
+
+    public void furnaceCompleted(ServerLevel level, BlockPos pos, String recipe) {
+        if (progress != null && level == server.overworld() && inTerritory(level, pos)) {
+            awardWorld(() -> progress.awardFurnace(recipe, level.getGameTime()));
+        }
+    }
+
     public void mined(ServerPlayer player, BlockPos pos, BlockState oldState, boolean correctTool) {
         if (progress == null) {
             return;
@@ -588,7 +611,12 @@ public final class FrontierServer {
             long current = map == null ? progress.earnedXp() : progress.spendableXp();
             awardOnce(player, "origin/survey", Math.max(0, firstExpansion - current));
         } else {
-            award(player, upgradedReward(level, activity, reward));
+            reward = upgradedReward(level, activity, reward);
+            if (reward > 0 && activity == Activity.MINE && level == server.overworld()
+                && oldState.is(FORTUNE_ORES)) {
+                reward = progress.fortuneReward(reward, () -> level.getRandom().nextInt(100));
+            }
+            award(player, reward);
         }
     }
 
@@ -678,13 +706,17 @@ public final class FrontierServer {
     }
 
     public long award(UUID player, long amount) {
+        return awardWorld(() -> progress.award(player, amount));
+    }
+
+    private long awardWorld(LongSupplier credit) {
         if (progress == null) {
             throw new IllegalStateException("Frontier progression is inactive.");
         }
         int previousWidth = progress.width();
         String previousStage = progress.stage().stage();
         boolean expansionReady = expansionReady();
-        long credited = progress.award(player, amount);
+        long credited = credit.getAsLong();
         dirty |= credited > 0;
         if (credited > 0) {
             travel.applyBorders(progress);
@@ -722,7 +754,7 @@ public final class FrontierServer {
 
     private NexusTier purchaseTier(ServerPlayer player) {
         if (player == null) {
-            return NexusTier.ENCHANTED;
+            return NexusTier.highest();
         }
         var access = lastNexus.get(player.getUUID());
         if (access != null && access.level() == player.level() && player.isWithinBlockInteractionRange(access.position(), 0)
