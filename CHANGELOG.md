@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.44
+
+- Added five shared Overworld challenges for mining, farming, animal breeding, combat, and biome exploration.
+- Added the World Challenges screen to the Frontier Dashboard, with live progress and one-time world FXP rewards.
+- Added world preset settings for challenge targets, rewards, and disabling individual challenges.
+
 ## 0.1.0-alpha.43
 
 - Reached 200 original gameplay advancements with 20 new goals across Mining, Farming, Combat, Building, Exploration, and Difficulty Mastery.

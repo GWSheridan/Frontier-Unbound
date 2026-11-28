@@ -11,6 +11,7 @@ import io.github.gwsheridan.frontierunbound.progression.ProgressOverview;
 import io.github.gwsheridan.frontierunbound.progression.NexusTier;
 import io.github.gwsheridan.frontierunbound.progression.TerritoryBounds;
 import io.github.gwsheridan.frontierunbound.progression.UpgradeDefinition;
+import io.github.gwsheridan.frontierunbound.progression.WorldChallenge;
 import io.netty.handler.codec.DecoderException;
 import java.util.HashSet;
 import java.util.ArrayList;
@@ -21,16 +22,19 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 
 public record FrontierDashboardPayload(ProgressOverview overview, long contribution, List<DimensionOverview> dimensions,
-                                       List<UpgradeOption> upgrades, NexusTier openNexus, int furnaceCap, int furnaceRemaining)
+                                       List<UpgradeOption> upgrades, NexusTier openNexus, int furnaceCap, int furnaceRemaining,
+                                       List<WorldChallenge.Status> challenges)
     implements CustomPacketPayload {
     public static final Type<FrontierDashboardPayload> TYPE =
-        new Type<>(Identifier.fromNamespaceAndPath(FrontierServer.MOD_ID, "dashboard_v9"));
+        new Type<>(Identifier.fromNamespaceAndPath(FrontierServer.MOD_ID, "dashboard_v10"));
     public static final StreamCodec<RegistryFriendlyByteBuf, FrontierDashboardPayload> CODEC =
         StreamCodec.of((buffer, value) -> value.write(buffer), FrontierDashboardPayload::read);
-    public static final FrontierDashboardPayload INACTIVE = new FrontierDashboardPayload(null, 0, List.of(), List.of(), null, 0, 0);
+    public static final FrontierDashboardPayload INACTIVE =
+        new FrontierDashboardPayload(null, 0, List.of(), List.of(), null, 0, 0, List.of());
 
     public FrontierDashboardPayload openingNexus(NexusTier tier) {
-        return new FrontierDashboardPayload(overview, contribution, dimensions, upgrades, tier, furnaceCap, furnaceRemaining);
+        return new FrontierDashboardPayload(overview, contribution, dimensions, upgrades, tier, furnaceCap,
+            furnaceRemaining, challenges);
     }
 
     @Override
@@ -118,6 +122,13 @@ public record FrontierDashboardPayload(ProgressOverview overview, long contribut
         }
         buffer.writeVarInt(furnaceCap);
         buffer.writeVarInt(furnaceRemaining);
+        buffer.writeVarInt(challenges.size());
+        for (var status : challenges) {
+            buffer.writeEnum(status.challenge());
+            buffer.writeVarInt(status.count());
+            buffer.writeVarInt(status.rule().target());
+            buffer.writeVarInt(status.rule().xp());
+        }
     }
 
     private static FrontierDashboardPayload read(RegistryFriendlyByteBuf buffer) {
@@ -186,8 +197,24 @@ public record FrontierDashboardPayload(ProgressOverview overview, long contribut
         if (furnaceCap <= 0 || furnaceRemaining < 0 || furnaceRemaining > furnaceCap) {
             throw new DecoderException("Invalid Frontier furnace allowance");
         }
+        int challengeCount = buffer.readVarInt();
+        if (challengeCount < 0 || challengeCount > WorldChallenge.CATALOG.size()) {
+            throw new DecoderException("Invalid Frontier world challenge count");
+        }
+        var challenges = new ArrayList<WorldChallenge.Status>(challengeCount);
+        int lastChallenge = -1;
+        for (int i = 0; i < challengeCount; i++) {
+            var challenge = buffer.readEnum(WorldChallenge.class);
+            if (challenge.ordinal() <= lastChallenge) {
+                throw new DecoderException("Invalid Frontier world challenge order");
+            }
+            lastChallenge = challenge.ordinal();
+            int progress = buffer.readVarInt();
+            var rule = new WorldChallenge.Rule(buffer.readVarInt(), buffer.readVarInt());
+            challenges.add(new WorldChallenge.Status(challenge, progress, rule));
+        }
         return new FrontierDashboardPayload(overview, contribution, List.copyOf(dimensions), List.copyOf(upgrades),
-            openNexus, furnaceCap, furnaceRemaining);
+            openNexus, furnaceCap, furnaceRemaining, List.copyOf(challenges));
     }
 
     private static ChunkMap readChunks(RegistryFriendlyByteBuf buffer) {

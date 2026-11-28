@@ -2,6 +2,7 @@ package io.github.gwsheridan.frontierunbound.progression;
 
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -31,6 +32,7 @@ public final class WorldProgress {
     private final ChunkTerritory chunks;
     private final Map<UUID, Long> contributions;
     private final Set<String> claims;
+    private final Map<String, Integer> challengeCounts;
     private final Map<String, Set<Long>> placedBlocks;
     private final Map<String, DimensionProgress> dimensions;
     private final Set<String> upgrades;
@@ -41,7 +43,7 @@ public final class WorldProgress {
                   int milestone, Map<UUID, Long> contributions, Set<String> claims,
                   Map<String, Set<Long>> placedBlocks, TerritoryBounds bounds, ChunkTerritory chunks,
                   Map<String, DimensionProgress> dimensions, Set<String> upgrades, FurnaceBudget furnaceBudget,
-                  DifficultyHistory difficultyHistory) {
+                  DifficultyHistory difficultyHistory, Map<String, Integer> challengeCounts) {
         this.version = version;
         this.settings = Objects.requireNonNull(settings, "settings");
         this.origin = Objects.requireNonNull(origin, "origin");
@@ -111,6 +113,16 @@ public final class WorldProgress {
         }
         this.contributions = new HashMap<>(contributions);
         this.claims = new HashSet<>(claims);
+        this.challengeCounts = new HashMap<>();
+        if (challengeCounts != null) {
+            challengeCounts.forEach((id, count) -> {
+                var rule = settings.worldChallenges().get(id);
+                if (rule == null || count == null || count <= 0 || count > rule.target()) {
+                    throw new IllegalArgumentException("Invalid saved world challenge " + id);
+                }
+                this.challengeCounts.put(id, count);
+            });
+        }
         rememberFoundryShift();
         this.placedBlocks = new HashMap<>();
         placedBlocks.forEach((dimension, positions) -> this.placedBlocks.put(dimension, new HashSet<>(positions)));
@@ -126,7 +138,7 @@ public final class WorldProgress {
             ? TerritoryBounds.start(origin, settings.startingWidth()) : null;
         return new WorldProgress(version, settings, origin, 0, 0, 0, Map.of(), Set.of(), Map.of(), bounds,
             settings.expansionMode() == FrontierSettings.ExpansionMode.CHUNK ? ChunkTerritory.BOOTSTRAP : null,
-            settings.dimensions().enabled() ? Map.of() : null, null, null, DifficultyHistory.started(settings.difficulty()));
+            settings.dimensions().enabled() ? Map.of() : null, null, null, DifficultyHistory.started(settings.difficulty()), null);
     }
 
     private static int versionFor(FrontierSettings settings) {
@@ -282,7 +294,8 @@ public final class WorldProgress {
         var purchased = new HashSet<>(upgrades == null ? Set.<String>of() : upgrades);
         purchased.add(id);
         var upgraded = new WorldProgress(UPGRADE_VERSION, settings, origin, earnedXp, spendableXp - quotedCost, milestone,
-            contributions, claims, placedBlocks, bounds, chunks, dimensions, purchased, furnaceBudget, difficultyHistory);
+            contributions, claims, placedBlocks, bounds, chunks, dimensions, purchased, furnaceBudget,
+            difficultyHistory, challengeCounts);
         if (definition.effect() == UpgradeDefinition.Effect.NETHER_MILESTONE_DISCOUNT) {
             upgraded.dimensions.computeIfPresent(DimensionRules.NETHER, upgraded::advanceDimension);
         }
@@ -487,7 +500,8 @@ public final class WorldProgress {
 
     public WorldProgress expandedCopy(TerritoryBounds.Edge edge, int expectedAllocation) {
         var copy = new WorldProgress(version, settings, origin, earnedXp, spendableXp, milestone,
-            contributions, claims, placedBlocks, bounds, chunks, dimensions, upgrades, furnaceBudget, difficultyHistory);
+            contributions, claims, placedBlocks, bounds, chunks, dimensions, upgrades, furnaceBudget,
+            difficultyHistory, challengeCounts);
         copy.expand(edge, expectedAllocation);
         return copy;
     }
@@ -515,7 +529,8 @@ public final class WorldProgress {
             throw new IllegalStateException("There is not enough spendable Frontier XP.");
         }
         return new WorldProgress(version, settings, origin, earnedXp, spendableXp - quotedCost, milestone,
-            contributions, claims, placedBlocks, null, chunks.with(cell), dimensions, upgrades, furnaceBudget, difficultyHistory);
+            contributions, claims, placedBlocks, null, chunks.with(cell), dimensions, upgrades, furnaceBudget,
+            difficultyHistory, challengeCounts);
     }
 
     public FrontierSettings.Milestone stage() {
@@ -540,7 +555,8 @@ public final class WorldProgress {
             return null;
         }
         var updated = new WorldProgress(version, settings, origin, earnedXp, spendableXp, milestone,
-            contributions, claims, placedBlocks, bounds, chunks, dimensions, upgrades, furnaceBudget, difficultyHistory);
+            contributions, claims, placedBlocks, bounds, chunks, dimensions, upgrades, furnaceBudget,
+            difficultyHistory, challengeCounts);
         updated.claim(claimKey);
         updated.award(shared ? null : player, reward.xp());
         return updated;
@@ -556,6 +572,40 @@ public final class WorldProgress {
 
     public boolean claim(String key) {
         return claims.add(Objects.requireNonNull(key, "key"));
+    }
+
+    public int challengeCount(WorldChallenge challenge) {
+        return challengeCounts.getOrDefault(challenge.id(), 0);
+    }
+
+    public List<WorldChallenge.Status> challenges() {
+        return WorldChallenge.CATALOG.stream()
+            .filter(challenge -> challenge.rule(settings).target() > 0)
+            .map(challenge -> new WorldChallenge.Status(challenge, challengeCount(challenge), challenge.rule(settings)))
+            .toList();
+    }
+
+    public boolean recordChallenge(WorldChallenge challenge) {
+        if (challenge == WorldChallenge.BIOMES) {
+            throw new IllegalArgumentException("A biome challenge requires a biome ID");
+        }
+        return incrementChallenge(challenge);
+    }
+
+    public boolean recordChallengeBiome(String biome) {
+        var challenge = WorldChallenge.BIOMES;
+        return challengeCount(challenge) < challenge.rule(settings).target()
+            && claim("challenge/overworld_biome/" + Objects.requireNonNull(biome, "biome"))
+            && incrementChallenge(challenge);
+    }
+
+    private boolean incrementChallenge(WorldChallenge challenge) {
+        int count = challengeCount(challenge);
+        if (count >= challenge.rule(settings).target()) {
+            return false;
+        }
+        challengeCounts.put(challenge.id(), count + 1);
+        return true;
     }
 
     public boolean trackPlacement(String dimension, long position) {

@@ -1,6 +1,7 @@
 package io.github.gwsheridan.frontierunbound;
 
 import io.github.gwsheridan.frontierunbound.progression.ChunkCell;
+import io.github.gwsheridan.frontierunbound.progression.WorldChallenge;
 import net.minecraft.network.chat.Component;
 
 public final class FrontierNotice {
@@ -15,6 +16,12 @@ public final class FrontierNotice {
 
     public static Component advancementReward(Component title, long reward) {
         return message(Component.translatable("frontierunbound.notice.advancement_reward", reward), title);
+    }
+
+    public static Component challengeCompleted(WorldChallenge challenge, long reward) {
+        return message(reward > 0 ? Component.translatable("frontierunbound.challenge.notice_reward", reward)
+                : Component.translatable("frontierunbound.challenge.notice_complete"),
+            Component.translatable("frontierunbound.challenge." + challenge.id() + ".title"));
     }
 
     public static Component dimensionExpanded(String dimension, int width) {

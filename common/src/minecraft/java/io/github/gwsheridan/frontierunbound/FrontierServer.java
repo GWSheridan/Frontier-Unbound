@@ -12,6 +12,7 @@ import io.github.gwsheridan.frontierunbound.progression.SurvivalGoal;
 import io.github.gwsheridan.frontierunbound.progression.TerritoryBounds;
 import io.github.gwsheridan.frontierunbound.progression.UpgradeDefinition;
 import io.github.gwsheridan.frontierunbound.progression.WorldAdvancements;
+import io.github.gwsheridan.frontierunbound.progression.WorldChallenge;
 import io.github.gwsheridan.frontierunbound.progression.WorldProgress;
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -78,6 +79,8 @@ public final class FrontierServer {
     public static final String MOD_ID = "frontierunbound";
     private static final TagKey<Block> FORTUNE_ORES =
         TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(MOD_ID, "fortune_ores"));
+    private static final TagKey<Block> CHALLENGE_ORES =
+        TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(MOD_ID, "challenge_ores"));
     private static final Logger LOG = LoggerFactory.getLogger(MOD_ID);
     private static final Path SERVER_SETTINGS = Path.of("config", MOD_ID + ".json");
     private static final Map<MinecraftServer, FrontierServer> SESSIONS = new IdentityHashMap<>();
@@ -598,7 +601,7 @@ public final class FrontierServer {
             .toList();
         return new FrontierDashboardPayload(overview, progress.contribution(player.getUUID()), travel.overview(progress),
             upgrades, null, progress.settings().furnaceRewards().dailyCap(),
-            progress.furnaceRemaining(server.overworld().getGameTime()));
+            progress.furnaceRemaining(server.overworld().getGameTime()), progress.challenges());
     }
 
     private void observe(ServerPlayer player) {
@@ -621,23 +624,27 @@ public final class FrontierServer {
             String id = key.identifier().toString();
             Observation observation = new Observation(dimension, id);
             Observation previous = lastObserved.put(player.getUUID(), observation);
-            if (previous == null || observation.equals(previous)
-                || (progress.milestone() == 0 && progress.settings().dimensions().rule(dimension) == null)) {
-                return;
+            if (previous != null && !observation.equals(previous)
+                && (progress.milestone() > 0 || progress.settings().dimensions().rule(dimension) != null)) {
+                long dimensionXp = progress.settings().reward(Activity.DIMENSION, dimension, dimension, tag -> false);
+                awardOnce(player, "dimension/" + dimension, dimensionXp);
+                long biomeXp = progress.settings().reward(Activity.BIOME, id, dimension,
+                    tag -> biome.is(TagKey.create(Registries.BIOME, Identifier.parse(tag))));
+                long credited = awardOnce(player, "biome/" + dimension + "/" + id,
+                    upgradedReward(level, Activity.BIOME, biomeXp));
+                if (level == server.overworld() && credited > biomeXp) {
+                    grantAdvancement(player, SurvivalGoal.SURVEY_DIVIDEND.path(), "boosted_discovery");
+                }
             }
-            long dimensionXp = progress.settings().reward(Activity.DIMENSION, dimension, dimension, tag -> false);
-            awardOnce(player, "dimension/" + dimension, dimensionXp);
-            long biomeXp = progress.settings().reward(Activity.BIOME, id, dimension,
-                tag -> biome.is(TagKey.create(Registries.BIOME, Identifier.parse(tag))));
-            long credited = awardOnce(player, "biome/" + dimension + "/" + id, upgradedReward(level, Activity.BIOME, biomeXp));
-            if (level == server.overworld() && credited > biomeXp) {
-                grantAdvancement(player, SurvivalGoal.SURVEY_DIVIDEND.path(), "boosted_discovery");
+            if (level == server.overworld() && progress.recordChallengeBiome(id)) {
+                challengeRecorded(WorldChallenge.BIOMES);
             }
         });
     }
 
     public void placed(ServerLevel level, BlockPos pos, BlockState state) {
-        if (progress != null && blockReward(Activity.MINE, level, state) > 0
+        if (progress != null && ((level == server.overworld() && state.is(CHALLENGE_ORES))
+            || blockReward(Activity.MINE, level, state) > 0)
             && progress.trackPlacement(level.dimension().identifier().toString(), pos.asLong())) {
             dirty = true;
         }
@@ -828,6 +835,13 @@ public final class FrontierServer {
                 SurvivalAdvancements.minedNether(player, oldState);
             }
         }
+        if (level == server.overworld()) {
+            if (harvested) {
+                recordChallenge(WorldChallenge.CROPS);
+            } else if (!placed && snapshot.correctTool() && oldState.is(CHALLENGE_ORES)) {
+                recordChallenge(WorldChallenge.ORES);
+            }
+        }
     }
 
     public void bred(ServerPlayer player, Animal first, Animal second, AgeableMob child) {
@@ -837,7 +851,26 @@ public final class FrontierServer {
             && first.level() == level && second.level() == level
             && inTerritory(level, first.blockPosition()) && inTerritory(level, second.blockPosition())) {
             SurvivalAdvancements.bred(player, child.getType());
+            recordChallenge(WorldChallenge.BREEDING);
         }
+    }
+
+    private void recordChallenge(WorldChallenge challenge) {
+        if (progress.recordChallenge(challenge)) {
+            challengeRecorded(challenge);
+        }
+    }
+
+    private void challengeRecorded(WorldChallenge challenge) {
+        dirty = true;
+        var rule = challenge.rule(progress.settings());
+        if (progress.challengeCount(challenge) != rule.target()) {
+            return;
+        }
+        long credited = rule.xp() > 0 ? awardWorld(() -> progress.award(null, rule.xp())) : 0;
+        flush();
+        var message = FrontierNotice.challengeCompleted(challenge, credited);
+        server.getPlayerList().getPlayers().forEach(player -> player.sendOverlayMessage(message));
     }
 
     private long upgradedReward(ServerLevel level, Activity activity, long reward) {
@@ -960,6 +993,9 @@ public final class FrontierServer {
         boolean sameLevel = entity.level() == player.level();
         long upgraded = sameLevel ? upgradedReward(player.level(), Activity.KILL, xp) : xp;
         award(player, upgraded);
+        if (sameLevel && entity.level() == server.overworld() && entity instanceof Enemy) {
+            recordChallenge(WorldChallenge.HOSTILES);
+        }
         if (upgraded > xp) {
             grantAdvancement(player, SurvivalGoal.THREE_TRADES.path(), "combat");
         }

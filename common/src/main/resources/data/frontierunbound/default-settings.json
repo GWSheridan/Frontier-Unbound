@@ -7,6 +7,13 @@
   "chunkRules": {"bootstrapCost": 2, "cost": 6, "maxChunks": 1024, "adjacency": "EDGE"},
   "dimensions": {"enabled": false},
   "surveyUpgrade": {"price": 12, "discountPercent": 20},
+  "worldChallenges": {
+    "miners_fortune": {"target": 24, "xp": 60},
+    "bountiful_harvest": {"target": 32, "xp": 45},
+    "growing_herd": {"target": 8, "xp": 50},
+    "frontier_defender": {"target": 12, "xp": 70},
+    "overworld_scout": {"target": 4, "xp": 100}
+  },
   "startingWidth": 1,
   "maximumWidth": 59999968,
   "animationTicks": 12,

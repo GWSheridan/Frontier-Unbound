@@ -25,6 +25,52 @@ class ProgressionTest {
     @TempDir Path directory;
 
     @Test
+    void sharedChallengeCountsSurviveLegacyUpgradeWorldCopiesAndReloads() throws IOException {
+        var world = start(defaults().withExpansionMode(FrontierSettings.ExpansionMode.CHUNK));
+        Path save = directory.resolve("challenge-progress.json");
+        ProgressFiles.writeWorld(save, world);
+        var legacy = com.google.gson.JsonParser.parseString(Files.readString(save)).getAsJsonObject();
+        legacy.remove("challengeCounts");
+        legacy.getAsJsonObject("settings").remove("worldChallenges");
+        Files.writeString(save, legacy.toString());
+
+        world = ProgressFiles.readWorld(save);
+        assertEquals(5, world.challenges().size());
+        assertTrue(world.recordChallenge(WorldChallenge.ORES));
+        assertTrue(world.recordChallengeBiome("minecraft:plains"));
+        world.award(null, 20);
+        var upgraded = world.claimedCopy(world.originChunk(), 2).purchasedUpgradeCopy(SurveyUpgrade.ID, 12, NexusTier.BASIC);
+        ProgressFiles.writeWorld(save, upgraded);
+
+        var loaded = ProgressFiles.readWorld(save);
+        assertEquals(1, loaded.challengeCount(WorldChallenge.ORES));
+        assertFalse(loaded.recordChallengeBiome("minecraft:plains"));
+        assertTrue(loaded.recordChallengeBiome("minecraft:savanna"));
+        assertEquals(2, loaded.challengeCount(WorldChallenge.BIOMES));
+    }
+
+    @Test
+    void challengeTuningKeepsDefaultsAndCapsTheSharedCount() throws IOException {
+        Path preset = directory.resolve("challenge-settings.json");
+        ProgressFiles.writeSettings(preset, defaults());
+        var json = com.google.gson.JsonParser.parseString(Files.readString(preset)).getAsJsonObject();
+        json.add("worldChallenges", com.google.gson.JsonParser.parseString(
+            """
+            {"miners_fortune":{"target":2,"xp":10},"bountiful_harvest":{"target":0,"xp":0}}
+            """));
+        Files.writeString(preset, json.toString());
+        var world = start(ProgressFiles.readSettings(preset).withDifficulty(Difficulty.HARD));
+        assertEquals(4, world.challenges().size());
+        assertEquals(8, WorldChallenge.BREEDING.rule(world.settings()).target());
+        assertEquals(10, WorldChallenge.ORES.rule(world.settings()).xp());
+        assertFalse(world.recordChallenge(WorldChallenge.CROPS));
+        assertTrue(world.recordChallenge(WorldChallenge.ORES));
+        assertTrue(world.recordChallenge(WorldChallenge.ORES));
+        assertFalse(world.recordChallenge(WorldChallenge.ORES));
+        assertTrue(world.challenges().getFirst().complete());
+    }
+
+    @Test
     void survivalGoalsSupportExactRulesWithoutAddingBundledPayouts() throws IOException {
         var original = defaults();
         var rules = new java.util.HashMap<>(original.advancementRewards());
@@ -603,7 +649,8 @@ class ProgressionTest {
             original.milestones(), original.rewards(), original.expansionMode(), original.chunkRules(), original.dimensions(),
             new SurveyUpgrade(9, 18), null);
         var world = new WorldProgress(WorldProgress.SURVEY_VERSION, legacy, new WorldProgress.Origin(0, 64, 0), 100, 89, 0,
-            Map.of(), Set.of(), Map.of(), null, ChunkTerritory.BOOTSTRAP.with(new ChunkCell(0, 0)), null, Set.of(SurveyUpgrade.ID), null, null);
+            Map.of(), Set.of(), Map.of(), null, ChunkTerritory.BOOTSTRAP.with(new ChunkCell(0, 0)), null,
+            Set.of(SurveyUpgrade.ID), null, null, null);
         Path save = directory.resolve("alpha-9-survey.json");
         ProgressFiles.writeWorld(save, world);
         var json = com.google.gson.JsonParser.parseString(Files.readString(save)).getAsJsonObject();
