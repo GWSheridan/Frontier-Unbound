@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:nexus/foundations_of_power",
+  "display": {
+    "icon": {
+      "id": "minecraft:clock"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.nexus.ancient_investment.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.nexus.ancient_investment.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "frontier_goal": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

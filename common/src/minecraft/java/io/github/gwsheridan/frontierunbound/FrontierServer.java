@@ -493,6 +493,7 @@ public final class FrontierServer {
         if (!travel.permitsArrival(progress, level, player.position()) || !FrontierDimensionTravel.safe(level, player.position(), player)) {
             return false;
         }
+        int expandedDimensions = WorldAdvancements.expandedDimensionCount(progress);
         BlockPos pos = player.blockPosition();
         if (!progress.enterDimension(id, new WorldProgress.Origin(pos.getX(), pos.getY(), pos.getZ()))) {
             return false;
@@ -503,7 +504,7 @@ public final class FrontierServer {
             awardOnce(player, "dimension/" + id, progress.settings().reward(Activity.DIMENSION, id, id, tag -> false));
         }
         flush();
-        if (id.equals(DimensionRules.NETHER) && WorldAdvancements.netherExpanded(progress)) {
+        if (WorldAdvancements.expandedDimensionCount(progress) > expandedDimensions) {
             syncWorldAdvancements();
         }
         syncDashboard(player, ProgressOverview.from(progress));
@@ -558,6 +559,9 @@ public final class FrontierServer {
         var overview = progress == null ? null : ProgressOverview.from(progress);
         if (FrontierDashboardNetwork.send(player, dashboardPayload(player, overview).openingNexus(tier))) {
             lastNexus.put(player.getUUID(), new NexusAccess(player.level(), position.immutable()));
+            if (progress != null && eligible(player) && player.level() == server.overworld() && inTerritory(player.level(), position)) {
+                grantAdvancement(player, SurvivalGoal.NEXUS_NETWORK.path(), tier.id());
+            }
         }
     }
 
@@ -584,6 +588,11 @@ public final class FrontierServer {
         var biome = level.getBiome(position);
         if (level == server.overworld()) {
             SurvivalAdvancements.explored(player, position, progress.origin(), biome);
+        } else {
+            var visited = progress.dimension(dimension);
+            if (visited != null) {
+                SurvivalAdvancements.exploredDimension(player, position, visited.origin(), dimension, biome);
+            }
         }
         biome.unwrapKey().ifPresent(key -> {
             String id = key.identifier().toString();
@@ -792,6 +801,7 @@ public final class FrontierServer {
         if (rule == null || before == null || rule.mode() == DimensionRules.Mode.SHARED) {
             throw new IllegalStateException("An independent or linked dimension must be visited before adding local FXP.");
         }
+        int expandedDimensions = WorldAdvancements.expandedDimensionCount(progress);
         long credited = progress.awardDimension(dimension, amount);
         dirty |= credited > 0;
         var after = progress.dimension(dimension);
@@ -799,7 +809,7 @@ public final class FrontierServer {
             travel.applyBorder(progress, level);
             var message = FrontierNotice.dimensionExpanded(dimension, after.bounds(rule).width());
             level.players().forEach(p -> p.sendOverlayMessage(message));
-            if (dimension.equals(DimensionRules.NETHER) && before.step() == 0) {
+            if (WorldAdvancements.expandedDimensionCount(progress) > expandedDimensions) {
                 syncWorldAdvancements();
             }
         }
@@ -821,13 +831,13 @@ public final class FrontierServer {
         int previousWidth = progress.width();
         String previousStage = progress.stage().stage();
         boolean expansionReady = expansionReady();
-        boolean netherExpanded = WorldAdvancements.netherExpanded(progress);
+        int expandedDimensions = WorldAdvancements.expandedDimensionCount(progress);
         long credited = credit.getAsLong();
         dirty |= credited > 0 && !saved;
         if (credited > 0) {
             travel.applyBorders(progress);
         }
-        updateTerritory(previousWidth, previousStage, expansionReady, netherExpanded);
+        updateTerritory(previousWidth, previousStage, expansionReady, expandedDimensions);
         return credited;
     }
 
@@ -835,11 +845,11 @@ public final class FrontierServer {
         int previousWidth = progress.width();
         String previousStage = progress.stage().stage();
         boolean expansionReady = expansionReady();
-        boolean netherExpanded = WorldAdvancements.netherExpanded(progress);
+        int expandedDimensions = WorldAdvancements.expandedDimensionCount(progress);
         progress.changeDifficulty(selected, confirmed);
         dirty = true;
         travel.applyBorders(progress);
-        updateTerritory(previousWidth, previousStage, expansionReady, netherExpanded);
+        updateTerritory(previousWidth, previousStage, expansionReady, expandedDimensions);
     }
 
     public void expand(TerritoryBounds.Edge edge, int expectedAllocation) throws IOException {
@@ -893,7 +903,7 @@ public final class FrontierServer {
         return progress.directionalExpansionReady() || progress.chunkUnlockReady();
     }
 
-    private void updateTerritory(int previousWidth, String previousStage, boolean wasReady, boolean netherWasExpanded) {
+    private void updateTerritory(int previousWidth, String previousStage, boolean wasReady, int expandedDimensions) {
         boolean expanded = progress.width() != previousWidth;
         boolean reachedStage = !progress.stage().stage().equals(previousStage);
         if (expanded) {
@@ -913,7 +923,7 @@ public final class FrontierServer {
             var overview = ProgressOverview.from(progress);
             server.getPlayerList().getPlayers().forEach(player -> syncDashboard(player, overview));
         }
-        if (expanded || reachedStage || (!netherWasExpanded && WorldAdvancements.netherExpanded(progress))) {
+        if (expanded || reachedStage || WorldAdvancements.expandedDimensionCount(progress) > expandedDimensions) {
             syncWorldAdvancements();
         }
     }

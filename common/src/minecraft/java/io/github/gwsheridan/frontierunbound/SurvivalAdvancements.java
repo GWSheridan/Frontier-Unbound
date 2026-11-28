@@ -1,5 +1,6 @@
 package io.github.gwsheridan.frontierunbound;
 
+import io.github.gwsheridan.frontierunbound.progression.DimensionRules;
 import io.github.gwsheridan.frontierunbound.progression.SurvivalGoal;
 import io.github.gwsheridan.frontierunbound.progression.WorldProgress;
 import net.minecraft.advancements.AdvancementHolder;
@@ -20,6 +21,7 @@ import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.entity.projectile.arrow.SpectralArrow;
 import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FarmlandBlock;
@@ -168,9 +170,7 @@ final class SurvivalAdvancements {
     }
 
     static void explored(ServerPlayer player, BlockPos pos, WorldProgress.Origin origin, Holder<Biome> biome) {
-        long dx = (long) pos.getX() - origin.x();
-        long dz = (long) pos.getZ() - origin.z();
-        if (dx * dx + dz * dz >= 64L * 64L) {
+        if (reachedTrailDistance(pos, origin)) {
             grant(player, SurvivalGoal.FIRST_TRAIL, "distance");
         }
         if (biome.is(BiomeTags.IS_RIVER)) {
@@ -197,6 +197,26 @@ final class SurvivalAdvancements {
         if (biome.is(BiomeTags.IS_DEEP_OCEAN) && player.getVehicle() instanceof AbstractBoat) {
             grant(player, SurvivalGoal.BLUEWATER_VOYAGE, "deep_ocean_boat");
         }
+    }
+
+    static void exploredDimension(ServerPlayer player, BlockPos pos, WorldProgress.Origin origin, String dimension, Holder<Biome> biome) {
+        if (dimension.equals(DimensionRules.NETHER)) {
+            if (biome.is(Biomes.CRIMSON_FOREST)) {
+                grant(player, SurvivalGoal.NETHER_FIELD_NOTES, "crimson");
+            } else if (biome.is(Biomes.WARPED_FOREST)) {
+                grant(player, SurvivalGoal.NETHER_FIELD_NOTES, "warped");
+            } else if (biome.is(Biomes.SOUL_SAND_VALLEY)) {
+                grant(player, SurvivalGoal.NETHER_FIELD_NOTES, "valley");
+            }
+        } else if (dimension.equals(DimensionRules.END) && reachedTrailDistance(pos, origin)) {
+            grant(player, SurvivalGoal.END_CARTOGRAPHER, "distance");
+        }
+    }
+
+    private static boolean reachedTrailDistance(BlockPos pos, WorldProgress.Origin origin) {
+        long dx = (long) pos.getX() - origin.x();
+        long dz = (long) pos.getZ() - origin.z();
+        return dx * dx + dz * dz >= 64L * 64L;
     }
 
     private static AdvancementHolder find(ServerPlayer player, SurvivalGoal goal) {

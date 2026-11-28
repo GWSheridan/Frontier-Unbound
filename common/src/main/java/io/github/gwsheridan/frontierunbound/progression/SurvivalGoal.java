@@ -36,8 +36,11 @@ public enum SurvivalGoal {
     SURVEYORS_LENS("nexus/surveyors_lens"),
     AMETHYST_ATTUNEMENT("nexus/amethyst_attunement"),
     TIMEWORN_HEART("nexus/timeworn_heart"),
+    NEXUS_NETWORK("nexus/nexus_network"),
     EMBER_CROSSING("dimensions/ember_crossing"),
     THE_FAR_SHORE("dimensions/the_far_shore"),
+    NETHER_FIELD_NOTES("dimensions/nether_field_notes"),
+    END_CARTOGRAPHER("dimensions/end_cartographer"),
     SAFE_PASSAGE("dimensions/safe_passage");
 
     private static final Set<String> IDS = Arrays.stream(values())

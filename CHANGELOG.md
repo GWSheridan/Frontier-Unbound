@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.23
+
+- Added Nexus Network for using all five tiers, Branch Builder for purchasing an upgrade with a prerequisite, and Ancient Investment for buying an Ancient-tier upgrade.
+- Added Nether Field Notes for visiting three managed Nether biomes, End Cartographer for travelling 64 blocks from the managed End arrival point, and The End Unfolds for the first shared End expansion.
+- Nexus Network and the two personal travel goals support optional one-time FXP rewards. The upgrade and expansion goals recognize the world's saved progress.
+
 ## 0.1.0-alpha.22
 
 - Added three personal Building advancements for specialist workstations, redstone components, and a six-block scaffolding column.

@@ -1,0 +1,35 @@
+{
+  "parent": "frontierunbound:nexus/compass_in_stone",
+  "display": {
+    "icon": {
+      "id": "frontierunbound:nexus_basic"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.nexus.nexus_network.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.nexus.nexus_network.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "basic": {
+      "trigger": "minecraft:impossible"
+    },
+    "reinforced": {
+      "trigger": "minecraft:impossible"
+    },
+    "advanced": {
+      "trigger": "minecraft:impossible"
+    },
+    "enchanted": {
+      "trigger": "minecraft:impossible"
+    },
+    "ancient": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

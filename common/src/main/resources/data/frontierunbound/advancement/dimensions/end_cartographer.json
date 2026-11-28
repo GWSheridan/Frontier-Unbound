@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:dimensions/the_far_shore",
+  "display": {
+    "icon": {
+      "id": "minecraft:end_stone"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.dimensions.end_cartographer.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.dimensions.end_cartographer.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "distance": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

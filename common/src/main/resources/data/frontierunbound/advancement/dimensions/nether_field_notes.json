@@ -1,0 +1,29 @@
+{
+  "parent": "frontierunbound:dimensions/ember_crossing",
+  "display": {
+    "icon": {
+      "id": "minecraft:warped_fungus"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.dimensions.nether_field_notes.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.dimensions.nether_field_notes.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "crimson": {
+      "trigger": "minecraft:impossible"
+    },
+    "warped": {
+      "trigger": "minecraft:impossible"
+    },
+    "valley": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

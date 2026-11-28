@@ -204,17 +204,22 @@ class ProgressionTest {
     @Test
     void upgradeGoalsCountBranchesAndBackfillFromTheSavedWorld() throws IOException {
         var world = start(defaults());
-        world.award(null, 200);
+        world.award(null, 310);
         world = world.purchasedUpgradeCopy("prospectors_ledger", 20, NexusTier.BASIC);
+        assertFalse(WorldAdvancements.completed(world).contains("nexus/branch_builder"));
         world = world.purchasedUpgradeCopy("deep_survey", 45, NexusTier.REINFORCED);
         world = world.purchasedUpgradeCopy("harvest_records", 20, NexusTier.BASIC);
         assertTrue(WorldAdvancements.completed(world).contains("nexus/foundations_of_power"));
         assertFalse(WorldAdvancements.completed(world).contains("nexus/a_place_for_every_tool"));
+        assertFalse(WorldAdvancements.completed(world).contains("nexus/ancient_investment"));
         world = world.purchasedUpgradeCopy("vanguard_discipline", 65, NexusTier.ADVANCED);
+        world = world.purchasedUpgradeCopy("foundry_charter", 110, NexusTier.ANCIENT);
         Path save = directory.resolve("advancement-backfill.json");
         ProgressFiles.writeWorld(save, world);
         var completed = WorldAdvancements.completed(ProgressFiles.readWorld(save));
         assertTrue(completed.contains("nexus/a_place_for_every_tool"));
+        assertTrue(completed.contains("nexus/branch_builder"));
+        assertTrue(completed.contains("nexus/ancient_investment"));
         assertFalse(completed.contains("nexus/compass_in_stone"));
     }
 
@@ -475,6 +480,33 @@ class ProgressionTest {
         assertEquals(world.dimension(linked), restored.dimension(linked));
         assertEquals(world.dimension(shared), restored.dimension(shared));
         assertEquals(250, restored.earnedXp());
+    }
+
+    @Test
+    void vanillaDimensionExpansionGoalsFollowSavedIndependentAndSharedSteps() throws IOException {
+        var vanilla = DimensionRules.DISABLED.withEnabled(true);
+        var nether = vanilla.rule(DimensionRules.NETHER);
+        var end = new DimensionRules.Rule(DimensionRules.Mode.SHARED, 8800, BigDecimal.ONE,
+            List.of(new DimensionRules.Step(0, 256, 0), new DimensionRules.Step(9000, 512, 0)), List.of());
+        var world = start(defaults().withDimensions(new DimensionRules(true,
+            Map.of(DimensionRules.NETHER, nether, DimensionRules.END, end))));
+        world.award(null, 8800);
+        assertTrue(world.enterDimension(DimensionRules.NETHER, new WorldProgress.Origin(5, 72, 0)));
+        assertTrue(world.enterDimension(DimensionRules.END, new WorldProgress.Origin(100, 49, 0)));
+        assertEquals(0, WorldAdvancements.expandedDimensionCount(world));
+        assertFalse(WorldAdvancements.completed(world).contains("dimensions/the_end_unfolds"));
+
+        world.awardDimension(DimensionRules.NETHER, 500);
+        assertEquals(1, WorldAdvancements.expandedDimensionCount(world));
+        assertTrue(WorldAdvancements.completed(world).contains("dimensions/charted_depths"));
+        assertFalse(WorldAdvancements.completed(world).contains("dimensions/the_end_unfolds"));
+
+        world.award(null, 200);
+        assertEquals(2, WorldAdvancements.expandedDimensionCount(world));
+        Path save = directory.resolve("dimension-goals.json");
+        ProgressFiles.writeWorld(save, world);
+        assertTrue(WorldAdvancements.completed(ProgressFiles.readWorld(save)).contains("dimensions/the_end_unfolds"));
+        assertFalse(AdvancementReward.accepts("frontierunbound:dimensions/the_end_unfolds"));
     }
 
     @Test

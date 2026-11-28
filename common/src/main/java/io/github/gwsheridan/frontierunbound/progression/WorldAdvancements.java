@@ -21,17 +21,24 @@ public final class WorldAdvancements {
             }
         }
 
-        long purchasedBranches = settings.upgrades().stream()
-            .filter(upgrade -> progress.ownsUpgrade(upgrade.id()))
-            .map(UpgradeDefinition::branch).distinct().count();
-        if (purchasedBranches > 0) {
+        var ownedUpgrades = settings.upgrades().stream().filter(upgrade -> progress.ownsUpgrade(upgrade.id())).toList();
+        if (!ownedUpgrades.isEmpty()) {
             completed.add("nexus/foundations_of_power");
-            if (purchasedBranches >= 3) {
+            if (ownedUpgrades.stream().map(UpgradeDefinition::branch).distinct().count() >= 3) {
                 completed.add("nexus/a_place_for_every_tool");
+            }
+            if (ownedUpgrades.stream().anyMatch(upgrade -> !upgrade.requires().isEmpty())) {
+                completed.add("nexus/branch_builder");
+            }
+            if (ownedUpgrades.stream().anyMatch(upgrade -> upgrade.tier() == NexusTier.ANCIENT)) {
+                completed.add("nexus/ancient_investment");
             }
         }
         if (netherExpanded(progress)) {
             completed.add("dimensions/charted_depths");
+        }
+        if (expanded(progress, DimensionRules.END)) {
+            completed.add("dimensions/the_end_unfolds");
         }
         var mastered = progress.masteredDifficulty();
         if (mastered != null) {
@@ -46,8 +53,16 @@ public final class WorldAdvancements {
         return completed;
     }
 
+    public static int expandedDimensionCount(WorldProgress progress) {
+        return (netherExpanded(progress) ? 1 : 0) + (expanded(progress, DimensionRules.END) ? 1 : 0);
+    }
+
     public static boolean netherExpanded(WorldProgress progress) {
-        var nether = progress.dimension(DimensionRules.NETHER);
-        return nether != null && nether.step() > 0;
+        return expanded(progress, DimensionRules.NETHER);
+    }
+
+    private static boolean expanded(WorldProgress progress, String id) {
+        var dimension = progress.dimension(id);
+        return dimension != null && dimension.step() > 0;
     }
 }
