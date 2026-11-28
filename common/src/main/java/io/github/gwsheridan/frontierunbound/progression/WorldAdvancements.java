@@ -52,6 +52,9 @@ public final class WorldAdvancements {
         if (progress.hasEarnedFurnaceReward()) {
             completed.add("nexus/foundry_output");
         }
+        if (progress.hasCompletedFoundryShift()) {
+            completed.add("nexus/foundry_shift");
+        }
         if (netherExpanded(progress)) {
             completed.add("dimensions/charted_depths");
         }

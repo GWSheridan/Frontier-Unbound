@@ -169,7 +169,7 @@ public final class FrontierCommands {
 
     private static int claim(CommandSourceStack source, ChunkCell cell, long quotedCost) throws CommandSyntaxException {
         try {
-            active(source).claim(cell, quotedCost);
+            active(source).claim(cell, quotedCost, source.getEntity() instanceof ServerPlayer player ? player : null);
             return 1;
         } catch (IOException | IllegalStateException e) {
             throw ERROR.create(e.getMessage());

@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:dimensions/the_far_shore",
+  "display": {
+    "icon": {
+      "id": "minecraft:popped_chorus_fruit"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.dimensions.end_lift.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.dimensions.end_lift.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "levitation": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

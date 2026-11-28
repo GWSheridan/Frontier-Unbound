@@ -17,6 +17,7 @@ public final class WorldProgress {
     public static final int UPGRADE_VERSION = 6;
     static final int CURRENT_UPGRADE_CATALOG = 3;
     private static final long FURNACE_PERIOD_TICKS = 24_000;
+    private static final String FOUNDRY_SHIFT = "foundry/full_shift";
     public static final int FORTUNE_BONUS = 10;
 
     private final int version;
@@ -110,6 +111,7 @@ public final class WorldProgress {
         }
         this.contributions = new HashMap<>(contributions);
         this.claims = new HashSet<>(claims);
+        rememberFoundryShift();
         this.placedBlocks = new HashMap<>();
         placedBlocks.forEach((dimension, positions) -> this.placedBlocks.put(dimension, new HashSet<>(positions)));
         if (this.contributions.values().stream().anyMatch(value -> value == null || value < 0 || value > earnedXp)
@@ -325,6 +327,16 @@ public final class WorldProgress {
         return furnaceBudget != null;
     }
 
+    public boolean hasCompletedFoundryShift() {
+        return claims.contains(FOUNDRY_SHIFT);
+    }
+
+    private void rememberFoundryShift() {
+        if (furnaceBudget != null && furnaceBudget.used() == settings.furnaceRewards().dailyCap()) {
+            claim(FOUNDRY_SHIFT);
+        }
+    }
+
     public long awardFurnace(String recipe, long gameTime) {
         if (!settings.furnaceRewards().recipes().contains(recipe)) {
             return 0;
@@ -336,6 +348,7 @@ public final class WorldProgress {
             long period = Math.max(furnacePeriod(gameTime), furnaceBudget == null ? 0 : furnaceBudget.period());
             int used = settings.furnaceRewards().dailyCap() - remaining + credited;
             furnaceBudget = new FurnaceBudget(period, used);
+            rememberFoundryShift();
         }
         return credited;
     }

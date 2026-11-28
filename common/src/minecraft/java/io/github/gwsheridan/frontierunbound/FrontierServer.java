@@ -627,7 +627,10 @@ public final class FrontierServer {
             awardOnce(player, "dimension/" + dimension, dimensionXp);
             long biomeXp = progress.settings().reward(Activity.BIOME, id, dimension,
                 tag -> biome.is(TagKey.create(Registries.BIOME, Identifier.parse(tag))));
-            awardOnce(player, "biome/" + dimension + "/" + id, upgradedReward(level, Activity.BIOME, biomeXp));
+            long credited = awardOnce(player, "biome/" + dimension + "/" + id, upgradedReward(level, Activity.BIOME, biomeXp));
+            if (level == server.overworld() && credited > biomeXp) {
+                grantAdvancement(player, SurvivalGoal.SURVEY_DIVIDEND.path(), "boosted_discovery");
+            }
         });
     }
 
@@ -665,7 +668,9 @@ public final class FrontierServer {
     public void furnaceCompleted(ServerLevel level, BlockPos pos, String recipe) {
         if (progress != null && level == server.overworld() && inTerritory(level, pos)) {
             boolean hadReward = progress.hasEarnedFurnaceReward();
-            if (awardWorld(() -> progress.awardFurnace(recipe, level.getGameTime())) > 0 && !hadReward) {
+            boolean hadCompletedShift = progress.hasCompletedFoundryShift();
+            if (awardWorld(() -> progress.awardFurnace(recipe, level.getGameTime())) > 0
+                && (!hadReward || (!hadCompletedShift && progress.hasCompletedFoundryShift()))) {
                 syncWorldAdvancements();
             }
         }
@@ -941,30 +946,25 @@ public final class FrontierServer {
         }
     }
 
-    private void awardOnce(ServerPlayer player, String key, long amount) {
+    private long awardOnce(ServerPlayer player, String key, long amount) {
         if (amount > 0 && progress.claim(key)) {
             dirty = true;
-            award(player, amount);
+            return award(player, amount);
         }
+        return 0;
     }
 
-    private void award(ServerPlayer player, long amount) {
+    private long award(ServerPlayer player, long amount) {
         if (amount <= 0) {
-            return;
+            return 0;
         }
         ServerLevel level = player.level();
         String dimension = FrontierDimensionTravel.id(level);
         var rule = progress.settings().dimensions().rule(dimension);
         if (rule == null || rule.mode() == DimensionRules.Mode.SHARED) {
-            if (rule == null || progress.canEnter(dimension)) {
-                award(player.getUUID(), amount);
-            }
-            return;
+            return rule == null || progress.canEnter(dimension) ? award(player.getUUID(), amount) : 0;
         }
-        if (!enterDimension(player)) {
-            return;
-        }
-        awardDimension(level, amount);
+        return enterDimension(player) ? awardDimension(level, amount) : 0;
     }
 
     public long awardDimension(ServerLevel level, long amount) {
@@ -1030,9 +1030,13 @@ public final class FrontierServer {
         saveTerritoryChange(expanded, FrontierNotice.territory(null, expanded.width(), expanded.depth()));
     }
 
-    public void claim(ChunkCell cell, long quotedCost) throws IOException {
+    public void claim(ChunkCell cell, long quotedCost, ServerPlayer player) throws IOException {
         var expanded = progress.claimedCopy(cell, quotedCost);
+        boolean discountedNeighbor = progress.chunkMap().size() > 0 && quotedCost < progress.settings().chunkRules().cost();
         saveTerritoryChange(expanded, FrontierNotice.chunkClaimed(cell));
+        if (discountedNeighbor && player != null && eligible(player)) {
+            grantAdvancement(player, SurvivalGoal.SURVEYED_CLAIM.path(), "discounted_neighbor");
+        }
     }
 
     public void purchaseUpgrade(String id, long quotedCost, ServerPlayer player) throws IOException {

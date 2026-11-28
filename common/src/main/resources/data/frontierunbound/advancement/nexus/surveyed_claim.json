@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:nexus/foundations_of_power",
+  "display": {
+    "icon": {
+      "id": "minecraft:filled_map"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.nexus.surveyed_claim.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.nexus.surveyed_claim.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "discounted_neighbor": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

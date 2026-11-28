@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-alpha.38
+
+- Added Survey Dividend for earning an upgraded biome discovery reward and Surveyed Claim for buying a discounted neighbouring chunk.
+- Added the shared Foundry Shift goal for filling the world's regular-furnace FXP allowance in a single period.
+- Added Basalt Circuit for visiting Basalt Deltas and Nether Wastes, Fireproof Dive for submerging in Nether lava with Fire Resistance, and End Lift for becoming airborne with Levitation in the managed End.
+- The five new personal goals support optional one-time FXP rewards.
+
 ## 0.1.0-alpha.37
 
 - Added Hanging Light for hanging a lantern from an iron chain, Stockroom Chute for connecting a hopper to a barrel, and Windowsill Garden for potting a fern and a small flower.

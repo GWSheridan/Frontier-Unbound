@@ -18,6 +18,7 @@ import net.minecraft.tags.FluidTags;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.StructureTags;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.EntityTypes;
@@ -760,6 +761,13 @@ final class SurvivalAdvancements {
                 grant(player, SurvivalGoal.NETHER_FIELD_NOTES, "warped");
             } else if (biome.is(Biomes.SOUL_SAND_VALLEY)) {
                 grant(player, SurvivalGoal.NETHER_FIELD_NOTES, "valley");
+            } else if (biome.is(Biomes.BASALT_DELTAS)) {
+                grant(player, SurvivalGoal.BASALT_CIRCUIT, "basalt_deltas");
+            } else if (biome.is(Biomes.NETHER_WASTES)) {
+                grant(player, SurvivalGoal.BASALT_CIRCUIT, "nether_wastes");
+            }
+            if (!player.isPassenger() && player.hasEffect(MobEffects.FIRE_RESISTANCE) && player.isEyeInFluid(FluidTags.LAVA)) {
+                grant(player, SurvivalGoal.FIREPROOF_DIVE, "lava_dive");
             }
         } else if (dimension.equals(DimensionRules.END)) {
             if (reachedTrailDistance(pos, origin)) {
@@ -773,6 +781,9 @@ final class SurvivalAdvancements {
             var level = player.level();
             if (player.isFallFlying() && level.getHeight(Heightmap.Types.WORLD_SURFACE, pos.getX(), pos.getZ()) == level.getMinY()) {
                 grant(player, SurvivalGoal.VOID_GLIDE, "over_void");
+            }
+            if (!player.onGround() && !player.isPassenger() && player.hasEffect(MobEffects.LEVITATION)) {
+                grant(player, SurvivalGoal.END_LIFT, "levitation");
             }
         }
     }

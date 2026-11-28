@@ -716,22 +716,30 @@ class ProgressionTest {
         assertFalse(WorldAdvancements.completed(foundry).contains("nexus/foundry_output"));
         assertEquals(2, foundry.awardFurnace(copper, 36_000));
         assertTrue(WorldAdvancements.completed(foundry).contains("nexus/foundry_output"));
+        assertFalse(WorldAdvancements.completed(foundry).contains("nexus/foundry_shift"));
         var purchased = foundry.purchasedUpgradeCopy("prospectors_luck", 100, NexusTier.ANCIENT);
         for (int i = 0; i < 59; i++) {
             assertEquals(2, purchased.awardFurnace(iron, 36_000));
         }
         assertEquals(0, purchased.awardFurnace(copper, 47_999));
+        assertTrue(WorldAdvancements.completed(purchased).contains("nexus/foundry_shift"));
         assertEquals(420, purchased.earnedXp());
         assertEquals(210, purchased.spendableXp());
         Path save = directory.resolve("furnace-allowance.json");
         ProgressFiles.writeWorld(save, purchased);
+        var oldSave = com.google.gson.JsonParser.parseString(Files.readString(save)).getAsJsonObject();
+        assertTrue(oldSave.getAsJsonArray("claims").remove(new com.google.gson.JsonPrimitive("foundry/full_shift")));
+        Files.writeString(save, oldSave.toString());
         var loaded = ProgressFiles.readWorld(save);
         assertEquals(0, loaded.awardFurnace(iron, 100));
         assertEquals(0, loaded.furnaceRemaining(47_999));
         assertEquals(120, loaded.furnaceRemaining(48_000));
         assertTrue(WorldAdvancements.completed(loaded).contains("nexus/foundry_output"));
+        assertTrue(WorldAdvancements.completed(loaded).contains("nexus/foundry_shift"));
         assertEquals(2, loaded.awardFurnace(iron, 48_000));
         assertEquals(118, loaded.furnaceRemaining(48_000));
+        ProgressFiles.writeWorld(save, loaded);
+        assertTrue(WorldAdvancements.completed(ProgressFiles.readWorld(save)).contains("nexus/foundry_shift"));
     }
 
     @Test
