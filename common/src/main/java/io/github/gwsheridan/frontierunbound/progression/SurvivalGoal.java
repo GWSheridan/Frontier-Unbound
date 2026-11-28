@@ -62,13 +62,19 @@ public enum SurvivalGoal {
     TIMEWORN_HEART("nexus/timeworn_heart"),
     NEXUS_NETWORK("nexus/nexus_network"),
     OUTPOST_NEXUS("nexus/outpost_nexus"),
+    NEXUS_WORKSHOP("nexus/nexus_workshop"),
+    NEXUS_SALVAGER("nexus/nexus_salvager"),
     EMBER_CROSSING("dimensions/ember_crossing"),
     THE_FAR_SHORE("dimensions/the_far_shore"),
     NETHER_FIELD_NOTES("dimensions/nether_field_notes"),
     END_CARTOGRAPHER("dimensions/end_cartographer"),
     EMBERS_IN_THE_ROCK("dimensions/embers_in_the_rock"),
     LAVA_FERRYMAN("dimensions/lava_ferryman"),
+    ANCHOR_POINT("dimensions/anchor_point"),
+    SOUL_RUNNER("dimensions/soul_runner"),
     SHELLBREAKER("dimensions/shellbreaker"),
+    CHORUS_GARDENER("dimensions/chorus_gardener"),
+    OUTER_ISLANDS("dimensions/outer_islands"),
     SAFE_PASSAGE("dimensions/safe_passage");
 
     private static final Set<String> IDS = Arrays.stream(values())

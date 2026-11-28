@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:dimensions/ember_crossing",
+  "display": {
+    "icon": {
+      "id": "minecraft:respawn_anchor"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.dimensions.anchor_point.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.dimensions.anchor_point.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "fully_charged": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:nexus/nexus_workshop",
+  "display": {
+    "icon": {
+      "id": "frontierunbound:nexus_enchanted"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.nexus.nexus_salvager.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.nexus.nexus_salvager.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "recovered_nexus": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

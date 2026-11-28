@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:dimensions/ember_crossing",
+  "display": {
+    "icon": {
+      "id": "minecraft:soul_soil"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.dimensions.soul_runner.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.dimensions.soul_runner.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "soul_speed": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

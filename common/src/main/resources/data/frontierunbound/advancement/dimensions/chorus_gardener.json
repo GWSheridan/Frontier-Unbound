@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:dimensions/the_far_shore",
+  "display": {
+    "icon": {
+      "id": "minecraft:chorus_flower"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.dimensions.chorus_gardener.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.dimensions.chorus_gardener.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "planted_flower": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

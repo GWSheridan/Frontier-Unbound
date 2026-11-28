@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:nexus/surveyors_lens",
+  "display": {
+    "icon": {
+      "id": "minecraft:smithing_table"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.nexus.nexus_workshop.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.nexus.nexus_workshop.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "workshop": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

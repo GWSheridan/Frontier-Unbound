@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.29
+
+- Added Nexus Workshop for building a crafting and smithing station around an Advanced or higher Nexus, and Nexus Salvager for mining an Enchanted or Ancient Nexus with the correct tool.
+- Added Anchor Point for charging a Nether respawn anchor, Soul Runner for sprinting on Soul Speed terrain, Chorus Gardener for planting a chorus flower on end stone, and Outer Islands for visiting End Highlands and End Barrens.
+- All six personal goals support optional one-time FXP rewards.
+
 ## 0.1.0-alpha.28
 
 - Added Copper Care for scraping and waxing copper, Hall of Books for furnishing a library, and Beacon Base for completing a 3 × 3 foundation beneath a beacon.

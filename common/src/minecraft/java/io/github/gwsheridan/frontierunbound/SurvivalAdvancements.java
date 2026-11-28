@@ -1,6 +1,7 @@
 package io.github.gwsheridan.frontierunbound;
 
 import io.github.gwsheridan.frontierunbound.progression.DimensionRules;
+import io.github.gwsheridan.frontierunbound.progression.NexusTier;
 import io.github.gwsheridan.frontierunbound.progression.SurvivalGoal;
 import io.github.gwsheridan.frontierunbound.progression.WorldProgress;
 import net.minecraft.advancements.AdvancementHolder;
@@ -18,6 +19,7 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.equine.Horse;
 import net.minecraft.world.entity.monster.Strider;
@@ -26,6 +28,7 @@ import net.minecraft.world.entity.projectile.arrow.SpectralArrow;
 import net.minecraft.world.entity.projectile.arrow.ThrownTrident;
 import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.BeehiveBlock;
@@ -36,6 +39,7 @@ import net.minecraft.world.level.block.CaveVines;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.FarmlandBlock;
+import net.minecraft.world.level.block.RespawnAnchorBlock;
 import net.minecraft.world.level.block.StainedGlassPaneBlock;
 import net.minecraft.world.level.block.SweetBerryBushBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -98,6 +102,21 @@ final class SurvivalAdvancements {
             grant(player, SurvivalGoal.EMBERS_IN_THE_ROCK, "quartz");
         } else if (state.is(Blocks.ANCIENT_DEBRIS)) {
             grant(player, SurvivalGoal.EMBERS_IN_THE_ROCK, "ancient_debris");
+        }
+    }
+
+    static void minedNexus(ServerPlayer player, NexusBlock nexus) {
+        if (nexus.tier().supports(NexusTier.ENCHANTED)) {
+            grant(player, SurvivalGoal.NEXUS_SALVAGER, "recovered_nexus");
+        }
+    }
+
+    static void usedNether(ServerPlayer player, FrontierServer.BlockUseSnapshot snapshot, BlockState after) {
+        var before = snapshot.state();
+        if (snapshot.item() == Items.GLOWSTONE && before.is(Blocks.RESPAWN_ANCHOR) && after.is(Blocks.RESPAWN_ANCHOR)
+            && before.getValue(RespawnAnchorBlock.CHARGE) < RespawnAnchorBlock.MAX_CHARGES
+            && after.getValue(RespawnAnchorBlock.CHARGE) == RespawnAnchorBlock.MAX_CHARGES) {
+            grant(player, SurvivalGoal.ANCHOR_POINT, "fully_charged");
         }
     }
 
@@ -212,6 +231,9 @@ final class SurvivalAdvancements {
             || (CampfireBlock.isLitCampfire(state) && level.getBlockState(pos.below()).is(Blocks.HAY_BLOCK))) {
             grant(player, SurvivalGoal.SMOKE_SIGNAL, "hay_campfire");
         }
+        if (completesNexusWorkshop(level, pos, block)) {
+            grant(player, SurvivalGoal.NEXUS_WORKSHOP, "workshop");
+        }
         if (block instanceof NexusBlock && reachedTrailDistance(pos, origin)) {
             grant(player, SurvivalGoal.OUTPOST_NEXUS, "outpost");
         } else if (block == Blocks.CRAFTING_TABLE) {
@@ -268,6 +290,47 @@ final class SurvivalAdvancements {
         } else if (block == Blocks.PITCHER_CROP) {
             grant(player, SurvivalGoal.HEIRLOOM_PLOT, "pitcher");
         }
+    }
+
+    static void builtEnd(ServerPlayer player, BlockPos pos, BlockState state) {
+        if (state.is(Blocks.CHORUS_FLOWER) && player.level().getBlockState(pos.below()).is(Blocks.END_STONE)) {
+            grant(player, SurvivalGoal.CHORUS_GARDENER, "planted_flower");
+        }
+    }
+
+    private static boolean completesNexusWorkshop(ServerLevel level, BlockPos pos, Block placed) {
+        if (placed instanceof NexusBlock) {
+            return hasNexusWorkshop(level, pos, placed);
+        }
+        if (placed != Blocks.CRAFTING_TABLE && placed != Blocks.SMITHING_TABLE) {
+            return false;
+        }
+        for (Direction direction : Direction.Plane.HORIZONTAL) {
+            var center = pos.relative(direction);
+            if (hasNexusWorkshop(level, center, level.getBlockState(center).getBlock())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean hasNexusWorkshop(ServerLevel level, BlockPos center, Block block) {
+        var border = level.getWorldBorder();
+        if (!(block instanceof NexusBlock nexus) || !nexus.tier().supports(NexusTier.ADVANCED)
+            || !border.isWithinBounds(center)) {
+            return false;
+        }
+        boolean crafting = false;
+        boolean smithing = false;
+        for (Direction direction : Direction.Plane.HORIZONTAL) {
+            var neighbor = center.relative(direction);
+            if (border.isWithinBounds(neighbor)) {
+                var station = level.getBlockState(neighbor);
+                crafting |= station.is(Blocks.CRAFTING_TABLE);
+                smithing |= station.is(Blocks.SMITHING_TABLE);
+            }
+        }
+        return crafting && smithing;
     }
 
     private static boolean completesBeaconBase(ServerLevel level, BlockPos pos, BlockState placed) {
@@ -384,6 +447,12 @@ final class SurvivalAdvancements {
             if (player.getVehicle() instanceof Strider strider && strider.isInLava()) {
                 grant(player, SurvivalGoal.LAVA_FERRYMAN, "lava_ride");
             }
+            if (player.onGround() && player.isSprinting() && !player.isPassenger()
+                && player.level().getBlockState(player.getOnPos()).is(BlockTags.SOUL_SPEED_BLOCKS)
+                && player.getItemBySlot(EquipmentSlot.FEET).getEnchantments().entrySet().stream()
+                    .anyMatch(entry -> entry.getKey().is(Enchantments.SOUL_SPEED))) {
+                grant(player, SurvivalGoal.SOUL_RUNNER, "soul_speed");
+            }
             if (biome.is(Biomes.CRIMSON_FOREST)) {
                 grant(player, SurvivalGoal.NETHER_FIELD_NOTES, "crimson");
             } else if (biome.is(Biomes.WARPED_FOREST)) {
@@ -391,8 +460,15 @@ final class SurvivalAdvancements {
             } else if (biome.is(Biomes.SOUL_SAND_VALLEY)) {
                 grant(player, SurvivalGoal.NETHER_FIELD_NOTES, "valley");
             }
-        } else if (dimension.equals(DimensionRules.END) && reachedTrailDistance(pos, origin)) {
-            grant(player, SurvivalGoal.END_CARTOGRAPHER, "distance");
+        } else if (dimension.equals(DimensionRules.END)) {
+            if (reachedTrailDistance(pos, origin)) {
+                grant(player, SurvivalGoal.END_CARTOGRAPHER, "distance");
+            }
+            if (biome.is(Biomes.END_HIGHLANDS)) {
+                grant(player, SurvivalGoal.OUTER_ISLANDS, "highlands");
+            } else if (biome.is(Biomes.END_BARRENS)) {
+                grant(player, SurvivalGoal.OUTER_ISLANDS, "barrens");
+            }
         }
     }
 

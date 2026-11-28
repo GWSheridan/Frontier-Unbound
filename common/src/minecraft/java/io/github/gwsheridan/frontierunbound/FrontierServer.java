@@ -621,8 +621,13 @@ public final class FrontierServer {
 
     public void built(ServerPlayer player, BlockPos pos, BlockState state) {
         var level = player.level();
-        if (progress != null && eligible(player) && level == server.overworld() && inTerritory(level, pos)) {
+        if (progress == null || !eligible(player) || !inTerritory(level, pos)) {
+            return;
+        }
+        if (level == server.overworld()) {
             SurvivalAdvancements.built(player, pos, state, progress.origin());
+        } else if (level.dimension().equals(Level.END) && progress.dimension(DimensionRules.END) != null) {
+            SurvivalAdvancements.builtEnd(player, pos, state);
         }
     }
 
@@ -650,8 +655,13 @@ public final class FrontierServer {
 
     public void used(ServerPlayer player, BlockPos pos, BlockUseSnapshot snapshot, BlockState result) {
         var level = player.level();
-        if (progress != null && eligible(player) && level == server.overworld() && inTerritory(level, pos)) {
+        if (progress == null || !eligible(player) || !inTerritory(level, pos)) {
+            return;
+        }
+        if (level == server.overworld()) {
             SurvivalAdvancements.used(player, pos, snapshot, result);
+        } else if (level.dimension().equals(Level.NETHER) && progress.dimension(DimensionRules.NETHER) != null) {
+            SurvivalAdvancements.usedNether(player, snapshot, result);
         }
     }
 
@@ -665,6 +675,9 @@ public final class FrontierServer {
         dirty |= placed;
         if (!eligible(player) || !inTerritory(level, pos)) {
             return;
+        }
+        if (level == server.overworld() && snapshot.correctTool() && oldState.getBlock() instanceof NexusBlock nexus) {
+            SurvivalAdvancements.minedNexus(player, nexus);
         }
         boolean harvested = oldState.getBlock() instanceof CropBlock crop && crop.isMaxAge(oldState);
         Activity activity = harvested ? Activity.HARVEST : Activity.MINE;
