@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:combat/hold_the_line",
+  "display": {
+    "icon": {
+      "id": "minecraft:tnt"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.combat.blast_control.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.combat.blast_control.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "tnt": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

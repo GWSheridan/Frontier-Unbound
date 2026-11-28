@@ -649,7 +649,7 @@ public final class FrontierServer {
         }
     }
 
-    public record MiningSnapshot(BlockState state, boolean correctTool, boolean silkTouch, int fortune) {}
+    public record MiningSnapshot(BlockState state, boolean correctTool, boolean silkTouch, int fortune, boolean attachedGourd) {}
 
     public record BlockUseSnapshot(BlockState state, Item item, boolean hoe) {}
 
@@ -676,8 +676,11 @@ public final class FrontierServer {
         if (!eligible(player) || !inTerritory(level, pos)) {
             return;
         }
-        if (level == server.overworld() && snapshot.correctTool() && oldState.getBlock() instanceof NexusBlock nexus) {
-            SurvivalAdvancements.minedNexus(player, nexus);
+        if (level == server.overworld()) {
+            if (snapshot.correctTool() && oldState.getBlock() instanceof NexusBlock nexus) {
+                SurvivalAdvancements.minedNexus(player, nexus);
+            }
+            SurvivalAdvancements.harvestedProduce(player, pos, snapshot);
         }
         boolean harvested = oldState.getBlock() instanceof CropBlock crop && crop.isMaxAge(oldState);
         Activity activity = harvested ? Activity.HARVEST : Activity.MINE;

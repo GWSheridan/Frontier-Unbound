@@ -1,0 +1,26 @@
+{
+  "parent": "frontierunbound:farming/first_harvest",
+  "display": {
+    "icon": {
+      "id": "minecraft:pumpkin"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.farming.gourd_harvest.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.farming.gourd_harvest.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "melon": {
+      "trigger": "minecraft:impossible"
+    },
+    "pumpkin": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.30
+
+- Added Submerged Seam for mining eligible natural ore underwater and Rail Miner for mining eligible iron and gold ore from a minecart.
+- Added Gourd Harvest for harvesting melons and pumpkins attached to their stems, and Cut and Come Again for cutting sugar cane and bamboo while leaving stems to regrow.
+- Added Blast Control for defeating an eligible hostile mob with a player-credited TNT blast, and Breathless Duel for a melee defeat while submerged. All six personal goals support optional one-time FXP rewards.
+
 ## 0.1.0-alpha.29
 
 - Added Nexus Workshop for building a crafting and smithing station around an Advanced or higher Nexus, and Nexus Salvager for mining an Enchanted or Ancient Nexus with the correct tool.

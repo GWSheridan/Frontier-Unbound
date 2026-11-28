@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:combat/hold_the_line",
+  "display": {
+    "icon": {
+      "id": "minecraft:diamond_sword"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.combat.breathless_duel.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.combat.breathless_duel.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "submerged_melee": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

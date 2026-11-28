@@ -22,11 +22,13 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.equine.Horse;
+import net.minecraft.world.entity.item.PrimedTnt;
 import net.minecraft.world.entity.monster.Strider;
 import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.entity.projectile.arrow.SpectralArrow;
 import net.minecraft.world.entity.projectile.arrow.ThrownTrident;
 import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
+import net.minecraft.world.entity.vehicle.minecart.AbstractMinecart;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.biome.Biome;
@@ -58,14 +60,24 @@ final class SurvivalAdvancements {
             return;
         }
         grant(player, SurvivalGoal.FIRST_VEIN, "ore");
+        if (player.isUnderWater()) {
+            grant(player, SurvivalGoal.SUBMERGED_SEAM, "submerged_ore");
+        }
+        boolean ridingMinecart = player.getVehicle() instanceof AbstractMinecart;
         if (state.is(BlockTags.COPPER_ORES)) {
             grant(player, SurvivalGoal.BASE_METALS, "copper");
         }
         if (state.is(BlockTags.IRON_ORES)) {
             grant(player, SurvivalGoal.BASE_METALS, "iron");
+            if (ridingMinecart) {
+                grant(player, SurvivalGoal.RAIL_MINER, "iron");
+            }
         }
         if (state.is(BlockTags.GOLD_ORES)) {
             grant(player, SurvivalGoal.BASE_METALS, "gold");
+            if (ridingMinecart) {
+                grant(player, SurvivalGoal.RAIL_MINER, "gold");
+            }
         }
         boolean diamond = state.is(DIAMOND_ORES);
         boolean emerald = state.is(EMERALD_ORES);
@@ -171,6 +183,18 @@ final class SurvivalAdvancements {
         awardNextCriterion(player, SurvivalGoal.FULL_BASKET, "crop_");
     }
 
+    static void harvestedProduce(ServerPlayer player, BlockPos pos, FrontierServer.MiningSnapshot snapshot) {
+        var state = snapshot.state();
+        if (snapshot.attachedGourd()) {
+            grant(player, SurvivalGoal.GOURD_HARVEST, state.is(Blocks.MELON) ? "melon" : "pumpkin");
+        } else if (state.is(Blocks.SUGAR_CANE) || state.is(Blocks.BAMBOO)) {
+            var stalk = state.getBlock();
+            if (player.level().getBlockState(pos.below()).is(stalk)) {
+                grant(player, SurvivalGoal.CUT_AND_COME_AGAIN, state.is(Blocks.SUGAR_CANE) ? "sugar_cane" : "bamboo");
+            }
+        }
+    }
+
     private static void awardNextCriterion(ServerPlayer player, SurvivalGoal goal, String prefix) {
         var advancement = find(player, goal);
         if (advancement == null) {
@@ -195,7 +219,15 @@ final class SurvivalAdvancements {
             grant(player, SurvivalGoal.NIGHT_WATCH, "night_kill");
         }
         var direct = source.getDirectEntity();
-        if (direct == player && source.is(DamageTypes.MACE_SMASH)) {
+        if (direct instanceof PrimedTnt && source.is(DamageTypes.PLAYER_EXPLOSION)) {
+            grant(player, SurvivalGoal.BLAST_CONTROL, "tnt");
+        }
+        boolean maceSmash = direct == player && source.is(DamageTypes.MACE_SMASH);
+        if (direct == player && player.isUnderWater()
+            && (maceSmash || source.is(DamageTypes.PLAYER_ATTACK) || source.is(DamageTypes.SPEAR))) {
+            grant(player, SurvivalGoal.BREATHLESS_DUEL, "submerged_melee");
+        }
+        if (maceSmash) {
             grant(player, SurvivalGoal.HAMMERFALL, "smash");
         }
         if (player.isAlive() && player.getHealth() + player.getAbsorptionAmount() <= 4.0F) {

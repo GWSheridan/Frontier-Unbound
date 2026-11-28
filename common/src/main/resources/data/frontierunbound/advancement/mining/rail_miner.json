@@ -1,0 +1,26 @@
+{
+  "parent": "frontierunbound:mining/first_vein",
+  "display": {
+    "icon": {
+      "id": "minecraft:minecart"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.mining.rail_miner.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.mining.rail_miner.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "iron": {
+      "trigger": "minecraft:impossible"
+    },
+    "gold": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

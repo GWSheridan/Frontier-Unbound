@@ -1,0 +1,26 @@
+{
+  "parent": "frontierunbound:farming/first_harvest",
+  "display": {
+    "icon": {
+      "id": "minecraft:bamboo"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.farming.cut_and_come_again.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.farming.cut_and_come_again.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "sugar_cane": {
+      "trigger": "minecraft:impossible"
+    },
+    "bamboo": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

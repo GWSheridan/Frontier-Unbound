@@ -6,6 +6,7 @@ import io.github.gwsheridan.frontierunbound.FrontierServer.MiningSnapshot;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.ServerPlayerGameMode;
@@ -16,6 +17,8 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.AttachedStemBlock;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import org.spongepowered.asm.mixin.Final;
@@ -52,7 +55,24 @@ abstract class ServerPlayerGameModeMixin {
                 }
             }
         }
-        frontierBreaks.push(new MiningSnapshot(state, correctTool, silkTouch, fortune));
+        frontierBreaks.push(new MiningSnapshot(state, correctTool, silkTouch, fortune, frontierHasAttachedStem(pos, state)));
+    }
+
+    @Unique
+    private boolean frontierHasAttachedStem(BlockPos fruit, BlockState state) {
+        var stem = state.is(Blocks.MELON) ? Blocks.ATTACHED_MELON_STEM
+            : state.is(Blocks.PUMPKIN) ? Blocks.ATTACHED_PUMPKIN_STEM : null;
+        if (stem == null) {
+            return false;
+        }
+        // The stem detaches when the fruit breaks, so check its connection before the break.
+        for (Direction side : Direction.Plane.HORIZONTAL) {
+            var neighbor = player.level().getBlockState(fruit.relative(side));
+            if (neighbor.is(stem) && neighbor.getValue(AttachedStemBlock.FACING) == side.getOpposite()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @Inject(method = "destroyBlock", at = @At("RETURN"))
