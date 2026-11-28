@@ -113,6 +113,7 @@
   "frontierunbound.advancement.mastery.complete_legendary.description": "Reach the final Frontier stage on Legendary from activation to completion.",
   "frontierunbound.notice.message": "%s · %s",
   "frontierunbound.notice.expanded": "Territory expanded",
+  "frontierunbound.notice.advancement_reward": "Advancement reward · +%s FXP",
   "frontierunbound.notice.plan_expansion": "Choose an edge in the Frontier Dashboard",
   "frontierunbound.notice.chunk_claimed": "Chunk unlocked",
   "frontierunbound.notice.chunk_ready": "Chunk unlock available",

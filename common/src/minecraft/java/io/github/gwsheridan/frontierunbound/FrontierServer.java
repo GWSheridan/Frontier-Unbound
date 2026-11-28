@@ -20,6 +20,7 @@ import java.nio.file.Path;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -77,6 +78,7 @@ public final class FrontierServer {
     private final Map<UUID, FrontierDashboardPayload> lastDashboard = new HashMap<>();
     private final Map<UUID, NexusAccess> lastNexus = new HashMap<>();
     private final Map<UUID, SafePosition> lastInside = new HashMap<>();
+    private final Set<AdvancementClaim> pendingAdvancementRewards = new LinkedHashSet<>();
     private WorldProgress progress;
     private String loadError;
     private boolean dirty;
@@ -148,6 +150,7 @@ public final class FrontierServer {
     public static void stopping(MinecraftServer server) {
         FrontierServer frontier = SESSIONS.get(server);
         if (frontier != null) {
+            frontier.retryAdvancementRewards();
             frontier.flush();
         }
     }
@@ -365,6 +368,7 @@ public final class FrontierServer {
             }
         }
         if (progress != null && tick % SAVE_INTERVAL == 0) {
+            retryAdvancementRewards();
             flush();
         }
     }
@@ -657,13 +661,50 @@ public final class FrontierServer {
     }
 
     public void advancement(ServerPlayer player, AdvancementHolder advancement) {
-        if (progress == null || !eligible(player) || advancement.value().display().isEmpty()
-            || advancement.id().getNamespace().equals(MOD_ID)) {
+        var display = advancement.value().display();
+        if (progress == null || !eligible(player) || display.isEmpty()) {
             return;
         }
-        long xp = progress.settings().reward(Activity.ADVANCEMENT, advancement.id().toString(),
-            player.level().dimension().identifier().toString(), tag -> false);
-        awardOnce(player, "advancement/" + player.getUUID() + "/" + advancement.id(), xp);
+        String id = advancement.id().toString();
+        if (progress.settings().advancementRewards().containsKey(id)) {
+            payAdvancementReward(new AdvancementClaim(player.getUUID(), id, display.get().title()));
+        } else if (!advancement.id().getNamespace().equals(MOD_ID) && !progress.claimedWorldAdvancement(id)) {
+            long xp = progress.settings().reward(Activity.ADVANCEMENT, id,
+                player.level().dimension().identifier().toString(), tag -> false);
+            awardOnce(player, WorldProgress.playerAdvancementClaim(player.getUUID(), id), xp);
+        }
+    }
+
+    private void retryAdvancementRewards() {
+        List.copyOf(pendingAdvancementRewards).forEach(this::payAdvancementReward);
+    }
+
+    private void payAdvancementReward(AdvancementClaim claim) {
+        var updated = progress.advancementRewardCopy(claim.player(), claim.id());
+        if (updated == null) {
+            pendingAdvancementRewards.remove(claim);
+            return;
+        }
+        try {
+            ProgressFiles.writeWorld(save, updated);
+        } catch (IOException e) {
+            if (pendingAdvancementRewards.add(claim)) {
+                LOG.error("Could not save FXP reward for advancement {}. The server will retry it.", claim.id(), e);
+            }
+            return;
+        }
+        pendingAdvancementRewards.remove(claim);
+        long reward = updated.earnedXp() - progress.earnedXp();
+        awardWorld(() -> {
+            progress = updated;
+            dirty = false;
+            saveFailed = false;
+            return reward;
+        }, true);
+        var player = server.getPlayerList().getPlayer(claim.player());
+        if (player != null) {
+            player.sendOverlayMessage(FrontierNotice.advancementReward(claim.title(), reward));
+        }
     }
 
     private void awardOnce(ServerPlayer player, String key, long amount) {
@@ -718,6 +759,10 @@ public final class FrontierServer {
     }
 
     private long awardWorld(LongSupplier credit) {
+        return awardWorld(credit, false);
+    }
+
+    private long awardWorld(LongSupplier credit, boolean saved) {
         if (progress == null) {
             throw new IllegalStateException("Frontier progression is inactive.");
         }
@@ -726,7 +771,7 @@ public final class FrontierServer {
         boolean expansionReady = expansionReady();
         boolean netherExpanded = WorldAdvancements.netherExpanded(progress);
         long credited = credit.getAsLong();
-        dirty |= credited > 0;
+        dirty |= credited > 0 && !saved;
         if (credited > 0) {
             travel.applyBorders(progress);
         }
@@ -883,6 +928,8 @@ public final class FrontierServer {
         return level == server.overworld() ? level.getWorldBorder().isWithinBounds(pos)
             : permitsInteraction(level, pos);
     }
+
+    private record AdvancementClaim(UUID player, String id, Component title) {}
 
     private record NexusAccess(ServerLevel level, BlockPos position) {
     }

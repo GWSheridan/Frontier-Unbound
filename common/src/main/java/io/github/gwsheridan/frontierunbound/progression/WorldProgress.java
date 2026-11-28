@@ -511,6 +511,32 @@ public final class WorldProgress {
         throw new IllegalStateException("Missing origin stage");
     }
 
+    public WorldProgress advancementRewardCopy(UUID player, String id) {
+        var reward = settings.advancementRewards().get(id);
+        if (reward == null || reward.xp() == 0 || earnedXp == Long.MAX_VALUE || claimedWorldAdvancement(id)) {
+            return null;
+        }
+        boolean shared = reward.scope() == AdvancementReward.Scope.WORLD;
+        String claimKey = shared ? "advancement/world/" + id : playerAdvancementClaim(player, id);
+        if (claims.contains(claimKey) || (shared && claims.stream()
+            .anyMatch(key -> key.startsWith("advancement/") && key.endsWith("/" + id)))) {
+            return null;
+        }
+        var updated = new WorldProgress(version, settings, origin, earnedXp, spendableXp, milestone,
+            contributions, claims, placedBlocks, bounds, chunks, dimensions, upgrades, furnaceBudget, difficultyHistory);
+        updated.claim(claimKey);
+        updated.award(shared ? null : player, reward.xp());
+        return updated;
+    }
+
+    public boolean claimedWorldAdvancement(String id) {
+        return claims.contains("advancement/world/" + id);
+    }
+
+    public static String playerAdvancementClaim(UUID player, String id) {
+        return "advancement/" + player + "/" + id;
+    }
+
     public boolean claim(String key) {
         return claims.add(Objects.requireNonNull(key, "key"));
     }

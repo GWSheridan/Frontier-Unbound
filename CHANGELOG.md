@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.16
+
+- Added exact advancement FXP rules with one-time player and world scopes.
+- Crafting a Basic Frontier Nexus now awards 20 FXP once per player through Compass in Stone. The existing Frontier overlay displays the payout.
+- Advancement payouts save their claim and shared balance together. Frontier territory, upgrade, stage, and mastery goals remain separate from FXP rewards.
+
 ## 0.1.0-alpha.15
 
 - Added seven preset-specific difficulty mastery advancements, from A Gentle Beginning on Peaceful to Living Legend on Legendary.

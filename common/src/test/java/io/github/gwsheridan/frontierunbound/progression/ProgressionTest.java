@@ -25,6 +25,71 @@ class ProgressionTest {
     @TempDir Path directory;
 
     @Test
+    void configuredPlayerAdvancementCommitsBalanceAndPreviouslyClaimedStateTogether() throws IOException {
+        var world = start(defaults());
+        var first = UUID.randomUUID();
+        var second = UUID.randomUUID();
+        var credited = world.advancementRewardCopy(first, AdvancementReward.COMPASS_IN_STONE);
+        assertEquals(0, world.earnedXp());
+        assertEquals(20, credited.earnedXp());
+        assertEquals(20, credited.spendableXp());
+        assertEquals(20, credited.contribution(first));
+        Path save = directory.resolve("advancement-claim.json");
+        ProgressFiles.writeWorld(save, credited);
+        var reloaded = ProgressFiles.readWorld(save);
+        assertNull(reloaded.advancementRewardCopy(first, AdvancementReward.COMPASS_IN_STONE));
+        var twice = reloaded.advancementRewardCopy(second, AdvancementReward.COMPASS_IN_STONE);
+        assertEquals(40, twice.earnedXp());
+        assertEquals(20, twice.contribution(second));
+    }
+
+    @Test
+    void configuredWorldRewardsAreSharedAndHonorLegacyPerPlayerClaims() throws IOException {
+        String advancement = "minecraft:story/mine_stone";
+        var settings = withAdvancementRules("""
+            {"minecraft:story/mine_stone":{"xp":45,"scope":"WORLD"}}
+            """).withDifficulty(Difficulty.HARD);
+        var world = start(settings);
+        var first = UUID.randomUUID();
+        var second = UUID.randomUUID();
+        var credited = world.advancementRewardCopy(first, advancement);
+        assertEquals(45, credited.earnedXp());
+        assertEquals(45, credited.spendableXp());
+        assertEquals(0, credited.contribution(first));
+        assertTrue(credited.claimedWorldAdvancement(advancement));
+        Path save = directory.resolve("world-advancement-claim.json");
+        ProgressFiles.writeWorld(save, credited);
+        assertNull(ProgressFiles.readWorld(save).advancementRewardCopy(second, advancement));
+        world.claim(WorldProgress.playerAdvancementClaim(first, advancement));
+        assertNull(world.advancementRewardCopy(second, advancement));
+    }
+
+    @Test
+    void configuredAdvancementRulesRequireExactEligibleIdsAndCanSuppressRewards() throws IOException {
+        for (String forbidden : List.of("*", "minecraft:*", "frontierunbound:progression/survival",
+            "frontierunbound:mastery/complete_legendary", "frontierunbound:nexus/foundations_of_power")) {
+            assertThrows(IOException.class, () -> withAdvancementRules("""
+                {"%s":{"xp":40,"scope":"WORLD"}}
+                """.formatted(forbidden)));
+        }
+        assertThrows(IOException.class, () -> withAdvancementRules("""
+            {"minecraft:story/mine_stone":{"xp":1}}
+            """));
+        var world = start(withAdvancementRules("""
+            {"minecraft:story/mine_stone":{"xp":0,"scope":"PLAYER"}}
+            """));
+        assertNull(world.advancementRewardCopy(UUID.randomUUID(), "minecraft:story/mine_stone"));
+        assertNull(world.advancementRewardCopy(UUID.randomUUID(), AdvancementReward.COMPASS_IN_STONE));
+        assertTrue(world.settings().advancementRewards().containsKey("minecraft:story/mine_stone"));
+    }
+
+    private static FrontierSettings withAdvancementRules(String rules) throws IOException {
+        var settings = new com.google.gson.Gson().toJsonTree(defaults()).getAsJsonObject();
+        settings.add("advancementRewards", com.google.gson.JsonParser.parseString(rules));
+        return ProgressFiles.readSettings(new StringReader(settings.toString()));
+    }
+
+    @Test
     void eachNamedDifficultyAwardsOnlyItsOwnMasteryAtCompletion() throws IOException {
         for (Difficulty preset : Difficulty.values()) {
             var world = start(defaults().withDifficulty(preset));

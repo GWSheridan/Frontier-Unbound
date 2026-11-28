@@ -13,6 +13,10 @@ public final class FrontierNotice {
         return Component.translatableWithFallback(MESSAGE, "%s · %s", heading, detail);
     }
 
+    public static Component advancementReward(Component title, long reward) {
+        return message(Component.translatable("frontierunbound.notice.advancement_reward", reward), title);
+    }
+
     public static Component dimensionExpanded(String dimension, int width) {
         return message(Component.translatable("frontierunbound.notice.expanded"),
             Component.translatable("frontierunbound.dimensions.notice.width", dimension, width));
