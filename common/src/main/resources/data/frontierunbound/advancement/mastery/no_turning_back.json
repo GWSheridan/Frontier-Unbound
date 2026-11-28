@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:progression/unbound",
+  "display": {
+    "icon": {
+      "id": "minecraft:iron_door"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.mastery.no_turning_back.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.mastery.no_turning_back.description"
+    },
+    "frame": "challenge",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "frontier_goal": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

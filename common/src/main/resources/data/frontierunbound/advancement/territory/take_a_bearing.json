@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:territory/wider_horizon",
+  "display": {
+    "icon": {
+      "id": "minecraft:spyglass"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.territory.take_a_bearing.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.territory.take_a_bearing.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "frontier_goal": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

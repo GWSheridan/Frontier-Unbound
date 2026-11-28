@@ -10,6 +10,7 @@ import io.github.gwsheridan.frontierunbound.progression.ProgressOverview;
 import io.github.gwsheridan.frontierunbound.progression.ProgressFiles;
 import io.github.gwsheridan.frontierunbound.progression.TerritoryBounds;
 import io.github.gwsheridan.frontierunbound.progression.UpgradeDefinition;
+import io.github.gwsheridan.frontierunbound.progression.WorldAdvancements;
 import io.github.gwsheridan.frontierunbound.progression.WorldProgress;
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -19,6 +20,7 @@ import java.nio.file.Path;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -481,6 +483,9 @@ public final class FrontierServer {
             awardOnce(player, "dimension/" + id, progress.settings().reward(Activity.DIMENSION, id, id, tag -> false));
         }
         flush();
+        if (id.equals(DimensionRules.NETHER) && WorldAdvancements.netherExpanded(progress)) {
+            syncWorldAdvancements();
+        }
         syncDashboard(player, ProgressOverview.from(progress));
         return true;
     }
@@ -701,6 +706,9 @@ public final class FrontierServer {
             travel.applyBorder(progress, level);
             var message = FrontierNotice.dimensionExpanded(dimension, after.bounds(rule).width());
             level.players().forEach(p -> p.sendOverlayMessage(message));
+            if (dimension.equals(DimensionRules.NETHER) && before.step() == 0) {
+                syncWorldAdvancements();
+            }
         }
         return credited;
     }
@@ -716,12 +724,13 @@ public final class FrontierServer {
         int previousWidth = progress.width();
         String previousStage = progress.stage().stage();
         boolean expansionReady = expansionReady();
+        boolean netherExpanded = WorldAdvancements.netherExpanded(progress);
         long credited = credit.getAsLong();
         dirty |= credited > 0;
         if (credited > 0) {
             travel.applyBorders(progress);
         }
-        updateTerritory(previousWidth, previousStage, expansionReady);
+        updateTerritory(previousWidth, previousStage, expansionReady, netherExpanded);
         return credited;
     }
 
@@ -729,10 +738,11 @@ public final class FrontierServer {
         int previousWidth = progress.width();
         String previousStage = progress.stage().stage();
         boolean expansionReady = expansionReady();
+        boolean netherExpanded = WorldAdvancements.netherExpanded(progress);
         progress.changeDifficulty(selected, confirmed);
         dirty = true;
         travel.applyBorders(progress);
-        updateTerritory(previousWidth, previousStage, expansionReady);
+        updateTerritory(previousWidth, previousStage, expansionReady, netherExpanded);
     }
 
     public void expand(TerritoryBounds.Edge edge, int expectedAllocation) throws IOException {
@@ -779,13 +789,14 @@ public final class FrontierServer {
             syncDashboard(player, overview);
             player.sendOverlayMessage(message);
         }
+        syncWorldAdvancements();
     }
 
     private boolean expansionReady() {
         return progress.directionalExpansionReady() || progress.chunkUnlockReady();
     }
 
-    private void updateTerritory(int previousWidth, String previousStage, boolean wasReady) {
+    private void updateTerritory(int previousWidth, String previousStage, boolean wasReady, boolean netherWasExpanded) {
         boolean expanded = progress.width() != previousWidth;
         boolean reachedStage = !progress.stage().stage().equals(previousStage);
         if (expanded) {
@@ -805,21 +816,39 @@ public final class FrontierServer {
             var overview = ProgressOverview.from(progress);
             server.getPlayerList().getPlayers().forEach(player -> syncDashboard(player, overview));
         }
-        if (reachedStage) {
-            server.getPlayerList().getPlayers().forEach(this::syncAdvancements);
+        if (expanded || reachedStage || (!netherWasExpanded && WorldAdvancements.netherExpanded(progress))) {
+            syncWorldAdvancements();
+        }
+    }
+
+    private void syncWorldAdvancements() {
+        var completed = WorldAdvancements.completed(progress);
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            syncAdvancements(player, completed);
         }
     }
 
     private void syncAdvancements(ServerPlayer player) {
+        syncAdvancements(player, WorldAdvancements.completed(progress));
+    }
+
+    private void syncAdvancements(ServerPlayer player, List<String> completed) {
         var milestones = progress.settings().milestones();
         for (int index = 0; index <= progress.milestone(); index++) {
             String id = milestones.get(index).stage();
             if (id != null) {
-                var advancement = server.getAdvancements().get(Identifier.fromNamespaceAndPath(MOD_ID, "progression/" + id));
-                if (advancement != null && !player.getAdvancements().getOrStartProgress(advancement).isDone()) {
-                    player.getAdvancements().award(advancement, "frontier_stage");
-                }
+                grantAdvancement(player, "progression/" + id, "frontier_stage");
             }
+        }
+        for (String id : completed) {
+            grantAdvancement(player, id, "frontier_goal");
+        }
+    }
+
+    private void grantAdvancement(ServerPlayer player, String id, String criterion) {
+        var advancement = server.getAdvancements().get(Identifier.fromNamespaceAndPath(MOD_ID, id));
+        if (advancement != null && !player.getAdvancements().getOrStartProgress(advancement).isDone()) {
+            player.getAdvancements().award(advancement, criterion);
         }
     }
 

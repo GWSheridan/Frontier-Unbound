@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:nexus/foundations_of_power",
+  "display": {
+    "icon": {
+      "id": "minecraft:smithing_table"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.nexus.a_place_for_every_tool.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.nexus.a_place_for_every_tool.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "frontier_goal": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

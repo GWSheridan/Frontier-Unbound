@@ -1,0 +1,26 @@
+{
+  "parent": "frontierunbound:progression/origins",
+  "display": {
+    "icon": {
+      "id": "frontierunbound:nexus_basic"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.nexus.compass_in_stone.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.nexus.compass_in_stone.description"
+    },
+    "frame": "task",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "craft_nexus": {
+      "trigger": "minecraft:recipe_crafted",
+      "conditions": {
+        "recipes": "frontierunbound:nexus_basic"
+      }
+    }
+  }
+}

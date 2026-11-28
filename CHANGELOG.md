@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.14
+
+- Expanded the native Frontier Unbound advancement tab with nine goals for claiming territory, crafting a Nexus, buying shared upgrades, and expanding the managed Nether.
+- Added No Turning Back and Uncompromising for completing a permanently locked world, including a dedicated Legendary goal.
+- Existing worlds gain shared advancements for milestones already recorded in their save.
+
 ## 0.1.0-alpha.13
 
 - Added the craftable Ancient Frontier Nexus with an animated amber face.

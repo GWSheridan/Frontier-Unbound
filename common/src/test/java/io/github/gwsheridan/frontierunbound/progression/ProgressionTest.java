@@ -24,6 +24,63 @@ class ProgressionTest {
     @TempDir Path directory;
 
     @Test
+    void sharedTerritoryGoalsUseActualAllocatedLand() throws IOException {
+        var classic = start(defaults());
+        assertFalse(WorldAdvancements.completed(classic).contains("territory/wider_horizon"));
+        classic.award(null, 2);
+        assertEquals(List.of("territory/wider_horizon"), WorldAdvancements.completed(classic));
+
+        var directional = start(defaults().withExpansionMode(FrontierSettings.ExpansionMode.DIRECTIONAL));
+        directional.award(null, 2);
+        assertTrue(WorldAdvancements.completed(directional).isEmpty());
+        assertEquals(List.of("territory/wider_horizon", "territory/take_a_bearing"),
+            WorldAdvancements.completed(directional.expandedCopy(TerritoryBounds.Edge.EAST, 1)));
+
+        var chunked = start(defaults().withExpansionMode(FrontierSettings.ExpansionMode.CHUNK));
+        chunked.award(null, 8);
+        assertTrue(WorldAdvancements.completed(chunked).isEmpty());
+        var origin = chunked.originChunk();
+        chunked = chunked.claimedCopy(origin, 2);
+        assertEquals(List.of("territory/wider_horizon"), WorldAdvancements.completed(chunked));
+        chunked = chunked.claimedCopy(new ChunkCell(origin.x() + 1, origin.z()), 6);
+        assertEquals(List.of("territory/wider_horizon", "territory/plot_by_plot"), WorldAdvancements.completed(chunked));
+    }
+
+    @Test
+    void upgradeGoalsCountBranchesAndBackfillFromTheSavedWorld() throws IOException {
+        var world = start(defaults());
+        world.award(null, 200);
+        world = world.purchasedUpgradeCopy("prospectors_ledger", 20, NexusTier.BASIC);
+        world = world.purchasedUpgradeCopy("deep_survey", 45, NexusTier.REINFORCED);
+        world = world.purchasedUpgradeCopy("harvest_records", 20, NexusTier.BASIC);
+        assertTrue(WorldAdvancements.completed(world).contains("nexus/foundations_of_power"));
+        assertFalse(WorldAdvancements.completed(world).contains("nexus/a_place_for_every_tool"));
+        world = world.purchasedUpgradeCopy("vanguard_discipline", 65, NexusTier.ADVANCED);
+        Path save = directory.resolve("advancement-backfill.json");
+        ProgressFiles.writeWorld(save, world);
+        var completed = WorldAdvancements.completed(ProgressFiles.readWorld(save));
+        assertTrue(completed.contains("nexus/a_place_for_every_tool"));
+        assertFalse(completed.contains("nexus/compass_in_stone"));
+    }
+
+    @Test
+    void masteryGoalsRequireTheFinalMilestoneAndThePermanentLock() throws IOException {
+        var base = defaults().withDifficulty(Difficulty.LEGENDARY);
+        var unlocked = start(base);
+        unlocked.award(null, Long.MAX_VALUE);
+        assertFalse(WorldAdvancements.completed(unlocked).contains("mastery/no_turning_back"));
+        var normal = start(lock(base.withDifficulty(Difficulty.NORMAL), FrontierSettings.LockMode.PERMANENT));
+        normal.award(null, Long.MAX_VALUE);
+        assertTrue(WorldAdvancements.completed(normal).contains("mastery/no_turning_back"));
+        assertFalse(WorldAdvancements.completed(normal).contains("mastery/uncompromising"));
+        var legendary = start(lock(base, FrontierSettings.LockMode.PERMANENT));
+        assertFalse(WorldAdvancements.completed(legendary).contains("mastery/no_turning_back"));
+        legendary.award(null, Long.MAX_VALUE);
+        assertTrue(WorldAdvancements.completed(legendary).contains("mastery/no_turning_back"));
+        assertTrue(WorldAdvancements.completed(legendary).contains("mastery/uncompromising"));
+    }
+
+    @Test
     void defaultsHaveTenStagesAndAllEarlyWidthMilestones() throws IOException {
         var settings = defaults();
         assertEquals(10, settings.milestones().stream().filter(milestone -> milestone.stage() != null).count());

@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:progression/origins",
+  "display": {
+    "icon": {
+      "id": "minecraft:lodestone"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.dimensions.charted_depths.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.dimensions.charted_depths.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "frontier_goal": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}
