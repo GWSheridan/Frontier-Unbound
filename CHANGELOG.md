@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.19
+
+- Added three personal Building advancements for workshop equipment, architectural details, and lighting.
+- Added three personal Exploration advancements for distance from the starting column, visiting river and ocean biomes, and reaching high ground in a mountain biome.
+- The six goals use Frontier notifications and can be given optional one-time FXP rewards in the advancement editor.
+
 ## 0.1.0-alpha.18
 
 - Added nine personal survival advancements for rewarded ore mining, mature crop harvests, and hostile mob combat in unlocked Overworld territory.

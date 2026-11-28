@@ -1,0 +1,29 @@
+{
+  "parent": "frontierunbound:building/a_place_to_work",
+  "display": {
+    "icon": {
+      "id": "minecraft:glass_pane"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.building.framed_and_glazed.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.building.framed_and_glazed.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "door": {
+      "trigger": "minecraft:impossible"
+    },
+    "stairs": {
+      "trigger": "minecraft:impossible"
+    },
+    "pane": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

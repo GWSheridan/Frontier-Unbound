@@ -553,11 +553,15 @@ public final class FrontierServer {
 
     private void observe(ServerPlayer player) {
         ServerLevel level = player.level();
-        if (!inTerritory(level, player.blockPosition())) {
+        BlockPos position = player.blockPosition();
+        if (!inTerritory(level, position)) {
             return;
         }
         String dimension = level.dimension().identifier().toString();
-        var biome = level.getBiome(player.blockPosition());
+        var biome = level.getBiome(position);
+        if (level == server.overworld()) {
+            SurvivalAdvancements.explored(player, position, progress.origin(), biome);
+        }
         biome.unwrapKey().ifPresent(key -> {
             String id = key.identifier().toString();
             Observation observation = new Observation(dimension, id);
@@ -578,6 +582,13 @@ public final class FrontierServer {
         if (progress != null && blockReward(Activity.MINE, level, state) > 0
             && progress.trackPlacement(level.dimension().identifier().toString(), pos.asLong())) {
             dirty = true;
+        }
+    }
+
+    public void built(ServerPlayer player, BlockPos pos, BlockState state) {
+        var level = player.level();
+        if (progress != null && eligible(player) && level == server.overworld() && inTerritory(level, pos)) {
+            SurvivalAdvancements.built(player, state);
         }
     }
 

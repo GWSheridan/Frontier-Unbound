@@ -13,7 +13,13 @@ public enum SurvivalGoal {
     FULL_BASKET("farming/full_basket"),
     HOLD_THE_LINE("combat/hold_the_line"),
     THREE_THREATS("combat/three_threats"),
-    COUNTERSHOT("combat/countershot");
+    COUNTERSHOT("combat/countershot"),
+    A_PLACE_TO_WORK("building/a_place_to_work"),
+    FRAMED_AND_GLAZED("building/framed_and_glazed"),
+    LIGHTS_ALONG_THE_WAY("building/lights_along_the_way"),
+    FIRST_TRAIL("exploration/first_trail"),
+    WATERS_EDGE("exploration/waters_edge"),
+    ABOVE_THE_TREE_LINE("exploration/above_the_tree_line");
 
     private static final Set<String> IDS = Arrays.stream(values())
         .map(goal -> "frontierunbound:" + goal.path()).collect(Collectors.toUnmodifiableSet());

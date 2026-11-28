@@ -1,10 +1,14 @@
 package io.github.gwsheridan.frontierunbound;
 
 import io.github.gwsheridan.frontierunbound.progression.SurvivalGoal;
+import io.github.gwsheridan.frontierunbound.progression.WorldProgress;
 import net.minecraft.advancements.AdvancementHolder;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.damagesource.DamageSource;
@@ -12,8 +16,10 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.entity.projectile.arrow.SpectralArrow;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.StainedGlassPaneBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
 final class SurvivalAdvancements {
@@ -81,6 +87,47 @@ final class SurvivalAdvancements {
             if (source.getDirectEntity() instanceof Arrow || source.getDirectEntity() instanceof SpectralArrow) {
                 grant(player, SurvivalGoal.COUNTERSHOT, "arrow");
             }
+        }
+    }
+
+    static void built(ServerPlayer player, BlockState state) {
+        var block = state.getBlock();
+        if (block == Blocks.CRAFTING_TABLE) {
+            grant(player, SurvivalGoal.A_PLACE_TO_WORK, "crafting_table");
+        } else if (block == Blocks.FURNACE) {
+            grant(player, SurvivalGoal.A_PLACE_TO_WORK, "furnace");
+        } else if (block == Blocks.CHEST) {
+            grant(player, SurvivalGoal.A_PLACE_TO_WORK, "chest");
+        } else if (state.is(BlockTags.WOODEN_DOORS)) {
+            grant(player, SurvivalGoal.FRAMED_AND_GLAZED, "door");
+        } else if (state.is(BlockTags.WOODEN_STAIRS)) {
+            grant(player, SurvivalGoal.FRAMED_AND_GLAZED, "stairs");
+        } else if (block == Blocks.GLASS_PANE || block instanceof StainedGlassPaneBlock) {
+            grant(player, SurvivalGoal.FRAMED_AND_GLAZED, "pane");
+        } else if (block == Blocks.TORCH || block == Blocks.WALL_TORCH
+            || block == Blocks.SOUL_TORCH || block == Blocks.SOUL_WALL_TORCH) {
+            grant(player, SurvivalGoal.LIGHTS_ALONG_THE_WAY, "torch");
+        } else if (block == Blocks.LANTERN || block == Blocks.SOUL_LANTERN) {
+            grant(player, SurvivalGoal.LIGHTS_ALONG_THE_WAY, "lantern");
+        } else if (state.is(BlockTags.CAMPFIRES)) {
+            grant(player, SurvivalGoal.LIGHTS_ALONG_THE_WAY, "campfire");
+        }
+    }
+
+    static void explored(ServerPlayer player, BlockPos pos, WorldProgress.Origin origin, Holder<Biome> biome) {
+        long dx = (long) pos.getX() - origin.x();
+        long dz = (long) pos.getZ() - origin.z();
+        if (dx * dx + dz * dz >= 64L * 64L) {
+            grant(player, SurvivalGoal.FIRST_TRAIL, "distance");
+        }
+        if (biome.is(BiomeTags.IS_RIVER)) {
+            grant(player, SurvivalGoal.WATERS_EDGE, "river");
+        }
+        if (biome.is(BiomeTags.IS_OCEAN)) {
+            grant(player, SurvivalGoal.WATERS_EDGE, "ocean");
+        }
+        if (pos.getY() >= 120 && biome.is(BiomeTags.IS_MOUNTAIN)) {
+            grant(player, SurvivalGoal.ABOVE_THE_TREE_LINE, "height");
         }
     }
 

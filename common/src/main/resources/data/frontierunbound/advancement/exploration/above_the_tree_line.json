@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:exploration/first_trail",
+  "display": {
+    "icon": {
+      "id": "minecraft:goat_horn"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.exploration.above_the_tree_line.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.exploration.above_the_tree_line.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "height": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

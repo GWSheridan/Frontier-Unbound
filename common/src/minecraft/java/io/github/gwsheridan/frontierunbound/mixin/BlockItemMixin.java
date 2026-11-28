@@ -2,6 +2,7 @@ package io.github.gwsheridan.frontierunbound.mixin;
 
 import io.github.gwsheridan.frontierunbound.FrontierServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.block.state.BlockState;
@@ -25,6 +26,9 @@ abstract class BlockItemMixin {
             FrontierServer frontier = FrontierServer.get(level.getServer());
             if (frontier != null) {
                 frontier.placed(level, context.getClickedPos(), state);
+                if (context.getPlayer() instanceof ServerPlayer player) {
+                    frontier.built(player, context.getClickedPos(), state);
+                }
             }
         }
     }

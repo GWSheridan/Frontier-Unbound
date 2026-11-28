@@ -1,0 +1,26 @@
+{
+  "parent": "frontierunbound:exploration/first_trail",
+  "display": {
+    "icon": {
+      "id": "minecraft:oak_boat"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.exploration.waters_edge.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.exploration.waters_edge.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "river": {
+      "trigger": "minecraft:impossible"
+    },
+    "ocean": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}
