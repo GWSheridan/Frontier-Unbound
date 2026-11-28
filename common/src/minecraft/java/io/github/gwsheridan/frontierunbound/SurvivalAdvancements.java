@@ -262,7 +262,14 @@ final class SurvivalAdvancements {
         }
     }
 
-    static void used(ServerPlayer player, BlockPos pos, FrontierServer.BlockUseSnapshot snapshot, BlockState after) {
+    static boolean calmHoneyHarvest(ServerLevel level, BlockPos pos, BlockState before, BlockState after) {
+        return before.getBlock() instanceof BeehiveBlock && after.is(before.getBlock())
+            && before.getValue(BeehiveBlock.HONEY_LEVEL) == BeehiveBlock.MAX_HONEY_LEVELS
+            && after.getValue(BeehiveBlock.HONEY_LEVEL) == 0 && CampfireBlock.isSmokeyPos(level, pos);
+    }
+
+    static void used(ServerPlayer player, BlockPos pos, FrontierServer.BlockUseSnapshot snapshot, BlockState after,
+                     boolean calmHoneyHarvest) {
         var before = snapshot.state();
         var level = player.level();
         if (before.is(Blocks.CHISELED_BOOKSHELF) && after.is(Blocks.CHISELED_BOOKSHELF)
@@ -338,9 +345,7 @@ final class SurvivalAdvancements {
         } else if (snapshot.item() == Items.BONE_MEAL && before.getBlock() instanceof CropBlock crop
             && after.is(before.getBlock()) && !crop.isMaxAge(before) && crop.isMaxAge(after)) {
             grant(player, SurvivalGoal.A_LITTLE_ENCOURAGEMENT, "ripe_crop");
-        } else if (before.getBlock() instanceof BeehiveBlock && after.is(before.getBlock())
-            && before.getValue(BeehiveBlock.HONEY_LEVEL) == BeehiveBlock.MAX_HONEY_LEVELS
-            && after.getValue(BeehiveBlock.HONEY_LEVEL) == 0 && CampfireBlock.isSmokeyPos(player.level(), pos)) {
+        } else if (calmHoneyHarvest) {
             if (snapshot.item() == Items.SHEARS) {
                 grant(player, SurvivalGoal.CALM_HARVEST, "honeycomb");
             } else if (snapshot.item() == Items.GLASS_BOTTLE) {

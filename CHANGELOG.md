@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-alpha.47
+
+- Added Apiary Rounds, Track Layers, Pearl Relay, Nether Wart Harvest, and Wither Watch.
+- The Dashboard now lists 20 shared world challenges. Previous rules, counts, and completions carry over.
+
 ## 0.1.0-alpha.46
 
 - Added Ironworks, Shield Line, Waystone Network, Gilded Exchange, and End City Sweep.

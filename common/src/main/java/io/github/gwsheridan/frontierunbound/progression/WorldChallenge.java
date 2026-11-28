@@ -19,7 +19,12 @@ public enum WorldChallenge {
     SHIELD_LINE("shield_line", 16, 70),
     WAYSTONES("waystone_network", 4, 130),
     PIGLIN_OFFERS("gilded_exchange", 12, 90),
-    END_SHULKERS("end_city_sweep", 8, 150);
+    END_SHULKERS("end_city_sweep", 8, 150),
+    HONEY("apiary_rounds", 12, 75),
+    RAIL_CHUNKS("track_layers", 8, 100),
+    PEARL_TRAVEL("pearl_relay", 6, 110),
+    NETHER_WART("nether_wart_harvest", 24, 90),
+    WITHER("wither_watch", 1, 300);
 
     public static final List<WorldChallenge> CATALOG = List.of(values());
     public static final List<String> WORKSTATION_IDS = List.of(

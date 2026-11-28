@@ -65,9 +65,11 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BaseRailBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.level.block.NetherWartBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -668,6 +670,10 @@ public final class FrontierServer {
             if (progress.recordChallengeWorkstation(BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString())) {
                 challengeRecorded(WorldChallenge.WORKSHOPS);
             }
+            if (state.getBlock() instanceof BaseRailBlock
+                && progress.recordChallengeChunk(WorldChallenge.RAIL_CHUNKS, ChunkCell.at(pos.getX(), pos.getZ()))) {
+                challengeRecorded(WorldChallenge.RAIL_CHUNKS);
+            }
         } else if (level.dimension().equals(Level.END) && progress.dimension(DimensionRules.END) != null) {
             SurvivalAdvancements.builtEnd(player, pos, state);
         }
@@ -715,7 +721,7 @@ public final class FrontierServer {
             long dx = (long) pos.getX() - progress.origin().x();
             long dz = (long) pos.getZ() - progress.origin().z();
             if (dx * dx + dz * dz >= WAYSTONE_DISTANCE * WAYSTONE_DISTANCE
-                && progress.recordChallengeWaystone(ChunkCell.at(pos.getX(), pos.getZ()))) {
+                && progress.recordChallengeChunk(WorldChallenge.WAYSTONES, ChunkCell.at(pos.getX(), pos.getZ()))) {
                 challengeRecorded(WorldChallenge.WAYSTONES);
             }
             return;
@@ -776,6 +782,7 @@ public final class FrontierServer {
             double dz = player.getZ() - start.z;
             if (dx * dx + dz * dz >= 24 * 24) {
                 grantAdvancement(player, SurvivalGoal.PEARL_TRAVERSE.path(), "pearl_distance");
+                recordChallenge(WorldChallenge.PEARL_TRAVEL);
             }
         }
     }
@@ -791,7 +798,11 @@ public final class FrontierServer {
             return;
         }
         if (level == server.overworld()) {
-            SurvivalAdvancements.used(player, pos, snapshot, result);
+            boolean calmHoneyHarvest = SurvivalAdvancements.calmHoneyHarvest(level, pos, snapshot.state(), result);
+            SurvivalAdvancements.used(player, pos, snapshot, result, calmHoneyHarvest);
+            if (calmHoneyHarvest && snapshot.item() == Items.GLASS_BOTTLE) {
+                recordChallenge(WorldChallenge.HONEY);
+            }
         } else if (level.dimension().equals(Level.NETHER) && progress.dimension(DimensionRules.NETHER) != null) {
             SurvivalAdvancements.usedNether(player, snapshot, result);
         }
@@ -868,9 +879,12 @@ public final class FrontierServer {
             } else if (!placed && snapshot.correctTool() && oldState.is(CHALLENGE_ORES)) {
                 recordChallenge(WorldChallenge.ORES);
             }
-        } else if (level.dimension() == Level.NETHER && !placed && snapshot.correctTool()
-            && oldState.is(CHALLENGE_NETHER_ORES)) {
-            recordChallenge(WorldChallenge.NETHER_ORES);
+        } else if (level.dimension() == Level.NETHER) {
+            if (!placed && snapshot.correctTool() && oldState.is(CHALLENGE_NETHER_ORES)) {
+                recordChallenge(WorldChallenge.NETHER_ORES);
+            } else if (oldState.is(Blocks.NETHER_WART) && oldState.getValue(NetherWartBlock.AGE) == NetherWartBlock.MAX_AGE) {
+                recordChallenge(WorldChallenge.NETHER_WART);
+            }
         }
     }
 
@@ -1036,6 +1050,9 @@ public final class FrontierServer {
         award(player, upgraded);
         if (sameLevel && entity.level() == server.overworld() && entity instanceof Enemy) {
             recordChallenge(WorldChallenge.HOSTILES);
+            if (type == EntityTypes.WITHER) {
+                recordChallenge(WorldChallenge.WITHER);
+            }
         } else if (sameLevel && entity.level().dimension() == Level.END && type == EntityTypes.SHULKER) {
             recordChallenge(WorldChallenge.END_SHULKERS);
         }

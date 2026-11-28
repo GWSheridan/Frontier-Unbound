@@ -22,7 +22,12 @@
     "shield_line": {"target": 16, "xp": 70},
     "waystone_network": {"target": 4, "xp": 130},
     "gilded_exchange": {"target": 12, "xp": 90},
-    "end_city_sweep": {"target": 8, "xp": 150}
+    "end_city_sweep": {"target": 8, "xp": 150},
+    "apiary_rounds": {"target": 12, "xp": 75},
+    "track_layers": {"target": 8, "xp": 100},
+    "pearl_relay": {"target": 6, "xp": 110},
+    "nether_wart_harvest": {"target": 24, "xp": 90},
+    "wither_watch": {"target": 1, "xp": 300}
   },
   "startingWidth": 1,
   "maximumWidth": 59999968,
