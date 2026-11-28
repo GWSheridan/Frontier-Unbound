@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:dimensions/the_end_unfolds",
+  "display": {
+    "icon": {
+      "id": "minecraft:end_crystal"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.dimensions.boundless_horizons.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.dimensions.boundless_horizons.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "frontier_goal": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

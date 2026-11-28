@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.32
+
+- Added Fortune in Action for triggering the Nexus mining bonus, Foundry Output for the first shared furnace payout, and Wayfinder's Charter for owning a Nether milestone discount and expanding the managed Nether.
+- Added A Fixed Point for binding lodestone compasses in both managed dimensions, Void Glide for elytra flight above the End void, and Boundless Horizons for reaching the final managed Nether and End expansion.
+- The three personal goals support optional one-time FXP rewards. The shared goals recognize saved world progress.
+
 ## 0.1.0-alpha.31
 
 - Added Bridgewright for a straight slab span over water, Waterline Works for placing waterlogged wooden stairs and fences, and Light on Demand for lighting a redstone lamp with a lever mounted on it.

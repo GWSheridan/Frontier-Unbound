@@ -50,6 +50,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.SlabType;
+import net.minecraft.world.level.levelgen.Heightmap;
 
 final class SurvivalAdvancements {
     private static final TagKey<Block> DIAMOND_ORES = TagKey.create(Registries.BLOCK, Identifier.withDefaultNamespace("diamond_ores"));
@@ -560,6 +561,10 @@ final class SurvivalAdvancements {
                 grant(player, SurvivalGoal.OUTER_ISLANDS, "highlands");
             } else if (biome.is(Biomes.END_BARRENS)) {
                 grant(player, SurvivalGoal.OUTER_ISLANDS, "barrens");
+            }
+            var level = player.level();
+            if (player.isFallFlying() && level.getHeight(Heightmap.Types.WORLD_SURFACE, pos.getX(), pos.getZ()) == level.getMinY()) {
+                grant(player, SurvivalGoal.VOID_GLIDE, "over_void");
             }
         }
     }

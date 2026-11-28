@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:nexus/ancient_investment",
+  "display": {
+    "icon": {
+      "id": "minecraft:emerald"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.nexus.fortune_in_action.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.nexus.fortune_in_action.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "fortune_bonus": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

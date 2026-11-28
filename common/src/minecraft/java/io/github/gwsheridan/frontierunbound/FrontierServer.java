@@ -495,7 +495,7 @@ public final class FrontierServer {
         if (!travel.permitsArrival(progress, level, player.position()) || !FrontierDimensionTravel.safe(level, player.position(), player)) {
             return false;
         }
-        int expandedDimensions = WorldAdvancements.expandedDimensionCount(progress);
+        int dimensionGoals = WorldAdvancements.dimensionGoalCount(progress);
         BlockPos pos = player.blockPosition();
         if (!progress.enterDimension(id, new WorldProgress.Origin(pos.getX(), pos.getY(), pos.getZ()))) {
             return false;
@@ -506,7 +506,7 @@ public final class FrontierServer {
             awardOnce(player, "dimension/" + id, progress.settings().reward(Activity.DIMENSION, id, id, tag -> false));
         }
         flush();
-        if (WorldAdvancements.expandedDimensionCount(progress) > expandedDimensions) {
+        if (WorldAdvancements.dimensionGoalCount(progress) > dimensionGoals) {
             syncWorldAdvancements();
         }
         syncDashboard(player, ProgressOverview.from(progress));
@@ -645,7 +645,25 @@ public final class FrontierServer {
 
     public void furnaceCompleted(ServerLevel level, BlockPos pos, String recipe) {
         if (progress != null && level == server.overworld() && inTerritory(level, pos)) {
-            awardWorld(() -> progress.awardFurnace(recipe, level.getGameTime()));
+            boolean hadReward = progress.hasEarnedFurnaceReward();
+            if (awardWorld(() -> progress.awardFurnace(recipe, level.getGameTime())) > 0 && !hadReward) {
+                syncWorldAdvancements();
+            }
+        }
+    }
+
+    public void lodestoneBound(ServerPlayer player, BlockPos pos) {
+        var level = player.level();
+        if (progress == null || !eligible(player) || !inTerritory(level, pos)) {
+            return;
+        }
+        String dimension = FrontierDimensionTravel.id(level);
+        if (progress.dimension(dimension) != null) {
+            switch (dimension) {
+                case DimensionRules.NETHER -> grantAdvancement(player, SurvivalGoal.A_FIXED_POINT.path(), "nether");
+                case DimensionRules.END -> grantAdvancement(player, SurvivalGoal.A_FIXED_POINT.path(), "end");
+                default -> { }
+            }
         }
     }
 
@@ -695,11 +713,17 @@ public final class FrontierServer {
             awardOnce(player, "origin/survey", Math.max(0, firstExpansion - current));
         } else {
             reward = upgradedReward(level, activity, reward);
+            boolean fortuneBonus = false;
             if (reward > 0 && activity == Activity.MINE && level == server.overworld()
                 && oldState.is(FORTUNE_ORES)) {
-                reward = progress.fortuneReward(reward, () -> level.getRandom().nextInt(100));
+                long boosted = progress.fortuneReward(reward, () -> level.getRandom().nextInt(100));
+                fortuneBonus = boosted > reward;
+                reward = boosted;
             }
             award(player, reward);
+            if (fortuneBonus) {
+                grantAdvancement(player, SurvivalGoal.FORTUNE_IN_ACTION.path(), "fortune_bonus");
+            }
             if (reward > 0 && level == server.overworld()) {
                 if (harvested) {
                     SurvivalAdvancements.harvested(player, pos, oldState);
@@ -836,7 +860,7 @@ public final class FrontierServer {
         if (rule == null || before == null || rule.mode() == DimensionRules.Mode.SHARED) {
             throw new IllegalStateException("An independent or linked dimension must be visited before adding local FXP.");
         }
-        int expandedDimensions = WorldAdvancements.expandedDimensionCount(progress);
+        int dimensionGoals = WorldAdvancements.dimensionGoalCount(progress);
         long credited = progress.awardDimension(dimension, amount);
         dirty |= credited > 0;
         var after = progress.dimension(dimension);
@@ -844,7 +868,7 @@ public final class FrontierServer {
             travel.applyBorder(progress, level);
             var message = FrontierNotice.dimensionExpanded(dimension, after.bounds(rule).width());
             level.players().forEach(p -> p.sendOverlayMessage(message));
-            if (WorldAdvancements.expandedDimensionCount(progress) > expandedDimensions) {
+            if (WorldAdvancements.dimensionGoalCount(progress) > dimensionGoals) {
                 syncWorldAdvancements();
             }
         }
@@ -866,13 +890,13 @@ public final class FrontierServer {
         int previousWidth = progress.width();
         String previousStage = progress.stage().stage();
         boolean expansionReady = expansionReady();
-        int expandedDimensions = WorldAdvancements.expandedDimensionCount(progress);
+        int dimensionGoals = WorldAdvancements.dimensionGoalCount(progress);
         long credited = credit.getAsLong();
         dirty |= credited > 0 && !saved;
         if (credited > 0) {
             travel.applyBorders(progress);
         }
-        updateTerritory(previousWidth, previousStage, expansionReady, expandedDimensions);
+        updateTerritory(previousWidth, previousStage, expansionReady, dimensionGoals);
         return credited;
     }
 
@@ -880,11 +904,11 @@ public final class FrontierServer {
         int previousWidth = progress.width();
         String previousStage = progress.stage().stage();
         boolean expansionReady = expansionReady();
-        int expandedDimensions = WorldAdvancements.expandedDimensionCount(progress);
+        int dimensionGoals = WorldAdvancements.dimensionGoalCount(progress);
         progress.changeDifficulty(selected, confirmed);
         dirty = true;
         travel.applyBorders(progress);
-        updateTerritory(previousWidth, previousStage, expansionReady, expandedDimensions);
+        updateTerritory(previousWidth, previousStage, expansionReady, dimensionGoals);
     }
 
     public void expand(TerritoryBounds.Edge edge, int expectedAllocation) throws IOException {
@@ -938,7 +962,7 @@ public final class FrontierServer {
         return progress.directionalExpansionReady() || progress.chunkUnlockReady();
     }
 
-    private void updateTerritory(int previousWidth, String previousStage, boolean wasReady, int expandedDimensions) {
+    private void updateTerritory(int previousWidth, String previousStage, boolean wasReady, int dimensionGoals) {
         boolean expanded = progress.width() != previousWidth;
         boolean reachedStage = !progress.stage().stage().equals(previousStage);
         if (expanded) {
@@ -958,7 +982,7 @@ public final class FrontierServer {
             var overview = ProgressOverview.from(progress);
             server.getPlayerList().getPlayers().forEach(player -> syncDashboard(player, overview));
         }
-        if (expanded || reachedStage || WorldAdvancements.expandedDimensionCount(progress) > expandedDimensions) {
+        if (expanded || reachedStage || WorldAdvancements.dimensionGoalCount(progress) > dimensionGoals) {
             syncWorldAdvancements();
         }
     }

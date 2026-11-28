@@ -44,12 +44,22 @@ public final class WorldAdvancements {
             if (ownedUpgrades.stream().map(UpgradeDefinition::tier).distinct().count() == NexusTier.values().length) {
                 completed.add("nexus/upgrade_ladder");
             }
+            if (netherExpanded(progress) && ownedUpgrades.stream()
+                .anyMatch(upgrade -> upgrade.effect() == UpgradeDefinition.Effect.NETHER_MILESTONE_DISCOUNT)) {
+                completed.add("nexus/wayfinders_charter");
+            }
+        }
+        if (progress.hasEarnedFurnaceReward()) {
+            completed.add("nexus/foundry_output");
         }
         if (netherExpanded(progress)) {
             completed.add("dimensions/charted_depths");
         }
         if (expanded(progress, DimensionRules.END)) {
             completed.add("dimensions/the_end_unfolds");
+        }
+        if (bothDimensionsAtMaximum(progress)) {
+            completed.add("dimensions/boundless_horizons");
         }
         var mastered = progress.masteredDifficulty();
         if (mastered != null) {
@@ -70,6 +80,20 @@ public final class WorldAdvancements {
 
     public static int expandedDimensionCount(WorldProgress progress) {
         return (netherExpanded(progress) ? 1 : 0) + (expanded(progress, DimensionRules.END) ? 1 : 0);
+    }
+
+    public static int dimensionGoalCount(WorldProgress progress) {
+        return expandedDimensionCount(progress) + (bothDimensionsAtMaximum(progress) ? 1 : 0);
+    }
+
+    private static boolean bothDimensionsAtMaximum(WorldProgress progress) {
+        return atMaximum(progress, DimensionRules.NETHER) && atMaximum(progress, DimensionRules.END);
+    }
+
+    private static boolean atMaximum(WorldProgress progress, String id) {
+        var rule = progress.settings().dimensions().rule(id);
+        var state = progress.dimension(id);
+        return rule != null && state != null && state.step() > 0 && state.step() == rule.steps().size() - 1;
     }
 
     public static boolean netherExpanded(WorldProgress progress) {

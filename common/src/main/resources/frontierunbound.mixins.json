@@ -6,6 +6,7 @@
   "mixins": [
     "AbstractFurnaceBlockEntityMixin",
     "BlockItemMixin",
+    "CompassItemMixin",
     "DedicatedServerMixin",
     "EndPortalMixin",
     "EntityTeleportMixin",

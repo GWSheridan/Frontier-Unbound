@@ -321,6 +321,10 @@ public final class WorldProgress {
         return settings.furnaceRewards().dailyCap() - used;
     }
 
+    public boolean hasEarnedFurnaceReward() {
+        return furnaceBudget != null;
+    }
+
     public long awardFurnace(String recipe, long gameTime) {
         if (!settings.furnaceRewards().recipes().contains(recipe)) {
             return 0;

@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:dimensions/the_far_shore",
+  "display": {
+    "icon": {
+      "id": "minecraft:elytra"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.dimensions.void_glide.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.dimensions.void_glide.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "over_void": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

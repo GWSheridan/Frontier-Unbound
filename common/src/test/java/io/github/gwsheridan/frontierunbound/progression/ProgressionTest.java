@@ -508,10 +508,19 @@ class ProgressionTest {
 
         world.award(null, 200);
         assertEquals(2, WorldAdvancements.expandedDimensionCount(world));
+        assertEquals(2, WorldAdvancements.dimensionGoalCount(world));
+        assertFalse(WorldAdvancements.completed(world).contains("dimensions/boundless_horizons"));
+        world.awardDimension(DimensionRules.NETHER, 29_499);
+        assertEquals(2, WorldAdvancements.dimensionGoalCount(world));
+        world.awardDimension(DimensionRules.NETHER, 1);
+        assertEquals(3, WorldAdvancements.dimensionGoalCount(world));
         Path save = directory.resolve("dimension-goals.json");
         ProgressFiles.writeWorld(save, world);
-        assertTrue(WorldAdvancements.completed(ProgressFiles.readWorld(save)).contains("dimensions/the_end_unfolds"));
+        var completed = WorldAdvancements.completed(ProgressFiles.readWorld(save));
+        assertTrue(completed.contains("dimensions/the_end_unfolds"));
+        assertTrue(completed.contains("dimensions/boundless_horizons"));
         assertFalse(AdvancementReward.accepts("frontierunbound:dimensions/the_end_unfolds"));
+        assertFalse(AdvancementReward.accepts("frontierunbound:dimensions/boundless_horizons"));
     }
 
     @Test
@@ -704,7 +713,9 @@ class ProgressionTest {
         assertEquals(0, world.awardFurnace(copper, 36_000));
         var foundry = world.purchasedUpgradeCopy("foundry_charter", 110, NexusTier.ANCIENT);
         assertEquals(0, foundry.awardFurnace("minecraft:stone", 36_000));
+        assertFalse(WorldAdvancements.completed(foundry).contains("nexus/foundry_output"));
         assertEquals(2, foundry.awardFurnace(copper, 36_000));
+        assertTrue(WorldAdvancements.completed(foundry).contains("nexus/foundry_output"));
         var purchased = foundry.purchasedUpgradeCopy("prospectors_luck", 100, NexusTier.ANCIENT);
         for (int i = 0; i < 59; i++) {
             assertEquals(2, purchased.awardFurnace(iron, 36_000));
@@ -718,6 +729,7 @@ class ProgressionTest {
         assertEquals(0, loaded.awardFurnace(iron, 100));
         assertEquals(0, loaded.furnaceRemaining(47_999));
         assertEquals(120, loaded.furnaceRemaining(48_000));
+        assertTrue(WorldAdvancements.completed(loaded).contains("nexus/foundry_output"));
         assertEquals(2, loaded.awardFurnace(iron, 48_000));
         assertEquals(118, loaded.furnaceRemaining(48_000));
     }
@@ -755,6 +767,7 @@ class ProgressionTest {
         world.award(null, 119);
         assertEquals(500, DimensionOverview.from(DimensionRules.NETHER, world).nextXp());
         var early = world.purchasedUpgradeCopy("nether_wayfinding", 90, NexusTier.ENCHANTED);
+        assertFalse(WorldAdvancements.completed(early).contains("nexus/wayfinders_charter"));
         assertFalse(early.canEnter(DimensionRules.NETHER));
         assertEquals(120, DimensionOverview.from(DimensionRules.NETHER, early).entryXp());
         assertEquals(400, DimensionOverview.from(DimensionRules.NETHER, early).nextXp());
@@ -764,7 +777,9 @@ class ProgressionTest {
         assertTrue(world.enterDimension(DimensionRules.NETHER, new WorldProgress.Origin(0, 64, 0)));
         world.awardDimension(DimensionRules.NETHER, 450);
         assertEquals(64, DimensionOverview.from(DimensionRules.NETHER, world).width());
+        assertFalse(WorldAdvancements.completed(world).contains("nexus/wayfinders_charter"));
         var expanded = world.purchasedUpgradeCopy("nether_wayfinding", 90, NexusTier.ENCHANTED);
+        assertTrue(WorldAdvancements.completed(expanded).contains("nexus/wayfinders_charter"));
         assertEquals(96, DimensionOverview.from(DimensionRules.NETHER, expanded).width());
         assertEquals(1200, DimensionOverview.from(DimensionRules.NETHER, expanded).nextXp());
         assertEquals(450, expanded.dimension(DimensionRules.NETHER).spendable());

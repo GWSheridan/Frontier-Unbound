@@ -76,6 +76,7 @@ public enum SurvivalGoal {
     OUTPOST_NEXUS("nexus/outpost_nexus"),
     NEXUS_WORKSHOP("nexus/nexus_workshop"),
     NEXUS_SALVAGER("nexus/nexus_salvager"),
+    FORTUNE_IN_ACTION("nexus/fortune_in_action"),
     EMBER_CROSSING("dimensions/ember_crossing"),
     THE_FAR_SHORE("dimensions/the_far_shore"),
     NETHER_FIELD_NOTES("dimensions/nether_field_notes"),
@@ -87,6 +88,8 @@ public enum SurvivalGoal {
     SHELLBREAKER("dimensions/shellbreaker"),
     CHORUS_GARDENER("dimensions/chorus_gardener"),
     OUTER_ISLANDS("dimensions/outer_islands"),
+    A_FIXED_POINT("dimensions/a_fixed_point"),
+    VOID_GLIDE("dimensions/void_glide"),
     SAFE_PASSAGE("dimensions/safe_passage");
 
     private static final Set<String> IDS = Arrays.stream(values())
