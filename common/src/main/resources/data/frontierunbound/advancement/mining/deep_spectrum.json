@@ -1,0 +1,26 @@
+{
+  "parent": "frontierunbound:mining/first_vein",
+  "display": {
+    "icon": {
+      "id": "minecraft:lapis_lazuli"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.mining.deep_spectrum.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.mining.deep_spectrum.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "redstone": {
+      "trigger": "minecraft:impossible"
+    },
+    "lapis": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

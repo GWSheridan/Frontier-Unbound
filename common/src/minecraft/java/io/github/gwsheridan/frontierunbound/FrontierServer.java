@@ -633,10 +633,13 @@ public final class FrontierServer {
         }
     }
 
-    public void mined(ServerPlayer player, BlockPos pos, BlockState oldState, boolean correctTool) {
+    public record MiningSnapshot(BlockState state, boolean correctTool, boolean silkTouch) {}
+
+    public void mined(ServerPlayer player, BlockPos pos, MiningSnapshot snapshot) {
         if (progress == null) {
             return;
         }
+        BlockState oldState = snapshot.state();
         ServerLevel level = player.level();
         boolean placed = progress.removePlacement(level.dimension().identifier().toString(), pos.asLong());
         dirty |= placed;
@@ -645,7 +648,7 @@ public final class FrontierServer {
         }
         boolean harvested = oldState.getBlock() instanceof CropBlock crop && crop.isMaxAge(oldState);
         Activity activity = harvested ? Activity.HARVEST : Activity.MINE;
-        long reward = harvested || (!placed && correctTool) ? blockReward(activity, level, oldState) : 0;
+        long reward = harvested || (!placed && snapshot.correctTool()) ? blockReward(activity, level, oldState) : 0;
         var origin = progress.origin();
         if (!placed && level == server.overworld() && progress.width() == 1 && progress.depth() == 1
             && pos.getX() == origin.x() && pos.getZ() == origin.z() && pos.getY() == origin.y() - 1) {
@@ -663,9 +666,9 @@ public final class FrontierServer {
             award(player, reward);
             if (reward > 0 && level == server.overworld()) {
                 if (harvested) {
-                    SurvivalAdvancements.harvested(player, oldState);
+                    SurvivalAdvancements.harvested(player, pos, oldState);
                 } else {
-                    SurvivalAdvancements.mined(player, oldState);
+                    SurvivalAdvancements.mined(player, oldState, snapshot.silkTouch());
                 }
             }
         }
@@ -701,7 +704,7 @@ public final class FrontierServer {
             tag -> type.builtInRegistryHolder().is(TagKey.create(Registries.ENTITY_TYPE, Identifier.parse(tag))));
         award(player, entity.level() == player.level() ? upgradedReward(player.level(), Activity.KILL, xp) : xp);
         if (xp > 0 && entity instanceof Enemy && entity.level() == server.overworld() && player.level() == entity.level()) {
-            SurvivalAdvancements.killed(player, type, source);
+            SurvivalAdvancements.killed(player, entity, source);
         }
     }
 

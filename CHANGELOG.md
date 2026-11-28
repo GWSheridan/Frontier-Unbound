@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-alpha.21
+
+- Added six personal survival advancements covering deepslate ores, Silk Touch, irrigated harvests, sniffer seeds, and two new combat conditions.
+- Mining criteria use the tool held before the block breaks. The new goals support optional one-time FXP through the advancement editor.
+
 ## 0.1.0-alpha.20
 
 - Added four personal advancements for crafting the Reinforced, Advanced, Enchanted, and Ancient Frontier Nexus.

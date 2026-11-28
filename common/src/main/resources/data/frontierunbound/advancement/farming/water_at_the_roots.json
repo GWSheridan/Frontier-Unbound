@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:farming/first_harvest",
+  "display": {
+    "icon": {
+      "id": "minecraft:water_bucket"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.farming.water_at_the_roots.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.farming.water_at_the_roots.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "hydrated_crop": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -1,16 +1,18 @@
 package io.github.gwsheridan.frontierunbound.mixin;
 
-import com.mojang.datafixers.util.Pair;
 import io.github.gwsheridan.frontierunbound.FrontierServer;
+import io.github.gwsheridan.frontierunbound.FrontierServer.MiningSnapshot;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.ServerPlayerGameMode;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
@@ -25,7 +27,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(ServerPlayerGameMode.class)
 abstract class ServerPlayerGameModeMixin {
     @Shadow @Final protected ServerPlayer player;
-    @Unique private final Deque<Pair<BlockState, Boolean>> frontierBreaks = new ArrayDeque<>();
+    @Unique private final Deque<MiningSnapshot> frontierBreaks = new ArrayDeque<>();
 
     @Inject(method = "destroyBlock", at = @At("HEAD"), cancellable = true)
     private void frontierCaptureBreak(BlockPos pos, CallbackInfoReturnable<Boolean> result) {
@@ -34,16 +36,19 @@ abstract class ServerPlayerGameModeMixin {
             return;
         }
         BlockState state = player.level().getBlockState(pos);
-        frontierBreaks.push(Pair.of(state, player.hasCorrectToolForDrops(state)));
+        boolean correctTool = player.hasCorrectToolForDrops(state);
+        boolean silkTouch = correctTool && state.is(BlockTags.ORES) && player.getMainHandItem().getEnchantments().keySet()
+            .stream().anyMatch(enchantment -> enchantment.is(Enchantments.SILK_TOUCH));
+        frontierBreaks.push(new MiningSnapshot(state, correctTool, silkTouch));
     }
 
     @Inject(method = "destroyBlock", at = @At("RETURN"))
     private void frontierFinishBreak(BlockPos pos, CallbackInfoReturnable<Boolean> result) {
         var snapshot = frontierBreaks.pop();
-        if (result.getReturnValueZ() && player.level().getBlockState(pos).getBlock() != snapshot.getFirst().getBlock()) {
+        if (result.getReturnValueZ() && player.level().getBlockState(pos).getBlock() != snapshot.state().getBlock()) {
             FrontierServer frontier = FrontierServer.get(player.level().getServer());
             if (frontier != null) {
-                frontier.mined(player, pos, snapshot.getFirst(), snapshot.getSecond());
+                frontier.mined(player, pos, snapshot);
             }
         }
     }

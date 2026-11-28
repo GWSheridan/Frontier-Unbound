@@ -10,15 +10,18 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.entity.projectile.arrow.SpectralArrow;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.FarmlandBlock;
 import net.minecraft.world.level.block.StainedGlassPaneBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -28,7 +31,7 @@ final class SurvivalAdvancements {
 
     private SurvivalAdvancements() {}
 
-    static void mined(ServerPlayer player, BlockState state) {
+    static void mined(ServerPlayer player, BlockState state, boolean silkTouch) {
         if (!state.is(BlockTags.ORES)) {
             return;
         }
@@ -44,13 +47,25 @@ final class SurvivalAdvancements {
         }
         if (state.is(DIAMOND_ORES)) {
             grant(player, SurvivalGoal.RARE_FINDS, "diamond");
+            if (silkTouch) {
+                grant(player, SurvivalGoal.HANDLE_WITH_CARE, "diamond");
+            }
         }
         if (state.is(EMERALD_ORES)) {
             grant(player, SurvivalGoal.RARE_FINDS, "emerald");
         }
+        if (state.is(Blocks.DEEPSLATE_REDSTONE_ORE)) {
+            grant(player, SurvivalGoal.DEEP_SPECTRUM, "redstone");
+        } else if (state.is(Blocks.DEEPSLATE_LAPIS_ORE)) {
+            grant(player, SurvivalGoal.DEEP_SPECTRUM, "lapis");
+        }
     }
 
-    static void harvested(ServerPlayer player, BlockState state) {
+    static void harvested(ServerPlayer player, BlockPos pos, BlockState state) {
+        var soil = player.level().getBlockState(pos.below());
+        if (soil.is(Blocks.FARMLAND) && soil.getValue(FarmlandBlock.MOISTURE) == FarmlandBlock.MAX_MOISTURE) {
+            grant(player, SurvivalGoal.WATER_AT_THE_ROOTS, "hydrated_crop");
+        }
         grant(player, SurvivalGoal.FIRST_HARVEST, "crop");
         var plant = state.getBlock();
         if (plant == Blocks.WHEAT) {
@@ -76,12 +91,22 @@ final class SurvivalAdvancements {
         }
     }
 
-    static void killed(ServerPlayer player, EntityType<?> type, DamageSource source) {
+    static void killed(ServerPlayer player, LivingEntity entity, DamageSource source) {
         grant(player, SurvivalGoal.HOLD_THE_LINE, "hostile");
+        var level = player.level();
+        long daytime = Math.floorMod(level.getOverworldClockTime(), 24_000L);
+        if (daytime >= 13_000 && daytime < 23_000 && level.canSeeSky(entity.blockPosition())) {
+            grant(player, SurvivalGoal.NIGHT_WATCH, "night_kill");
+        }
+        var type = entity.getType();
         if (type == EntityTypes.ZOMBIE) {
             grant(player, SurvivalGoal.THREE_THREATS, "zombie");
         } else if (type == EntityTypes.CREEPER) {
             grant(player, SurvivalGoal.THREE_THREATS, "creeper");
+            if (source.is(DamageTypes.PLAYER_ATTACK) && source.getDirectEntity() == player
+                && player.getMainHandItem().is(ItemTags.SWORDS) && player.distanceToSqr(entity) <= 9.0) {
+                grant(player, SurvivalGoal.CLOSE_QUARTERS, "creeper_melee");
+            }
         } else if (type == EntityTypes.SKELETON) {
             grant(player, SurvivalGoal.THREE_THREATS, "skeleton");
             if (source.getDirectEntity() instanceof Arrow || source.getDirectEntity() instanceof SpectralArrow) {
@@ -111,6 +136,10 @@ final class SurvivalAdvancements {
             grant(player, SurvivalGoal.LIGHTS_ALONG_THE_WAY, "lantern");
         } else if (state.is(BlockTags.CAMPFIRES)) {
             grant(player, SurvivalGoal.LIGHTS_ALONG_THE_WAY, "campfire");
+        } else if (block == Blocks.TORCHFLOWER_CROP) {
+            grant(player, SurvivalGoal.HEIRLOOM_PLOT, "torchflower");
+        } else if (block == Blocks.PITCHER_CROP) {
+            grant(player, SurvivalGoal.HEIRLOOM_PLOT, "pitcher");
         }
     }
 
