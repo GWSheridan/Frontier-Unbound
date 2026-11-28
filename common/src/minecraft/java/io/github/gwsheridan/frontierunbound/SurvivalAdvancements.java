@@ -20,6 +20,7 @@ import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.equine.Horse;
+import net.minecraft.world.entity.monster.Strider;
 import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.entity.projectile.arrow.SpectralArrow;
 import net.minecraft.world.entity.projectile.arrow.ThrownTrident;
@@ -79,6 +80,14 @@ final class SurvivalAdvancements {
             grant(player, SurvivalGoal.DEEP_SPECTRUM, "redstone");
         } else if (state.is(Blocks.DEEPSLATE_LAPIS_ORE)) {
             grant(player, SurvivalGoal.DEEP_SPECTRUM, "lapis");
+        }
+    }
+
+    static void minedNether(ServerPlayer player, BlockState state) {
+        if (state.is(Blocks.NETHER_QUARTZ_ORE)) {
+            grant(player, SurvivalGoal.EMBERS_IN_THE_ROCK, "quartz");
+        } else if (state.is(Blocks.ANCIENT_DEBRIS)) {
+            grant(player, SurvivalGoal.EMBERS_IN_THE_ROCK, "ancient_debris");
         }
     }
 
@@ -158,14 +167,16 @@ final class SurvivalAdvancements {
         }
     }
 
-    static void built(ServerPlayer player, BlockPos pos, BlockState state) {
+    static void built(ServerPlayer player, BlockPos pos, BlockState state, WorldProgress.Origin origin) {
         var block = state.getBlock();
         var level = player.level();
         if ((block == Blocks.HAY_BLOCK && CampfireBlock.isLitCampfire(level.getBlockState(pos.above())))
             || (CampfireBlock.isLitCampfire(state) && level.getBlockState(pos.below()).is(Blocks.HAY_BLOCK))) {
             grant(player, SurvivalGoal.SMOKE_SIGNAL, "hay_campfire");
         }
-        if (block == Blocks.CRAFTING_TABLE) {
+        if (block instanceof NexusBlock && reachedTrailDistance(pos, origin)) {
+            grant(player, SurvivalGoal.OUTPOST_NEXUS, "outpost");
+        } else if (block == Blocks.CRAFTING_TABLE) {
             grant(player, SurvivalGoal.A_PLACE_TO_WORK, "crafting_table");
         } else if (block == Blocks.FURNACE) {
             grant(player, SurvivalGoal.A_PLACE_TO_WORK, "furnace");
@@ -288,6 +299,9 @@ final class SurvivalAdvancements {
 
     static void exploredDimension(ServerPlayer player, BlockPos pos, WorldProgress.Origin origin, String dimension, Holder<Biome> biome) {
         if (dimension.equals(DimensionRules.NETHER)) {
+            if (player.getVehicle() instanceof Strider strider && strider.isInLava()) {
+                grant(player, SurvivalGoal.LAVA_FERRYMAN, "lava_ride");
+            }
             if (biome.is(Biomes.CRIMSON_FOREST)) {
                 grant(player, SurvivalGoal.NETHER_FIELD_NOTES, "crimson");
             } else if (biome.is(Biomes.WARPED_FOREST)) {

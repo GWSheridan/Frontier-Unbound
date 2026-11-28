@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:nexus/nexus_network",
+  "display": {
+    "icon": {
+      "id": "frontierunbound:nexus_reinforced"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.nexus.outpost_nexus.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.nexus.outpost_nexus.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "outpost": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

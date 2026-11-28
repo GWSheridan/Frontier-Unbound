@@ -43,6 +43,7 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.util.Prediction;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.Relative;
@@ -620,7 +621,7 @@ public final class FrontierServer {
     public void built(ServerPlayer player, BlockPos pos, BlockState state) {
         var level = player.level();
         if (progress != null && eligible(player) && level == server.overworld() && inTerritory(level, pos)) {
-            SurvivalAdvancements.built(player, pos, state);
+            SurvivalAdvancements.built(player, pos, state, progress.origin());
         }
     }
 
@@ -688,6 +689,9 @@ public final class FrontierServer {
                 } else {
                     SurvivalAdvancements.mined(player, pos, snapshot);
                 }
+            } else if (reward > 0 && !harvested && level.dimension().equals(Level.NETHER)
+                && progress.dimension(DimensionRules.NETHER) != null) {
+                SurvivalAdvancements.minedNether(player, oldState);
             }
         }
     }
@@ -721,8 +725,13 @@ public final class FrontierServer {
             player.level().dimension().identifier().toString(),
             tag -> type.builtInRegistryHolder().is(TagKey.create(Registries.ENTITY_TYPE, Identifier.parse(tag))));
         award(player, entity.level() == player.level() ? upgradedReward(player.level(), Activity.KILL, xp) : xp);
-        if (xp > 0 && entity instanceof Enemy && entity.level() == server.overworld() && player.level() == entity.level()) {
-            SurvivalAdvancements.killed(player, entity, source);
+        if (xp > 0 && entity instanceof Enemy && entity.level() == player.level()) {
+            if (entity.level() == server.overworld()) {
+                SurvivalAdvancements.killed(player, entity, source);
+            } else if (type == EntityTypes.SHULKER && player.level().dimension().equals(Level.END)
+                && progress.dimension(DimensionRules.END) != null) {
+                grantAdvancement(player, SurvivalGoal.SHELLBREAKER.path(), "shulker");
+            }
         }
     }
 

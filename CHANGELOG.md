@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.26
+
+- Added Outpost Nexus for placing a Nexus at least 64 horizontal blocks from the starting column.
+- Added The Whole Branch for owning every upgrade in a branch with multiple upgrades and Upgrade Ladder for owning an upgrade from each Nexus tier. Both shared goals recognize saved world purchases.
+- Added Embers in the Rock for mining Nether quartz ore and ancient debris, Lava Ferryman for riding a strider in lava, and Shellbreaker for defeating a shulker in the managed End.
+
 ## 0.1.0-alpha.25
 
 - Added Working Entrance for pairing an iron door with a stone pressure plate, Smoke Signal for building a lit campfire on hay, and Town Square for placing a bell, decorated pot, and banner.

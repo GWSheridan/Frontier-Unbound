@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:nexus/branch_builder",
+  "display": {
+    "icon": {
+      "id": "minecraft:rail"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.nexus.the_whole_branch.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.nexus.the_whole_branch.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "frontier_goal": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

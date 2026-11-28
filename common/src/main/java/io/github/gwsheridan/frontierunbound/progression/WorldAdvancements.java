@@ -2,6 +2,8 @@ package io.github.gwsheridan.frontierunbound.progression;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 public final class WorldAdvancements {
     private WorldAdvancements() {}
@@ -24,7 +26,8 @@ public final class WorldAdvancements {
         var ownedUpgrades = settings.upgrades().stream().filter(upgrade -> progress.ownsUpgrade(upgrade.id())).toList();
         if (!ownedUpgrades.isEmpty()) {
             completed.add("nexus/foundations_of_power");
-            if (ownedUpgrades.stream().map(UpgradeDefinition::branch).distinct().count() >= 3) {
+            var ownedBranches = countByBranch(ownedUpgrades);
+            if (ownedBranches.size() >= 3) {
                 completed.add("nexus/a_place_for_every_tool");
             }
             if (ownedUpgrades.stream().anyMatch(upgrade -> !upgrade.requires().isEmpty())) {
@@ -32,6 +35,14 @@ public final class WorldAdvancements {
             }
             if (ownedUpgrades.stream().anyMatch(upgrade -> upgrade.tier() == NexusTier.ANCIENT)) {
                 completed.add("nexus/ancient_investment");
+            }
+            var configuredBranches = countByBranch(settings.upgrades());
+            if (ownedBranches.entrySet().stream().anyMatch(branch -> branch.getValue() >= 2
+                && branch.getValue().equals(configuredBranches.get(branch.getKey())))) {
+                completed.add("nexus/the_whole_branch");
+            }
+            if (ownedUpgrades.stream().map(UpgradeDefinition::tier).distinct().count() == NexusTier.values().length) {
+                completed.add("nexus/upgrade_ladder");
             }
         }
         if (netherExpanded(progress)) {
@@ -51,6 +62,10 @@ public final class WorldAdvancements {
             }
         }
         return completed;
+    }
+
+    private static Map<UpgradeDefinition.Branch, Long> countByBranch(List<UpgradeDefinition> upgrades) {
+        return upgrades.stream().collect(Collectors.groupingBy(UpgradeDefinition::branch, Collectors.counting()));
     }
 
     public static int expandedDimensionCount(WorldProgress progress) {

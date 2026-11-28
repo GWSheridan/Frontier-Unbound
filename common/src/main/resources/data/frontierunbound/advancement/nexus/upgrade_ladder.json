@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:nexus/ancient_investment",
+  "display": {
+    "icon": {
+      "id": "minecraft:gold_ingot"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.nexus.upgrade_ladder.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.nexus.upgrade_ladder.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "frontier_goal": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

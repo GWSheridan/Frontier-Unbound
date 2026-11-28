@@ -204,9 +204,10 @@ class ProgressionTest {
     @Test
     void upgradeGoalsCountBranchesAndBackfillFromTheSavedWorld() throws IOException {
         var world = start(defaults());
-        world.award(null, 310);
+        world.award(null, 400);
         world = world.purchasedUpgradeCopy("prospectors_ledger", 20, NexusTier.BASIC);
         assertFalse(WorldAdvancements.completed(world).contains("nexus/branch_builder"));
+        assertFalse(WorldAdvancements.completed(world).contains("nexus/the_whole_branch"));
         world = world.purchasedUpgradeCopy("deep_survey", 45, NexusTier.REINFORCED);
         world = world.purchasedUpgradeCopy("harvest_records", 20, NexusTier.BASIC);
         assertTrue(WorldAdvancements.completed(world).contains("nexus/foundations_of_power"));
@@ -214,12 +215,16 @@ class ProgressionTest {
         assertFalse(WorldAdvancements.completed(world).contains("nexus/ancient_investment"));
         world = world.purchasedUpgradeCopy("vanguard_discipline", 65, NexusTier.ADVANCED);
         world = world.purchasedUpgradeCopy("foundry_charter", 110, NexusTier.ANCIENT);
+        assertFalse(WorldAdvancements.completed(world).contains("nexus/upgrade_ladder"));
+        world = world.purchasedUpgradeCopy("frontier_ward", 80, NexusTier.ENCHANTED);
         Path save = directory.resolve("advancement-backfill.json");
         ProgressFiles.writeWorld(save, world);
         var completed = WorldAdvancements.completed(ProgressFiles.readWorld(save));
         assertTrue(completed.contains("nexus/a_place_for_every_tool"));
         assertTrue(completed.contains("nexus/branch_builder"));
         assertTrue(completed.contains("nexus/ancient_investment"));
+        assertTrue(completed.contains("nexus/the_whole_branch"));
+        assertTrue(completed.contains("nexus/upgrade_ladder"));
         assertFalse(completed.contains("nexus/compass_in_stone"));
     }
 

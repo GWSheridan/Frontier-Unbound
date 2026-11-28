@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:dimensions/ember_crossing",
+  "display": {
+    "icon": {
+      "id": "minecraft:warped_fungus_on_a_stick"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.dimensions.lava_ferryman.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.dimensions.lava_ferryman.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "lava_ride": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

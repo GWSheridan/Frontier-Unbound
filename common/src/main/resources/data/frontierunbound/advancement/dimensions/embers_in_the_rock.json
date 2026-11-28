@@ -1,0 +1,26 @@
+{
+  "parent": "frontierunbound:dimensions/ember_crossing",
+  "display": {
+    "icon": {
+      "id": "minecraft:ancient_debris"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.dimensions.embers_in_the_rock.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.dimensions.embers_in_the_rock.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "quartz": {
+      "trigger": "minecraft:impossible"
+    },
+    "ancient_debris": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}
