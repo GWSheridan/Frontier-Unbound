@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:combat/hold_the_line",
+  "display": {
+    "icon": {
+      "id": "minecraft:shield"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.combat.arrow_guard.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.combat.arrow_guard.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "skeleton_arrow": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

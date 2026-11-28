@@ -49,6 +49,9 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.animal.sheep.Sheep;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.projectile.hurtingprojectile.LargeFireball;
 import net.minecraft.world.entity.Relative;
@@ -746,6 +749,7 @@ public final class FrontierServer {
                 SurvivalAdvancements.minedNexus(player, nexus);
             }
             SurvivalAdvancements.minedCrystal(player, pos, snapshot);
+            SurvivalAdvancements.minedObsidian(player, snapshot);
             SurvivalAdvancements.harvestedProduce(player, pos, snapshot);
         }
         boolean harvested = oldState.getBlock() instanceof CropBlock crop && crop.isMaxAge(oldState);
@@ -802,6 +806,31 @@ public final class FrontierServer {
 
     private long upgradedReward(ServerLevel level, Activity activity, long reward) {
         return level == server.overworld() ? progress.improvedReward(activity, reward) : reward;
+    }
+
+    public void sheared(ServerPlayer player, Sheep sheep) {
+        var level = player.level();
+        if (progress != null && level == server.overworld() && eligible(player)
+            && sheep.level() == level && sheep.isSheared() && inTerritory(level, sheep.blockPosition())) {
+            grantAdvancement(player, SurvivalGoal.SHEPHERDS_TALLY.path(), sheep.getColor() == DyeColor.WHITE ? "white" : "coloured");
+        }
+    }
+
+    public void usedTotem(ServerPlayer player) {
+        var level = player.level();
+        if (progress != null && level == server.overworld() && eligible(player) && inTerritory(level, player.blockPosition())) {
+            grantAdvancement(player, SurvivalGoal.TOTEMS_PROMISE.path(), "lethal_hit");
+        }
+    }
+
+    public void blockedArrow(ServerPlayer player, DamageSource source) {
+        var level = player.level();
+        var shooter = source.getEntity();
+        if (progress != null && level == server.overworld() && eligible(player) && inTerritory(level, player.blockPosition())
+            && shooter != null && shooter.getType() == EntityTypes.SKELETON && shooter.level() == level
+            && source.getDirectEntity() instanceof AbstractArrow) {
+            grantAdvancement(player, SurvivalGoal.ARROW_GUARD.path(), "skeleton_arrow");
+        }
     }
 
     public float protectedDamage(ServerPlayer player, ServerLevel level, DamageSource source, float damage) {

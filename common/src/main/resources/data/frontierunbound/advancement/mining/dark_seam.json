@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:mining/first_vein",
+  "display": {
+    "icon": {
+      "id": "minecraft:coal"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.mining.dark_seam.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.mining.dark_seam.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "dark_ore": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

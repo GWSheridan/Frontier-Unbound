@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:combat/hold_the_line",
+  "display": {
+    "icon": {
+      "id": "minecraft:totem_of_undying"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.combat.totems_promise.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.combat.totems_promise.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "lethal_hit": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

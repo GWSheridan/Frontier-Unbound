@@ -1,0 +1,26 @@
+{
+  "parent": "frontierunbound:farming/first_harvest",
+  "display": {
+    "icon": {
+      "id": "minecraft:shears"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.farming.shepherds_tally.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.farming.shepherds_tally.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "white": {
+      "trigger": "minecraft:impossible"
+    },
+    "coloured": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

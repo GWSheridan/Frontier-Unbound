@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:farming/first_harvest",
+  "display": {
+    "icon": {
+      "id": "minecraft:composter"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.farming.compost_cycle.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.farming.compost_cycle.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "bone_meal": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

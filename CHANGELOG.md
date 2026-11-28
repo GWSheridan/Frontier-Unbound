@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-alpha.36
+
+- Added Dark Seam for mining eligible ore under cover at zero block light and Obsidian Pair for harvesting ordinary and crying obsidian.
+- Added Shepherd's Tally for shearing white and coloured sheep and Compost Cycle for collecting bone meal from a ready composter.
+- Added Totem's Promise for surviving lethal damage with a Totem of Undying and Arrow Guard for blocking a skeleton's arrow with a shield.
+- All six personal goals support optional one-time FXP rewards.
+
 ## 0.1.0-alpha.35
 
 - Added Three Trades for earning upgraded Mining, Agriculture, and Combat FXP, Ward at Work for surviving a qualifying reduced hit, and Hastened Access for opening an Ancient Nexus with Haste II or stronger.

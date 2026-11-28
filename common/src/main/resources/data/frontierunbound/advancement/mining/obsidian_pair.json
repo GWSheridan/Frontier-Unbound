@@ -1,0 +1,26 @@
+{
+  "parent": "frontierunbound:mining/first_vein",
+  "display": {
+    "icon": {
+      "id": "minecraft:crying_obsidian"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.mining.obsidian_pair.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.mining.obsidian_pair.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "obsidian": {
+      "trigger": "minecraft:impossible"
+    },
+    "crying_obsidian": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

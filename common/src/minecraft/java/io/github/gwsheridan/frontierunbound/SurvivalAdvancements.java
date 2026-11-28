@@ -37,6 +37,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.BeehiveBlock;
@@ -45,6 +46,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.CaveVines;
+import net.minecraft.world.level.block.ComposterBlock;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.FarmlandBlock;
@@ -76,6 +78,11 @@ final class SurvivalAdvancements {
             return;
         }
         grant(player, SurvivalGoal.FIRST_VEIN, "ore");
+        var level = player.level();
+        var miner = player.blockPosition();
+        if (!level.canSeeSky(miner) && level.getBrightness(LightLayer.BLOCK, miner) == 0) {
+            grant(player, SurvivalGoal.DARK_SEAM, "dark_ore");
+        }
         if (snapshot.pickaxe() && snapshot.lastDurability() && player.getMainHandItem().isEmpty()) {
             grant(player, SurvivalGoal.THE_LAST_CHIP, "pickaxe_broke");
         }
@@ -152,6 +159,17 @@ final class SurvivalAdvancements {
         }
     }
 
+    static void minedObsidian(ServerPlayer player, FrontierServer.MiningSnapshot snapshot) {
+        if (!snapshot.correctTool() || !snapshot.pickaxe()) {
+            return;
+        }
+        if (snapshot.state().is(Blocks.OBSIDIAN)) {
+            grant(player, SurvivalGoal.OBSIDIAN_PAIR, "obsidian");
+        } else if (snapshot.state().is(Blocks.CRYING_OBSIDIAN)) {
+            grant(player, SurvivalGoal.OBSIDIAN_PAIR, "crying_obsidian");
+        }
+    }
+
     static void usedNether(ServerPlayer player, FrontierServer.BlockUseSnapshot snapshot, BlockState after) {
         var before = snapshot.state();
         if (snapshot.item() == Items.GLOWSTONE && before.is(Blocks.RESPAWN_ANCHOR) && after.is(Blocks.RESPAWN_ANCHOR)
@@ -164,6 +182,10 @@ final class SurvivalAdvancements {
     static void used(ServerPlayer player, BlockPos pos, FrontierServer.BlockUseSnapshot snapshot, BlockState after) {
         var before = snapshot.state();
         var level = player.level();
+        if (before.is(Blocks.COMPOSTER) && before.getValue(ComposterBlock.LEVEL) == ComposterBlock.READY
+            && after.is(Blocks.COMPOSTER) && after.getValue(ComposterBlock.LEVEL) == ComposterBlock.MIN_LEVEL) {
+            grant(player, SurvivalGoal.COMPOST_CYCLE, "bone_meal");
+        }
         if (before.is(Blocks.JUKEBOX) && !before.getValue(JukeboxBlock.HAS_RECORD)
             && after.is(Blocks.JUKEBOX) && after.getValue(JukeboxBlock.HAS_RECORD)
             && level.getBlockEntity(pos) instanceof JukeboxBlockEntity jukebox && jukebox.getSongPlayer().isPlaying()) {
