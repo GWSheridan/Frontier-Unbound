@@ -1,0 +1,26 @@
+{
+  "parent": "frontierunbound:exploration/first_trail",
+  "display": {
+    "icon": {
+      "id": "minecraft:cherry_sapling"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.exploration.petals_and_pale_oaks.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.exploration.petals_and_pale_oaks.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "cherry_grove": {
+      "trigger": "minecraft:impossible"
+    },
+    "pale_garden": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

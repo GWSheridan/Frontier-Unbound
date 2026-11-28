@@ -20,6 +20,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.AttachedStemBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.BlockHitResult;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -97,7 +98,23 @@ abstract class ServerPlayerGameModeMixin {
             result.setReturnValue(InteractionResult.FAIL);
             return;
         }
-        frontierUses.push(new BlockUseSnapshot(serverLevel.getBlockState(pos), stack.getItem(), stack.is(ItemTags.HOES)));
+        var state = serverLevel.getBlockState(pos);
+        frontierUses.push(new BlockUseSnapshot(state, stack.getItem(), stack.is(ItemTags.HOES),
+            frontierUnlitLamp(serverLevel, pos, state)));
+    }
+
+    @Unique
+    private static BlockPos frontierUnlitLamp(ServerLevel level, BlockPos pos, BlockState state) {
+        if (!state.is(Blocks.LEVER) || state.getValue(BlockStateProperties.POWERED)) {
+            return null;
+        }
+        var support = switch (state.getValue(BlockStateProperties.ATTACH_FACE)) {
+            case FLOOR -> pos.below();
+            case CEILING -> pos.above();
+            case WALL -> pos.relative(state.getValue(BlockStateProperties.HORIZONTAL_FACING).getOpposite());
+        };
+        var lamp = level.getBlockState(support);
+        return lamp.is(Blocks.REDSTONE_LAMP) && !lamp.getValue(BlockStateProperties.LIT) ? support : null;
     }
 
     @Inject(method = "useItemOn", at = @At("RETURN"))

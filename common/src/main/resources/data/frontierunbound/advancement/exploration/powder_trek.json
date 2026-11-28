@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:exploration/above_the_tree_line",
+  "display": {
+    "icon": {
+      "id": "minecraft:leather_boots"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.exploration.powder_trek.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.exploration.powder_trek.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "leather_boots": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

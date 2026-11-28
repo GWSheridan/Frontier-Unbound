@@ -651,7 +651,7 @@ public final class FrontierServer {
 
     public record MiningSnapshot(BlockState state, boolean correctTool, boolean silkTouch, int fortune, boolean attachedGourd) {}
 
-    public record BlockUseSnapshot(BlockState state, Item item, boolean hoe) {}
+    public record BlockUseSnapshot(BlockState state, Item item, boolean hoe, BlockPos unlitLamp) {}
 
     public void used(ServerPlayer player, BlockPos pos, BlockUseSnapshot snapshot, BlockState result) {
         var level = player.level();

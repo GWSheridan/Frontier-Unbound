@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.31
+
+- Added Bridgewright for a straight slab span over water, Waterline Works for placing waterlogged wooden stairs and fences, and Light on Demand for lighting a redstone lamp with a lever mounted on it.
+- Added Ice Lane for riding a boat on packed or blue ice, Powder Trek for standing on powder snow in leather boots, and Petals and Pale Oaks for visiting a Cherry Grove and a Pale Garden.
+- All six personal goals support optional one-time FXP rewards.
+
 ## 0.1.0-alpha.30
 
 - Added Submerged Seam for mining eligible natural ore underwater and Rail Miner for mining eligible iron and gold ore from a minecart.

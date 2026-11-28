@@ -14,6 +14,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.damagesource.DamageSource;
@@ -42,10 +43,13 @@ import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.FarmlandBlock;
 import net.minecraft.world.level.block.RespawnAnchorBlock;
+import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.StainedGlassPaneBlock;
 import net.minecraft.world.level.block.SweetBerryBushBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.block.state.properties.SlabType;
 
 final class SurvivalAdvancements {
     private static final TagKey<Block> DIAMOND_ORES = TagKey.create(Registries.BLOCK, Identifier.withDefaultNamespace("diamond_ores"));
@@ -134,6 +138,14 @@ final class SurvivalAdvancements {
 
     static void used(ServerPlayer player, BlockPos pos, FrontierServer.BlockUseSnapshot snapshot, BlockState after) {
         var before = snapshot.state();
+        var unlitLamp = snapshot.unlitLamp();
+        if (unlitLamp != null && after.is(Blocks.LEVER) && after.getValue(BlockStateProperties.POWERED)
+            && player.level().getWorldBorder().isWithinBounds(unlitLamp)) {
+            var lamp = player.level().getBlockState(unlitLamp);
+            if (lamp.is(Blocks.REDSTONE_LAMP) && lamp.getValue(BlockStateProperties.LIT)) {
+                grant(player, SurvivalGoal.LIGHT_ON_DEMAND, "switched_on");
+            }
+        }
         if (before.is(Blocks.SWEET_BERRY_BUSH) && after.is(Blocks.SWEET_BERRY_BUSH)
             && before.getValue(SweetBerryBushBlock.AGE) == SweetBerryBushBlock.MAX_AGE
             && after.getValue(SweetBerryBushBlock.AGE) == 1) {
@@ -266,6 +278,17 @@ final class SurvivalAdvancements {
         if (completesNexusWorkshop(level, pos, block)) {
             grant(player, SurvivalGoal.NEXUS_WORKSHOP, "workshop");
         }
+        if (state.getOptionalValue(BlockStateProperties.WATERLOGGED).orElse(false)) {
+            if (state.is(BlockTags.WOODEN_STAIRS)) {
+                grant(player, SurvivalGoal.WATERLINE_WORKS, "stair");
+            } else if (state.is(BlockTags.WOODEN_FENCES)) {
+                grant(player, SurvivalGoal.WATERLINE_WORKS, "fence");
+            }
+        }
+        if (isBridgeSlab(level, pos, state)
+            && (hasBridgeSpan(level, pos, Direction.EAST) || hasBridgeSpan(level, pos, Direction.NORTH))) {
+            grant(player, SurvivalGoal.BRIDGEWRIGHT, "span");
+        }
         if (block instanceof NexusBlock && reachedTrailDistance(pos, origin)) {
             grant(player, SurvivalGoal.OUTPOST_NEXUS, "outpost");
         } else if (block == Blocks.CRAFTING_TABLE) {
@@ -328,6 +351,28 @@ final class SurvivalAdvancements {
         if (state.is(Blocks.CHORUS_FLOWER) && player.level().getBlockState(pos.below()).is(Blocks.END_STONE)) {
             grant(player, SurvivalGoal.CHORUS_GARDENER, "planted_flower");
         }
+    }
+
+    private static boolean hasBridgeSpan(ServerLevel level, BlockPos center, Direction direction) {
+        int needed = 4 - countBridgeSlabs(level, center, direction, 4);
+        return countBridgeSlabs(level, center, direction.getOpposite(), needed) == needed;
+    }
+
+    private static int countBridgeSlabs(ServerLevel level, BlockPos center, Direction direction, int limit) {
+        int count = 0;
+        for (int distance = 1; distance <= limit; distance++) {
+            var pos = center.relative(direction, distance);
+            if (!level.getWorldBorder().isWithinBounds(pos) || !isBridgeSlab(level, pos, level.getBlockState(pos))) {
+                break;
+            }
+            count++;
+        }
+        return count;
+    }
+
+    private static boolean isBridgeSlab(ServerLevel level, BlockPos pos, BlockState state) {
+        return state.is(BlockTags.WOODEN_SLABS) && state.getOptionalValue(SlabBlock.TYPE).orElse(SlabType.DOUBLE) != SlabType.DOUBLE
+            && level.getFluidState(pos.below()).is(FluidTags.WATER);
     }
 
     private static boolean completesNexusWorkshop(ServerLevel level, BlockPos pos, Block placed) {
@@ -471,6 +516,21 @@ final class SurvivalAdvancements {
             grant(player, SurvivalGoal.CAVE_SURVEY, "lush_caves");
         } else if (biome.is(Biomes.DRIPSTONE_CAVES)) {
             grant(player, SurvivalGoal.CAVE_SURVEY, "dripstone_caves");
+        }
+        if (player.getVehicle() instanceof AbstractBoat boat && boat.onGround()) {
+            var surface = player.level().getBlockState(boat.getOnPos());
+            if (surface.is(Blocks.PACKED_ICE) || surface.is(Blocks.BLUE_ICE)) {
+                grant(player, SurvivalGoal.ICE_LANE, "ice_boat");
+            }
+        }
+        if (player.onGround() && !player.isPassenger() && player.getItemBySlot(EquipmentSlot.FEET).is(Items.LEATHER_BOOTS)
+            && player.level().getBlockState(player.getOnPos()).is(Blocks.POWDER_SNOW)) {
+            grant(player, SurvivalGoal.POWDER_TREK, "leather_boots");
+        }
+        if (biome.is(Biomes.CHERRY_GROVE)) {
+            grant(player, SurvivalGoal.PETALS_AND_PALE_OAKS, "cherry_grove");
+        } else if (biome.is(Biomes.PALE_GARDEN)) {
+            grant(player, SurvivalGoal.PETALS_AND_PALE_OAKS, "pale_garden");
         }
     }
 

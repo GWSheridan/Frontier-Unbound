@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:building/signal_works",
+  "display": {
+    "icon": {
+      "id": "minecraft:redstone_lamp"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.building.light_on_demand.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.building.light_on_demand.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "switched_on": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}
