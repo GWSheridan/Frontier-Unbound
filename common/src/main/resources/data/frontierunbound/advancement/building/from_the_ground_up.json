@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:building/framed_and_glazed",
+  "display": {
+    "icon": {
+      "id": "minecraft:scaffolding"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.building.from_the_ground_up.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.building.from_the_ground_up.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "column": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -18,6 +18,7 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.entity.projectile.arrow.SpectralArrow;
+import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -115,7 +116,7 @@ final class SurvivalAdvancements {
         }
     }
 
-    static void built(ServerPlayer player, BlockState state) {
+    static void built(ServerPlayer player, BlockPos pos, BlockState state) {
         var block = state.getBlock();
         if (block == Blocks.CRAFTING_TABLE) {
             grant(player, SurvivalGoal.A_PLACE_TO_WORK, "crafting_table");
@@ -136,11 +137,34 @@ final class SurvivalAdvancements {
             grant(player, SurvivalGoal.LIGHTS_ALONG_THE_WAY, "lantern");
         } else if (state.is(BlockTags.CAMPFIRES)) {
             grant(player, SurvivalGoal.LIGHTS_ALONG_THE_WAY, "campfire");
+        } else if (block == Blocks.BLAST_FURNACE) {
+            grant(player, SurvivalGoal.SPECIALISTS_WORKSHOP, "blast_furnace");
+        } else if (block == Blocks.SMOKER) {
+            grant(player, SurvivalGoal.SPECIALISTS_WORKSHOP, "smoker");
+        } else if (block == Blocks.STONECUTTER) {
+            grant(player, SurvivalGoal.SPECIALISTS_WORKSHOP, "stonecutter");
+        } else if (block == Blocks.REPEATER) {
+            grant(player, SurvivalGoal.SIGNAL_WORKS, "repeater");
+        } else if (block == Blocks.COMPARATOR) {
+            grant(player, SurvivalGoal.SIGNAL_WORKS, "comparator");
+        } else if (block == Blocks.REDSTONE_LAMP) {
+            grant(player, SurvivalGoal.SIGNAL_WORKS, "lamp");
+        } else if (block == Blocks.SCAFFOLDING && completesScaffoldingColumn(player, pos)) {
+            grant(player, SurvivalGoal.FROM_THE_GROUND_UP, "column");
         } else if (block == Blocks.TORCHFLOWER_CROP) {
             grant(player, SurvivalGoal.HEIRLOOM_PLOT, "torchflower");
         } else if (block == Blocks.PITCHER_CROP) {
             grant(player, SurvivalGoal.HEIRLOOM_PLOT, "pitcher");
         }
+    }
+
+    private static boolean completesScaffoldingColumn(ServerPlayer player, BlockPos top) {
+        for (int below = 1; below < 6; below++) {
+            if (!player.level().getBlockState(top.below(below)).is(Blocks.SCAFFOLDING)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     static void explored(ServerPlayer player, BlockPos pos, WorldProgress.Origin origin, Holder<Biome> biome) {
@@ -157,6 +181,21 @@ final class SurvivalAdvancements {
         }
         if (pos.getY() >= 120 && biome.is(BiomeTags.IS_MOUNTAIN)) {
             grant(player, SurvivalGoal.ABOVE_THE_TREE_LINE, "height");
+        }
+        if (biome.is(BiomeTags.IS_FOREST)) {
+            grant(player, SurvivalGoal.FOREST_CIRCUIT, "forest");
+        }
+        if (biome.is(BiomeTags.IS_TAIGA)) {
+            grant(player, SurvivalGoal.FOREST_CIRCUIT, "taiga");
+        }
+        if (biome.is(BiomeTags.IS_JUNGLE)) {
+            grant(player, SurvivalGoal.FOREST_CIRCUIT, "jungle");
+        }
+        if (pos.getY() <= -40 && !player.level().canSeeSky(pos)) {
+            grant(player, SurvivalGoal.BELOW_THE_SURFACE, "depth");
+        }
+        if (biome.is(BiomeTags.IS_DEEP_OCEAN) && player.getVehicle() instanceof AbstractBoat) {
+            grant(player, SurvivalGoal.BLUEWATER_VOYAGE, "deep_ocean_boat");
         }
     }
 

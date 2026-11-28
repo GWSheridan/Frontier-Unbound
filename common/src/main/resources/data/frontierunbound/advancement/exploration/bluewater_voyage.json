@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:exploration/waters_edge",
+  "display": {
+    "icon": {
+      "id": "minecraft:oak_boat"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.exploration.bluewater_voyage.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.exploration.bluewater_voyage.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "deep_ocean_boat": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

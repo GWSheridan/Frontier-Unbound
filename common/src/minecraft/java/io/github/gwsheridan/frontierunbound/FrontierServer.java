@@ -611,7 +611,7 @@ public final class FrontierServer {
     public void built(ServerPlayer player, BlockPos pos, BlockState state) {
         var level = player.level();
         if (progress != null && eligible(player) && level == server.overworld() && inTerritory(level, pos)) {
-            SurvivalAdvancements.built(player, state);
+            SurvivalAdvancements.built(player, pos, state);
         }
     }
 

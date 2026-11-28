@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.22
+
+- Added three personal Building advancements for specialist workstations, redstone components, and a six-block scaffolding column.
+- Added three personal Exploration advancements for woodland biomes, underground depth, and boating in a deep ocean biome.
+- The six goals appear in the native Frontier advancement tab and support optional one-time FXP rewards.
+
 ## 0.1.0-alpha.21
 
 - Added six personal survival advancements covering deepslate ores, Silk Touch, irrigated harvests, sniffer seeds, and two new combat conditions.

@@ -1,0 +1,29 @@
+{
+  "parent": "frontierunbound:exploration/first_trail",
+  "display": {
+    "icon": {
+      "id": "minecraft:oak_sapling"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.exploration.forest_circuit.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.exploration.forest_circuit.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "forest": {
+      "trigger": "minecraft:impossible"
+    },
+    "taiga": {
+      "trigger": "minecraft:impossible"
+    },
+    "jungle": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}
