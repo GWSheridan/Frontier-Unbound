@@ -77,7 +77,7 @@ abstract class ServerPlayerGameModeMixin {
             result.setReturnValue(InteractionResult.FAIL);
             return;
         }
-        frontierUses.push(new BlockUseSnapshot(serverLevel.getBlockState(pos), stack.is(ItemTags.HOES)));
+        frontierUses.push(new BlockUseSnapshot(serverLevel.getBlockState(pos), stack.getItem(), stack.is(ItemTags.HOES)));
     }
 
     @Inject(method = "useItemOn", at = @At("RETURN"))

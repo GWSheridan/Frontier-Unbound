@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.27
+
+- Added A Coal Seam for mining eight eligible coal ores and Under Pressure for mining deepslate diamond ore at Y −48 or lower.
+- Added Calm Harvest for collecting honeycomb and bottled honey with campfire smoke, and A Little Encouragement for ripening a field crop with bone meal.
+- Added Hammerfall for a killing mace smash and Thin Margin for defeating a hostile mob with at most two hearts of health including absorption.
+
 ## 0.1.0-alpha.26
 
 - Added Outpost Nexus for placing a Nexus at least 64 horizontal blocks from the starting column.

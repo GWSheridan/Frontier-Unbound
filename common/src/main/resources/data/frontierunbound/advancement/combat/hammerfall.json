@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:combat/hold_the_line",
+  "display": {
+    "icon": {
+      "id": "minecraft:mace"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.combat.hammerfall.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.combat.hammerfall.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "smash": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

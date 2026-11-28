@@ -25,12 +25,15 @@ import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.entity.projectile.arrow.SpectralArrow;
 import net.minecraft.world.entity.projectile.arrow.ThrownTrident;
 import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.level.block.BeehiveBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.CaveVines;
+import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.FarmlandBlock;
 import net.minecraft.world.level.block.StainedGlassPaneBlock;
@@ -41,6 +44,7 @@ import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 final class SurvivalAdvancements {
     private static final TagKey<Block> DIAMOND_ORES = TagKey.create(Registries.BLOCK, Identifier.withDefaultNamespace("diamond_ores"));
     private static final TagKey<Block> EMERALD_ORES = TagKey.create(Registries.BLOCK, Identifier.withDefaultNamespace("emerald_ores"));
+    private static final TagKey<Block> COAL_ORES = TagKey.create(Registries.BLOCK, Identifier.withDefaultNamespace("coal_ores"));
 
     private SurvivalAdvancements() {}
 
@@ -81,6 +85,12 @@ final class SurvivalAdvancements {
         } else if (state.is(Blocks.DEEPSLATE_LAPIS_ORE)) {
             grant(player, SurvivalGoal.DEEP_SPECTRUM, "lapis");
         }
+        if (state.is(COAL_ORES)) {
+            awardNextCriterion(player, SurvivalGoal.A_COAL_SEAM, "ore_");
+        }
+        if (state.is(Blocks.DEEPSLATE_DIAMOND_ORE) && pos.getY() <= -48) {
+            grant(player, SurvivalGoal.UNDER_PRESSURE, "deep_diamond");
+        }
     }
 
     static void minedNether(ServerPlayer player, BlockState state) {
@@ -91,7 +101,7 @@ final class SurvivalAdvancements {
         }
     }
 
-    static void used(ServerPlayer player, FrontierServer.BlockUseSnapshot snapshot, BlockState after) {
+    static void used(ServerPlayer player, BlockPos pos, FrontierServer.BlockUseSnapshot snapshot, BlockState after) {
         var before = snapshot.state();
         if (before.is(Blocks.SWEET_BERRY_BUSH) && after.is(Blocks.SWEET_BERRY_BUSH)
             && before.getValue(SweetBerryBushBlock.AGE) == SweetBerryBushBlock.MAX_AGE
@@ -103,6 +113,17 @@ final class SurvivalAdvancements {
             grant(player, SurvivalGoal.SOIL_TO_SEEDBED, "coarse_dirt");
         } else if (snapshot.hoe() && before.is(Blocks.DIRT) && after.is(Blocks.FARMLAND)) {
             grant(player, SurvivalGoal.SOIL_TO_SEEDBED, "farmland");
+        } else if (snapshot.item() == Items.BONE_MEAL && before.getBlock() instanceof CropBlock crop
+            && after.is(before.getBlock()) && !crop.isMaxAge(before) && crop.isMaxAge(after)) {
+            grant(player, SurvivalGoal.A_LITTLE_ENCOURAGEMENT, "ripe_crop");
+        } else if (before.getBlock() instanceof BeehiveBlock && after.is(before.getBlock())
+            && before.getValue(BeehiveBlock.HONEY_LEVEL) == BeehiveBlock.MAX_HONEY_LEVELS
+            && after.getValue(BeehiveBlock.HONEY_LEVEL) == 0 && CampfireBlock.isSmokeyPos(player.level(), pos)) {
+            if (snapshot.item() == Items.SHEARS) {
+                grant(player, SurvivalGoal.CALM_HARVEST, "honeycomb");
+            } else if (snapshot.item() == Items.GLASS_BOTTLE) {
+                grant(player, SurvivalGoal.CALM_HARVEST, "honey_bottle");
+            }
         }
     }
 
@@ -122,15 +143,20 @@ final class SurvivalAdvancements {
         } else if (plant == Blocks.BEETROOTS) {
             grant(player, SurvivalGoal.ROOT_AND_GRAIN, "beetroot");
         }
-        var basket = find(player, SurvivalGoal.FULL_BASKET);
-        if (basket != null) {
-            var progress = player.getAdvancements().getOrStartProgress(basket);
-            if (!progress.isDone()) {
-                for (String criterion : progress.getRemainingCriteria()) {
-                    if (criterion.startsWith("crop_")) {
-                        player.getAdvancements().award(basket, criterion);
-                        break;
-                    }
+        awardNextCriterion(player, SurvivalGoal.FULL_BASKET, "crop_");
+    }
+
+    private static void awardNextCriterion(ServerPlayer player, SurvivalGoal goal, String prefix) {
+        var advancement = find(player, goal);
+        if (advancement == null) {
+            return;
+        }
+        var progress = player.getAdvancements().getOrStartProgress(advancement);
+        if (!progress.isDone()) {
+            for (String criterion : progress.getRemainingCriteria()) {
+                if (criterion.startsWith(prefix)) {
+                    player.getAdvancements().award(advancement, criterion);
+                    break;
                 }
             }
         }
@@ -144,6 +170,12 @@ final class SurvivalAdvancements {
             grant(player, SurvivalGoal.NIGHT_WATCH, "night_kill");
         }
         var direct = source.getDirectEntity();
+        if (direct == player && source.is(DamageTypes.MACE_SMASH)) {
+            grant(player, SurvivalGoal.HAMMERFALL, "smash");
+        }
+        if (player.isAlive() && player.getHealth() + player.getAbsorptionAmount() <= 4.0F) {
+            grant(player, SurvivalGoal.THIN_MARGIN, "low_health");
+        }
         boolean arrow = direct instanceof Arrow || direct instanceof SpectralArrow;
         if (arrow && player.distanceToSqr(entity) >= 32.0 * 32.0) {
             grant(player, SurvivalGoal.LONG_SHOT, "distant_arrow");

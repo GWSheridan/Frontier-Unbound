@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:farming/first_harvest",
+  "display": {
+    "icon": {
+      "id": "minecraft:bone_meal"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.farming.a_little_encouragement.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.farming.a_little_encouragement.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "ripe_crop": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

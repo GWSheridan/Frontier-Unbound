@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:mining/rare_finds",
+  "display": {
+    "icon": {
+      "id": "minecraft:deepslate_diamond_ore"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.mining.under_pressure.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.mining.under_pressure.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "deep_diamond": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

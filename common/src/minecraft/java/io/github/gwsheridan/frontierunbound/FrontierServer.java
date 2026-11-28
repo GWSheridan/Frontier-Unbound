@@ -47,6 +47,7 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.Relative;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -645,12 +646,12 @@ public final class FrontierServer {
 
     public record MiningSnapshot(BlockState state, boolean correctTool, boolean silkTouch, int fortune) {}
 
-    public record BlockUseSnapshot(BlockState state, boolean hoe) {}
+    public record BlockUseSnapshot(BlockState state, Item item, boolean hoe) {}
 
     public void used(ServerPlayer player, BlockPos pos, BlockUseSnapshot snapshot, BlockState result) {
         var level = player.level();
         if (progress != null && eligible(player) && level == server.overworld() && inTerritory(level, pos)) {
-            SurvivalAdvancements.used(player, snapshot, result);
+            SurvivalAdvancements.used(player, pos, snapshot, result);
         }
     }
 

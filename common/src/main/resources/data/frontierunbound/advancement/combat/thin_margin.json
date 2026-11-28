@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:combat/hold_the_line",
+  "display": {
+    "icon": {
+      "id": "minecraft:golden_apple"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.combat.thin_margin.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.combat.thin_margin.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "low_health": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}
