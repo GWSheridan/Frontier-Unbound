@@ -44,10 +44,11 @@ abstract class ServerPlayerGameModeMixin {
         }
         BlockState state = player.level().getBlockState(pos);
         boolean correctTool = player.hasCorrectToolForDrops(state);
+        var tool = player.getMainHandItem();
         boolean silkTouch = false;
         int fortune = 0;
         if (correctTool && state.is(BlockTags.ORES)) {
-            for (var entry : player.getMainHandItem().getEnchantments().entrySet()) {
+            for (var entry : tool.getEnchantments().entrySet()) {
                 var enchantment = entry.getKey();
                 if (enchantment.is(Enchantments.SILK_TOUCH)) {
                     silkTouch = true;
@@ -56,7 +57,9 @@ abstract class ServerPlayerGameModeMixin {
                 }
             }
         }
-        frontierBreaks.push(new MiningSnapshot(state, correctTool, silkTouch, fortune, frontierHasAttachedStem(pos, state)));
+        boolean lastDurability = tool.isDamageableItem() && tool.getMaxDamage() - tool.getDamageValue() == 1;
+        frontierBreaks.push(new MiningSnapshot(state, correctTool, silkTouch, fortune, frontierHasAttachedStem(pos, state),
+            tool.is(ItemTags.PICKAXES), lastDurability));
     }
 
     @Unique

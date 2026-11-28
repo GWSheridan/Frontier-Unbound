@@ -45,6 +45,8 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.AgeableMob;
+import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.Relative;
 import net.minecraft.world.item.Item;
@@ -667,7 +669,8 @@ public final class FrontierServer {
         }
     }
 
-    public record MiningSnapshot(BlockState state, boolean correctTool, boolean silkTouch, int fortune, boolean attachedGourd) {}
+    public record MiningSnapshot(BlockState state, boolean correctTool, boolean silkTouch, int fortune, boolean attachedGourd,
+                                 boolean pickaxe, boolean lastDurability) {}
 
     public record BlockUseSnapshot(BlockState state, Item item, boolean hoe, BlockPos unlitLamp) {}
 
@@ -698,6 +701,7 @@ public final class FrontierServer {
             if (snapshot.correctTool() && oldState.getBlock() instanceof NexusBlock nexus) {
                 SurvivalAdvancements.minedNexus(player, nexus);
             }
+            SurvivalAdvancements.minedCrystal(player, pos, snapshot);
             SurvivalAdvancements.harvestedProduce(player, pos, snapshot);
         }
         boolean harvested = oldState.getBlock() instanceof CropBlock crop && crop.isMaxAge(oldState);
@@ -734,6 +738,16 @@ public final class FrontierServer {
                 && progress.dimension(DimensionRules.NETHER) != null) {
                 SurvivalAdvancements.minedNether(player, oldState);
             }
+        }
+    }
+
+    public void bred(ServerPlayer player, Animal first, Animal second, AgeableMob child) {
+        var level = player.level();
+        if (progress != null && level == server.overworld() && eligible(player) && child != null
+            && first.getType() == child.getType() && second.getType() == child.getType()
+            && first.level() == level && second.level() == level
+            && inTerritory(level, first.blockPosition()) && inTerritory(level, second.blockPosition())) {
+            SurvivalAdvancements.bred(player, child.getType());
         }
     }
 

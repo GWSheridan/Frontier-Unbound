@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:mining/first_vein",
+  "display": {
+    "icon": {
+      "id": "minecraft:amethyst_cluster"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.mining.crystal_keeper.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.mining.crystal_keeper.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "budding_cluster": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -20,12 +20,14 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.equine.Horse;
 import net.minecraft.world.entity.item.PrimedTnt;
 import net.minecraft.world.entity.monster.Strider;
 import net.minecraft.world.entity.projectile.arrow.Arrow;
+import net.minecraft.world.entity.projectile.FireworkRocketEntity;
 import net.minecraft.world.entity.projectile.arrow.SpectralArrow;
 import net.minecraft.world.entity.projectile.arrow.ThrownTrident;
 import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
@@ -35,6 +37,7 @@ import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.BeehiveBlock;
+import net.minecraft.world.level.block.AmethystClusterBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CampfireBlock;
@@ -65,6 +68,9 @@ final class SurvivalAdvancements {
             return;
         }
         grant(player, SurvivalGoal.FIRST_VEIN, "ore");
+        if (snapshot.pickaxe() && snapshot.lastDurability() && player.getMainHandItem().isEmpty()) {
+            grant(player, SurvivalGoal.THE_LAST_CHIP, "pickaxe_broke");
+        }
         if (player.isUnderWater()) {
             grant(player, SurvivalGoal.SUBMERGED_SEAM, "submerged_ore");
         }
@@ -122,6 +128,16 @@ final class SurvivalAdvancements {
         }
     }
 
+    static void minedCrystal(ServerPlayer player, BlockPos pos, FrontierServer.MiningSnapshot snapshot) {
+        var state = snapshot.state();
+        if (snapshot.correctTool() && snapshot.pickaxe() && state.is(Blocks.AMETHYST_CLUSTER)) {
+            var support = pos.relative(state.getValue(AmethystClusterBlock.FACING).getOpposite());
+            if (player.level().getBlockState(support).is(Blocks.BUDDING_AMETHYST)) {
+                grant(player, SurvivalGoal.CRYSTAL_KEEPER, "budding_cluster");
+            }
+        }
+    }
+
     static void minedNexus(ServerPlayer player, NexusBlock nexus) {
         if (nexus.tier().supports(NexusTier.ENCHANTED)) {
             grant(player, SurvivalGoal.NEXUS_SALVAGER, "recovered_nexus");
@@ -145,6 +161,13 @@ final class SurvivalAdvancements {
             var lamp = player.level().getBlockState(unlitLamp);
             if (lamp.is(Blocks.REDSTONE_LAMP) && lamp.getValue(BlockStateProperties.LIT)) {
                 grant(player, SurvivalGoal.LIGHT_ON_DEMAND, "switched_on");
+            }
+        }
+        if (snapshot.item() == Items.BONE_MEAL && after.is(Blocks.MUSHROOM_STEM)) {
+            if (before.is(Blocks.RED_MUSHROOM)) {
+                grant(player, SurvivalGoal.FUNGAL_GROWER, "red");
+            } else if (before.is(Blocks.BROWN_MUSHROOM)) {
+                grant(player, SurvivalGoal.FUNGAL_GROWER, "brown");
             }
         }
         if (before.is(Blocks.SWEET_BERRY_BUSH) && after.is(Blocks.SWEET_BERRY_BUSH)
@@ -208,6 +231,14 @@ final class SurvivalAdvancements {
         }
     }
 
+    static void bred(ServerPlayer player, EntityType<?> type) {
+        if (type == EntityTypes.COW) {
+            grant(player, SurvivalGoal.BARNYARD_GENERATIONS, "cow");
+        } else if (type == EntityTypes.PIG) {
+            grant(player, SurvivalGoal.BARNYARD_GENERATIONS, "pig");
+        }
+    }
+
     private static void awardNextCriterion(ServerPlayer player, SurvivalGoal goal, String prefix) {
         var advancement = find(player, goal);
         if (advancement == null) {
@@ -232,6 +263,12 @@ final class SurvivalAdvancements {
             grant(player, SurvivalGoal.NIGHT_WATCH, "night_kill");
         }
         var direct = source.getDirectEntity();
+        if (direct instanceof FireworkRocketEntity rocket && rocket.isShotAtAngle() && source.is(DamageTypes.FIREWORKS)) {
+            grant(player, SurvivalGoal.ROCKET_FINALE, "crossbow_rocket");
+        }
+        if (direct == player && source.is(DamageTypes.SPEAR) && player.getVehicle() instanceof Horse horse && horse.isTamed()) {
+            grant(player, SurvivalGoal.SADDLE_LANCE, "mounted_spear");
+        }
         if (direct instanceof PrimedTnt && source.is(DamageTypes.PLAYER_EXPLOSION)) {
             grant(player, SurvivalGoal.BLAST_CONTROL, "tnt");
         }

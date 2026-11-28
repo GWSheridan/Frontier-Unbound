@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.33
+
+- Added The Last Chip for breaking a pickaxe while mining eligible ore, and Crystal Keeper for harvesting a mature cluster from budding amethyst.
+- Added Barnyard Generations for breeding cows and pigs, and Fungal Grower for growing huge brown and red mushrooms with bone meal.
+- Added Saddle Lance for a spear defeat from a tamed horse and Rocket Finale for a defeat with a crossbow-fired firework. All six personal goals support optional one-time FXP rewards.
+
 ## 0.1.0-alpha.32
 
 - Added Fortune in Action for triggering the Nexus mining bonus, Foundry Output for the first shared furnace payout, and Wayfinder's Charter for owning a Nether milestone discount and expanding the managed Nether.

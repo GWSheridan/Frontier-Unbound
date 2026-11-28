@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:combat/hold_the_line",
+  "display": {
+    "icon": {
+      "id": "minecraft:iron_spear"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.combat.saddle_lance.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.combat.saddle_lance.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "mounted_spear": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

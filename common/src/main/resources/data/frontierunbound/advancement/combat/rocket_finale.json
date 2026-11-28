@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:combat/hold_the_line",
+  "display": {
+    "icon": {
+      "id": "minecraft:firework_rocket"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.combat.rocket_finale.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.combat.rocket_finale.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "crossbow_rocket": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}
