@@ -1,0 +1,29 @@
+{
+  "parent": "frontierunbound:exploration/first_trail",
+  "display": {
+    "icon": {
+      "id": "minecraft:cactus"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.exploration.drylands_route.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.exploration.drylands_route.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "desert": {
+      "trigger": "minecraft:impossible"
+    },
+    "savanna": {
+      "trigger": "minecraft:impossible"
+    },
+    "badlands": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

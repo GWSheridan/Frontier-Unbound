@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:building/lights_along_the_way",
+  "display": {
+    "icon": {
+      "id": "minecraft:hay_block"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.building.smoke_signal.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.building.smoke_signal.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "hay_campfire": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

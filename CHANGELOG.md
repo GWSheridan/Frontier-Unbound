@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.25
+
+- Added Working Entrance for pairing an iron door with a stone pressure plate, Smoke Signal for building a lit campfire on hay, and Town Square for placing a bell, decorated pot, and banner.
+- Added Drylands Route for visiting desert, savanna, and badlands biomes, Trail Rider for reaching the 64-block mark on horseback, and High Flight for gliding at Y 128 or higher.
+- All six personal goals use the Frontier notification overlay and support optional one-time FXP rewards.
+
 ## 0.1.0-alpha.24
 
 - Added Lucky Strike for using Fortune III on diamond or emerald ore and Highland Vein for mining emerald ore at Y 96 or higher.

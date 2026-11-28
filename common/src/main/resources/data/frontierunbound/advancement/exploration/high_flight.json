@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:exploration/above_the_tree_line",
+  "display": {
+    "icon": {
+      "id": "minecraft:elytra"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.exploration.high_flight.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.exploration.high_flight.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "glide": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

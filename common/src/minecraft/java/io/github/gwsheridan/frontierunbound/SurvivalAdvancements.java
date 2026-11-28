@@ -5,9 +5,11 @@ import io.github.gwsheridan.frontierunbound.progression.SurvivalGoal;
 import io.github.gwsheridan.frontierunbound.progression.WorldProgress;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.BlockTags;
@@ -17,6 +19,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.animal.equine.Horse;
 import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.entity.projectile.arrow.SpectralArrow;
 import net.minecraft.world.entity.projectile.arrow.ThrownTrident;
@@ -25,11 +28,14 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.CaveVines;
+import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.FarmlandBlock;
 import net.minecraft.world.level.block.StainedGlassPaneBlock;
 import net.minecraft.world.level.block.SweetBerryBushBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 
 final class SurvivalAdvancements {
     private static final TagKey<Block> DIAMOND_ORES = TagKey.create(Registries.BLOCK, Identifier.withDefaultNamespace("diamond_ores"));
@@ -154,6 +160,11 @@ final class SurvivalAdvancements {
 
     static void built(ServerPlayer player, BlockPos pos, BlockState state) {
         var block = state.getBlock();
+        var level = player.level();
+        if ((block == Blocks.HAY_BLOCK && CampfireBlock.isLitCampfire(level.getBlockState(pos.above())))
+            || (CampfireBlock.isLitCampfire(state) && level.getBlockState(pos.below()).is(Blocks.HAY_BLOCK))) {
+            grant(player, SurvivalGoal.SMOKE_SIGNAL, "hay_campfire");
+        }
         if (block == Blocks.CRAFTING_TABLE) {
             grant(player, SurvivalGoal.A_PLACE_TO_WORK, "crafting_table");
         } else if (block == Blocks.FURNACE) {
@@ -187,11 +198,38 @@ final class SurvivalAdvancements {
             grant(player, SurvivalGoal.SIGNAL_WORKS, "lamp");
         } else if (block == Blocks.SCAFFOLDING && completesScaffoldingColumn(player, pos)) {
             grant(player, SurvivalGoal.FROM_THE_GROUND_UP, "column");
+        } else if ((state.is(Blocks.STONE_PRESSURE_PLATE) || isLowerIronDoor(state)) && completesEntrance(level, pos, state)) {
+            grant(player, SurvivalGoal.WORKING_ENTRANCE, "door_and_plate");
+        } else if (block == Blocks.BELL) {
+            grant(player, SurvivalGoal.TOWN_SQUARE, "bell");
+        } else if (block == Blocks.DECORATED_POT) {
+            grant(player, SurvivalGoal.TOWN_SQUARE, "pot");
+        } else if (state.is(BlockTags.BANNERS)) {
+            grant(player, SurvivalGoal.TOWN_SQUARE, "banner");
         } else if (block == Blocks.TORCHFLOWER_CROP) {
             grant(player, SurvivalGoal.HEIRLOOM_PLOT, "torchflower");
         } else if (block == Blocks.PITCHER_CROP) {
             grant(player, SurvivalGoal.HEIRLOOM_PLOT, "pitcher");
         }
+    }
+
+    private static boolean isLowerIronDoor(BlockState state) {
+        return state.is(Blocks.IRON_DOOR) && state.getValue(DoorBlock.HALF) == DoubleBlockHalf.LOWER;
+    }
+
+    private static boolean completesEntrance(ServerLevel level, BlockPos pos, BlockState placed) {
+        boolean placedPlate = placed.is(Blocks.STONE_PRESSURE_PLATE);
+        for (Direction direction : Direction.Plane.HORIZONTAL) {
+            var neighbor = pos.relative(direction);
+            if (!level.getWorldBorder().isWithinBounds(neighbor)) {
+                continue;
+            }
+            var state = level.getBlockState(neighbor);
+            if (placedPlate ? isLowerIronDoor(state) : state.is(Blocks.STONE_PRESSURE_PLATE)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean completesScaffoldingColumn(ServerPlayer player, BlockPos top) {
@@ -206,6 +244,9 @@ final class SurvivalAdvancements {
     static void explored(ServerPlayer player, BlockPos pos, WorldProgress.Origin origin, Holder<Biome> biome) {
         if (reachedTrailDistance(pos, origin)) {
             grant(player, SurvivalGoal.FIRST_TRAIL, "distance");
+            if (player.getVehicle() instanceof Horse horse && horse.isTamed()) {
+                grant(player, SurvivalGoal.TRAIL_RIDER, "mounted_distance");
+            }
         }
         if (biome.is(BiomeTags.IS_RIVER)) {
             grant(player, SurvivalGoal.WATERS_EDGE, "river");
@@ -230,6 +271,18 @@ final class SurvivalAdvancements {
         }
         if (biome.is(BiomeTags.IS_DEEP_OCEAN) && player.getVehicle() instanceof AbstractBoat) {
             grant(player, SurvivalGoal.BLUEWATER_VOYAGE, "deep_ocean_boat");
+        }
+        if (biome.is(Biomes.DESERT)) {
+            grant(player, SurvivalGoal.DRYLANDS_ROUTE, "desert");
+        }
+        if (biome.is(BiomeTags.IS_SAVANNA)) {
+            grant(player, SurvivalGoal.DRYLANDS_ROUTE, "savanna");
+        }
+        if (biome.is(BiomeTags.IS_BADLANDS)) {
+            grant(player, SurvivalGoal.DRYLANDS_ROUTE, "badlands");
+        }
+        if (pos.getY() >= 128 && player.isFallFlying()) {
+            grant(player, SurvivalGoal.HIGH_FLIGHT, "glide");
         }
     }
 

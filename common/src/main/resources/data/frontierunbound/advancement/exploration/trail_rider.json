@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:exploration/first_trail",
+  "display": {
+    "icon": {
+      "id": "minecraft:saddle"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.exploration.trail_rider.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.exploration.trail_rider.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "mounted_distance": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

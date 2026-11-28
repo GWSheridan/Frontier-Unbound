@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:building/framed_and_glazed",
+  "display": {
+    "icon": {
+      "id": "minecraft:iron_door"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.building.working_entrance.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.building.working_entrance.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "door_and_plate": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}
