@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:building/a_place_to_work",
+  "display": {
+    "icon": {
+      "id": "minecraft:beacon"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.building.beacon_base.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.building.beacon_base.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "foundation": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

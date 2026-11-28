@@ -113,6 +113,12 @@ final class SurvivalAdvancements {
             grant(player, SurvivalGoal.SOIL_TO_SEEDBED, "coarse_dirt");
         } else if (snapshot.hoe() && before.is(Blocks.DIRT) && after.is(Blocks.FARMLAND)) {
             grant(player, SurvivalGoal.SOIL_TO_SEEDBED, "farmland");
+        } else if (before.is(Blocks.COPPER_BLOCK.weathering().exposed()) && after.is(Blocks.COPPER_BLOCK.weathering().unaffected())
+            && snapshot.item().builtInRegistryHolder().is(ItemTags.AXES)) {
+            grant(player, SurvivalGoal.COPPER_CARE, "scraped_copper");
+        } else if (before.is(Blocks.COPPER_BLOCK.weathering().oxidized()) && after.is(Blocks.COPPER_BLOCK.waxed().oxidized())
+            && snapshot.item() == Items.HONEYCOMB) {
+            grant(player, SurvivalGoal.COPPER_CARE, "waxed_copper");
         } else if (snapshot.item() == Items.BONE_MEAL && before.getBlock() instanceof CropBlock crop
             && after.is(before.getBlock()) && !crop.isMaxAge(before) && crop.isMaxAge(after)) {
             grant(player, SurvivalGoal.A_LITTLE_ENCOURAGEMENT, "ripe_crop");
@@ -249,11 +255,43 @@ final class SurvivalAdvancements {
             grant(player, SurvivalGoal.TOWN_SQUARE, "pot");
         } else if (state.is(BlockTags.BANNERS)) {
             grant(player, SurvivalGoal.TOWN_SQUARE, "banner");
+        } else if (block == Blocks.LECTERN) {
+            grant(player, SurvivalGoal.HALL_OF_BOOKS, "lectern");
+        } else if (block == Blocks.BOOKSHELF) {
+            grant(player, SurvivalGoal.HALL_OF_BOOKS, "bookshelf");
+        } else if (block == Blocks.CHISELED_BOOKSHELF) {
+            grant(player, SurvivalGoal.HALL_OF_BOOKS, "chiseled_bookshelf");
+        } else if ((state.is(Blocks.BEACON) || state.is(BlockTags.BEACON_BASE_BLOCKS)) && completesBeaconBase(level, pos, state)) {
+            grant(player, SurvivalGoal.BEACON_BASE, "foundation");
         } else if (block == Blocks.TORCHFLOWER_CROP) {
             grant(player, SurvivalGoal.HEIRLOOM_PLOT, "torchflower");
         } else if (block == Blocks.PITCHER_CROP) {
             grant(player, SurvivalGoal.HEIRLOOM_PLOT, "pitcher");
         }
+    }
+
+    private static boolean completesBeaconBase(ServerLevel level, BlockPos pos, BlockState placed) {
+        if (placed.is(Blocks.BEACON)) {
+            return hasBeaconFoundation(level, pos);
+        }
+        var layer = pos.above();
+        for (BlockPos candidate : BlockPos.betweenClosed(layer.north().west(), layer.south().east())) {
+            if (level.getWorldBorder().isWithinBounds(candidate)
+                && level.getBlockState(candidate).is(Blocks.BEACON) && hasBeaconFoundation(level, candidate)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean hasBeaconFoundation(ServerLevel level, BlockPos beacon) {
+        var center = beacon.below();
+        for (BlockPos block : BlockPos.betweenClosed(center.north().west(), center.south().east())) {
+            if (!level.getWorldBorder().isWithinBounds(block) || !level.getBlockState(block).is(BlockTags.BEACON_BASE_BLOCKS)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static boolean isLowerIronDoor(BlockState state) {
@@ -326,6 +364,18 @@ final class SurvivalAdvancements {
         }
         if (pos.getY() >= 128 && player.isFallFlying()) {
             grant(player, SurvivalGoal.HIGH_FLIGHT, "glide");
+        }
+        if (biome.is(BiomeTags.IS_JUNGLE) && player.onGround() && !player.isPassenger()
+            && player.level().getBlockState(pos.below()).is(BlockTags.LEAVES)) {
+            grant(player, SurvivalGoal.CANOPY_WALK, "jungle_leaves");
+        }
+        if (biome.is(Biomes.WARM_OCEAN) && player.isSwimming() && player.isUnderWater()) {
+            grant(player, SurvivalGoal.REEF_DIVER, "warm_ocean");
+        }
+        if (biome.is(Biomes.LUSH_CAVES)) {
+            grant(player, SurvivalGoal.CAVE_SURVEY, "lush_caves");
+        } else if (biome.is(Biomes.DRIPSTONE_CAVES)) {
+            grant(player, SurvivalGoal.CAVE_SURVEY, "dripstone_caves");
         }
     }
 

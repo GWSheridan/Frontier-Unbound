@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.28
+
+- Added Copper Care for scraping and waxing copper, Hall of Books for furnishing a library, and Beacon Base for completing a 3 × 3 foundation beneath a beacon.
+- Added Canopy Walk for walking on jungle leaves, Reef Diver for swimming underwater in a warm ocean, and Cave Survey for visiting lush and dripstone caves.
+- All six personal goals support optional one-time FXP rewards.
+
 ## 0.1.0-alpha.27
 
 - Added A Coal Seam for mining eight eligible coal ores and Under Pressure for mining deepslate diamond ore at Y −48 or lower.

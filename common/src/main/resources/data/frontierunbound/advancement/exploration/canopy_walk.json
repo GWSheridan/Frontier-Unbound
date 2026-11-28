@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:exploration/forest_circuit",
+  "display": {
+    "icon": {
+      "id": "minecraft:jungle_leaves"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.exploration.canopy_walk.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.exploration.canopy_walk.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "jungle_leaves": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

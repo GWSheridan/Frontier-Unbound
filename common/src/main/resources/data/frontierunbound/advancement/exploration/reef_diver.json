@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:exploration/bluewater_voyage",
+  "display": {
+    "icon": {
+      "id": "minecraft:tube_coral"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.exploration.reef_diver.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.exploration.reef_diver.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "warm_ocean": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}
