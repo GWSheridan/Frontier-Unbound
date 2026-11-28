@@ -16,6 +16,7 @@ import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.tags.StructureTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
@@ -33,6 +34,8 @@ import net.minecraft.world.entity.projectile.arrow.ThrownTrident;
 import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
 import net.minecraft.world.entity.vehicle.minecart.AbstractMinecart;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
@@ -45,13 +48,18 @@ import net.minecraft.world.level.block.CaveVines;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.FarmlandBlock;
+import net.minecraft.world.level.block.JukeboxBlock;
+import net.minecraft.world.level.block.PoweredRailBlock;
+import net.minecraft.world.level.block.RailBlock;
 import net.minecraft.world.level.block.RespawnAnchorBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.StainedGlassPaneBlock;
 import net.minecraft.world.level.block.SweetBerryBushBlock;
+import net.minecraft.world.level.block.entity.JukeboxBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.block.state.properties.RailShape;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.levelgen.Heightmap;
 
@@ -155,6 +163,18 @@ final class SurvivalAdvancements {
 
     static void used(ServerPlayer player, BlockPos pos, FrontierServer.BlockUseSnapshot snapshot, BlockState after) {
         var before = snapshot.state();
+        var level = player.level();
+        if (before.is(Blocks.JUKEBOX) && !before.getValue(JukeboxBlock.HAS_RECORD)
+            && after.is(Blocks.JUKEBOX) && after.getValue(JukeboxBlock.HAS_RECORD)
+            && level.getBlockEntity(pos) instanceof JukeboxBlockEntity jukebox && jukebox.getSongPlayer().isPlaying()) {
+            for (Direction direction : Direction.Plane.HORIZONTAL) {
+                var neighbor = pos.relative(direction);
+                if (level.getWorldBorder().isWithinBounds(neighbor) && level.getBlockState(neighbor).is(Blocks.NOTE_BLOCK)) {
+                    grant(player, SurvivalGoal.LISTENING_ROOM, "disc_playing");
+                    break;
+                }
+            }
+        }
         var unlitLamp = snapshot.unlitLamp();
         if (unlitLamp != null && after.is(Blocks.LEVER) && after.getValue(BlockStateProperties.POWERED)
             && player.level().getWorldBorder().isWithinBounds(unlitLamp)) {
@@ -306,7 +326,7 @@ final class SurvivalAdvancements {
         }
     }
 
-    static void built(ServerPlayer player, BlockPos pos, BlockState state, WorldProgress.Origin origin) {
+    static void built(ServerPlayer player, BlockPos pos, BlockState state, Item item, WorldProgress.Origin origin) {
         var block = state.getBlock();
         var level = player.level();
         if ((block == Blocks.HAY_BLOCK && CampfireBlock.isLitCampfire(level.getBlockState(pos.above())))
@@ -326,6 +346,13 @@ final class SurvivalAdvancements {
         if (isBridgeSlab(level, pos, state)
             && (hasBridgeSpan(level, pos, Direction.EAST) || hasBridgeSpan(level, pos, Direction.NORTH))) {
             grant(player, SurvivalGoal.BRIDGEWRIGHT, "span");
+        }
+        if (state.is(BlockTags.CONCRETE) && item instanceof BlockItem blockItem
+            && blockItem.getBlock().builtInRegistryHolder().is(BlockTags.CONCRETE_POWDERS)) {
+            grant(player, SurvivalGoal.CAST_IN_COLOUR, "hardened");
+        }
+        if (completesRailhead(level, pos, state)) {
+            grant(player, SurvivalGoal.RAILHEAD, "straight_run");
         }
         if (block instanceof NexusBlock && reachedTrailDistance(pos, origin)) {
             grant(player, SurvivalGoal.OUTPOST_NEXUS, "outpost");
@@ -389,6 +416,56 @@ final class SurvivalAdvancements {
         if (state.is(Blocks.CHORUS_FLOWER) && player.level().getBlockState(pos.below()).is(Blocks.END_STONE)) {
             grant(player, SurvivalGoal.CHORUS_GARDENER, "planted_flower");
         }
+    }
+
+    static void brushed(ServerPlayer player, BlockState state) {
+        if (state.is(Blocks.SUSPICIOUS_SAND)) {
+            grant(player, SurvivalGoal.LAYERS_OF_HISTORY, "sand");
+        } else if (state.is(Blocks.SUSPICIOUS_GRAVEL)) {
+            grant(player, SurvivalGoal.LAYERS_OF_HISTORY, "gravel");
+        }
+    }
+
+    private static boolean completesRailhead(ServerLevel level, BlockPos pos, BlockState placed) {
+        if (placed.is(Blocks.POWERED_RAIL)) {
+            return hasRailhead(level, pos, null);
+        }
+        if (placed.is(Blocks.RAIL)) {
+            for (Direction direction : Direction.Plane.HORIZONTAL) {
+                if (hasRailhead(level, pos.relative(direction), direction.getAxis())) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean hasRailhead(ServerLevel level, BlockPos center, Direction.Axis requiredAxis) {
+        var border = level.getWorldBorder();
+        if (!border.isWithinBounds(center)) {
+            return false;
+        }
+        var powered = level.getBlockState(center);
+        if (!powered.is(Blocks.POWERED_RAIL)) {
+            return false;
+        }
+        var shape = powered.getValue(PoweredRailBlock.SHAPE);
+        var direction = switch (shape) {
+            case NORTH_SOUTH -> Direction.NORTH;
+            case EAST_WEST -> Direction.EAST;
+            default -> null;
+        };
+        return direction != null && (requiredAxis == null || direction.getAxis() == requiredAxis)
+            && isStraightRail(level, center.relative(direction), shape)
+            && isStraightRail(level, center.relative(direction.getOpposite()), shape);
+    }
+
+    private static boolean isStraightRail(ServerLevel level, BlockPos pos, RailShape shape) {
+        if (!level.getWorldBorder().isWithinBounds(pos)) {
+            return false;
+        }
+        var state = level.getBlockState(pos);
+        return state.is(Blocks.RAIL) && state.getValue(RailBlock.SHAPE) == shape;
     }
 
     private static boolean hasBridgeSpan(ServerLevel level, BlockPos center, Direction direction) {
@@ -501,6 +578,11 @@ final class SurvivalAdvancements {
     }
 
     static void explored(ServerPlayer player, BlockPos pos, WorldProgress.Origin origin, Holder<Biome> biome) {
+        var village = find(player, SurvivalGoal.VILLAGE_VISITOR);
+        if (village != null && !player.getAdvancements().getOrStartProgress(village).isDone()
+            && player.level().structureManager().getStructureWithPieceAt(pos, StructureTags.VILLAGE).isValid()) {
+            player.getAdvancements().award(village, "village");
+        }
         if (reachedTrailDistance(pos, origin)) {
             grant(player, SurvivalGoal.FIRST_TRAIL, "distance");
             if (player.getVehicle() instanceof Horse horse && horse.isTamed()) {

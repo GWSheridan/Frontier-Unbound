@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:exploration/first_trail",
+  "display": {
+    "icon": {
+      "id": "minecraft:ender_pearl"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.exploration.pearl_traverse.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.exploration.pearl_traverse.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "pearl_distance": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

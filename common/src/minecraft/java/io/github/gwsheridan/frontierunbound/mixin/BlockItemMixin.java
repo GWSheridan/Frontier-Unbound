@@ -27,7 +27,7 @@ abstract class BlockItemMixin {
             if (frontier != null) {
                 frontier.placed(level, context.getClickedPos(), state);
                 if (context.getPlayer() instanceof ServerPlayer player) {
-                    frontier.built(player, context.getClickedPos(), state);
+                    frontier.built(player, context.getClickedPos(), state, context.getItemInHand().getItem());
                 }
             }
         }

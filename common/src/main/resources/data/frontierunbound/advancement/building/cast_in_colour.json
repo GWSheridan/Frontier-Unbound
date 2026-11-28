@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:building/framed_and_glazed",
+  "display": {
+    "icon": {
+      "id": "minecraft:cyan_concrete"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.building.cast_in_colour.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.building.cast_in_colour.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "hardened": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

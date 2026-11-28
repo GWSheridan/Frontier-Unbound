@@ -621,13 +621,13 @@ public final class FrontierServer {
         }
     }
 
-    public void built(ServerPlayer player, BlockPos pos, BlockState state) {
+    public void built(ServerPlayer player, BlockPos pos, BlockState state, Item item) {
         var level = player.level();
         if (progress == null || !eligible(player) || !inTerritory(level, pos)) {
             return;
         }
         if (level == server.overworld()) {
-            SurvivalAdvancements.built(player, pos, state, progress.origin());
+            SurvivalAdvancements.built(player, pos, state, item, progress.origin());
         } else if (level.dimension().equals(Level.END) && progress.dimension(DimensionRules.END) != null) {
             SurvivalAdvancements.builtEnd(player, pos, state);
         }
@@ -665,6 +665,25 @@ public final class FrontierServer {
                 case DimensionRules.NETHER -> grantAdvancement(player, SurvivalGoal.A_FIXED_POINT.path(), "nether");
                 case DimensionRules.END -> grantAdvancement(player, SurvivalGoal.A_FIXED_POINT.path(), "end");
                 default -> { }
+            }
+        }
+    }
+
+    public void brushed(ServerPlayer player, BlockPos pos, BlockState state) {
+        var level = player.level();
+        if (progress != null && level == server.overworld() && eligible(player) && inTerritory(level, pos)) {
+            SurvivalAdvancements.brushed(player, state);
+        }
+    }
+
+    public void pearlTraversed(ServerPlayer player, Vec3 start) {
+        var level = player.level();
+        if (progress != null && level == server.overworld() && eligible(player)
+            && permitsDestination(level, start.x, start.z) && inTerritory(level, player.blockPosition())) {
+            double dx = player.getX() - start.x;
+            double dz = player.getZ() - start.z;
+            if (dx * dx + dz * dz >= 24 * 24) {
+                grantAdvancement(player, SurvivalGoal.PEARL_TRAVERSE.path(), "pearl_distance");
             }
         }
     }

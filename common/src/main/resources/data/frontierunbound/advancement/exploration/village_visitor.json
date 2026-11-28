@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:exploration/first_trail",
+  "display": {
+    "icon": {
+      "id": "minecraft:bell"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.exploration.village_visitor.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.exploration.village_visitor.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "village": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

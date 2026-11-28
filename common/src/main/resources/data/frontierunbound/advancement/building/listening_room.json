@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:building/hall_of_books",
+  "display": {
+    "icon": {
+      "id": "minecraft:jukebox"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.building.listening_room.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.building.listening_room.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "disc_playing": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

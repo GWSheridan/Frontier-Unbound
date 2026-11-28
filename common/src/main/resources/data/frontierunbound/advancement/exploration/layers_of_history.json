@@ -1,0 +1,26 @@
+{
+  "parent": "frontierunbound:exploration/first_trail",
+  "display": {
+    "icon": {
+      "id": "minecraft:brush"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.exploration.layers_of_history.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.exploration.layers_of_history.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "sand": {
+      "trigger": "minecraft:impossible"
+    },
+    "gravel": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

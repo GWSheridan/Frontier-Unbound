@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:building/signal_works",
+  "display": {
+    "icon": {
+      "id": "minecraft:powered_rail"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.building.railhead.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.building.railhead.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "straight_run": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

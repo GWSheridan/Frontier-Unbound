@@ -7,6 +7,7 @@
     "AbstractFurnaceBlockEntityMixin",
     "BlockItemMixin",
     "BredAnimalsTriggerMixin",
+    "BrushableBlockEntityMixin",
     "CompassItemMixin",
     "DedicatedServerMixin",
     "EndPortalMixin",
@@ -20,6 +21,7 @@
     "ServerPlayerDamageMixin",
     "ServerPlayerGameModeMixin",
     "ServerPlayerTeleportMixin",
+    "ThrownEnderpearlMixin",
     "WorldBorderMixin",
     "WorldCollisionMixin"
   ],

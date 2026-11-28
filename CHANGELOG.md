@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.34
+
+- Added Railhead for building a straight powered-rail section, Cast in Colour for setting concrete powder in water, and Listening Room for playing a disc beside a note block.
+- Added Village Visitor for finding a generated village, Layers of History for brushing suspicious sand and gravel, and Pearl Traverse for travelling at least 24 blocks horizontally by ender pearl.
+- All six personal goals support optional one-time FXP rewards.
+
 ## 0.1.0-alpha.33
 
 - Added The Last Chip for breaking a pickaxe while mining eligible ore, and Crystal Keeper for harvesting a mature cluster from budding amethyst.
