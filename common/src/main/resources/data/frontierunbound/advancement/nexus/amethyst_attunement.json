@@ -1,0 +1,26 @@
+{
+  "parent": "frontierunbound:nexus/surveyors_lens",
+  "display": {
+    "icon": {
+      "id": "frontierunbound:nexus_enchanted"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.nexus.amethyst_attunement.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.nexus.amethyst_attunement.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "craft_nexus": {
+      "trigger": "minecraft:recipe_crafted",
+      "conditions": {
+        "recipes": "frontierunbound:nexus_enchanted"
+      }
+    }
+  }
+}

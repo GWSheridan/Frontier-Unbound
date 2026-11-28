@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.20
+
+- Added four personal advancements for crafting the Reinforced, Advanced, Enchanted, and Ancient Frontier Nexus.
+- Added Ember Crossing and The Far Shore for personal visits to the managed Nether and End, and Safe Passage for using Frontier Return from both.
+- All seven goals support optional one-time FXP rewards and use the Frontier notification overlay.
+
 ## 0.1.0-alpha.19
 
 - Added three personal Building advancements for workshop equipment, architectural details, and lighting.

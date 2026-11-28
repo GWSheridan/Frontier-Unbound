@@ -19,7 +19,14 @@ public enum SurvivalGoal {
     LIGHTS_ALONG_THE_WAY("building/lights_along_the_way"),
     FIRST_TRAIL("exploration/first_trail"),
     WATERS_EDGE("exploration/waters_edge"),
-    ABOVE_THE_TREE_LINE("exploration/above_the_tree_line");
+    ABOVE_THE_TREE_LINE("exploration/above_the_tree_line"),
+    STONEBOUND("nexus/stonebound"),
+    SURVEYORS_LENS("nexus/surveyors_lens"),
+    AMETHYST_ATTUNEMENT("nexus/amethyst_attunement"),
+    TIMEWORN_HEART("nexus/timeworn_heart"),
+    EMBER_CROSSING("dimensions/ember_crossing"),
+    THE_FAR_SHORE("dimensions/the_far_shore"),
+    SAFE_PASSAGE("dimensions/safe_passage");
 
     private static final Set<String> IDS = Arrays.stream(values())
         .map(goal -> "frontierunbound:" + goal.path()).collect(Collectors.toUnmodifiableSet());

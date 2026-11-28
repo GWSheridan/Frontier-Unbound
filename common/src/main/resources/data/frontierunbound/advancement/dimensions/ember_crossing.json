@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:progression/origins",
+  "display": {
+    "icon": {
+      "id": "minecraft:obsidian"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.dimensions.ember_crossing.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.dimensions.ember_crossing.description"
+    },
+    "frame": "task",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "visit": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

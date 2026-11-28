@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:dimensions/ember_crossing",
+  "display": {
+    "icon": {
+      "id": "minecraft:end_stone"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.dimensions.the_far_shore.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.dimensions.the_far_shore.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "visit": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

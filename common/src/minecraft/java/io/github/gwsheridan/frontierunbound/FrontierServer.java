@@ -341,6 +341,7 @@ public final class FrontierServer {
             }
         }
         syncAdvancements(player);
+        grantDimensionVisit(player);
     }
 
     public void onLeave(ServerPlayer player) {
@@ -464,8 +465,22 @@ public final class FrontierServer {
 
     public static void arrived(ServerPlayer player) {
         var frontier = get(player.level().getServer());
-        if (!player.isSpectator() && frontier != null && FrontierDimensionTravel.active(frontier.progress)) {
-            frontier.enterDimension(player);
+        if (!player.isSpectator() && frontier != null && FrontierDimensionTravel.active(frontier.progress)
+            && frontier.enterDimension(player)) {
+            frontier.grantDimensionVisit(player);
+        }
+    }
+
+    private void grantDimensionVisit(ServerPlayer player) {
+        String dimension = FrontierDimensionTravel.id(player.level());
+        var goal = switch (dimension) {
+            case DimensionRules.NETHER -> SurvivalGoal.EMBER_CROSSING;
+            case DimensionRules.END -> SurvivalGoal.THE_FAR_SHORE;
+            default -> null;
+        };
+        if (goal != null && eligible(player) && progress.dimension(dimension) != null
+            && inTerritory(player.level(), player.blockPosition())) {
+            grantAdvancement(player, goal.path(), "visit");
         }
     }
 
@@ -508,6 +523,7 @@ public final class FrontierServer {
         if (!FrontierDimensionTravel.active(progress) || player.level() == server.overworld()) {
             throw new IllegalStateException("Frontier return is available from other dimensions when dimension progression is enabled.");
         }
+        String source = FrontierDimensionTravel.id(player.level());
         if (!evacuate(player)) {
             player.sendOverlayMessage(FrontierNotice.message(Component.translatable("frontierunbound.dimensions.notice.unsafe"),
                 Component.translatable("frontierunbound.dimensions.unsafe_detail")));
@@ -515,6 +531,13 @@ public final class FrontierServer {
         }
         player.sendOverlayMessage(FrontierNotice.message(Component.translatable("frontierunbound.dimensions.notice.fallback"),
             Component.translatable("frontierunbound.dimensions.return_detail")));
+        if (eligible(player) && progress.dimension(source) != null) {
+            switch (source) {
+                case DimensionRules.NETHER -> grantAdvancement(player, SurvivalGoal.SAFE_PASSAGE.path(), "nether");
+                case DimensionRules.END -> grantAdvancement(player, SurvivalGoal.SAFE_PASSAGE.path(), "end");
+                default -> { }
+            }
+        }
         return true;
     }
 

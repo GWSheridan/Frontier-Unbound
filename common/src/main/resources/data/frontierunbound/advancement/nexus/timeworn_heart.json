@@ -1,0 +1,26 @@
+{
+  "parent": "frontierunbound:nexus/amethyst_attunement",
+  "display": {
+    "icon": {
+      "id": "frontierunbound:nexus_ancient"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.nexus.timeworn_heart.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.nexus.timeworn_heart.description"
+    },
+    "frame": "challenge",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "craft_nexus": {
+      "trigger": "minecraft:recipe_crafted",
+      "conditions": {
+        "recipes": "frontierunbound:nexus_ancient"
+      }
+    }
+  }
+}
