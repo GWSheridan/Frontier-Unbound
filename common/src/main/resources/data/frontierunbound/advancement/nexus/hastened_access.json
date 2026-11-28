@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:nexus/timeworn_heart",
+  "display": {
+    "icon": {
+      "id": "minecraft:beacon"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.nexus.hastened_access.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.nexus.hastened_access.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "ancient_with_haste": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

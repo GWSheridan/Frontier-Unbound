@@ -1,0 +1,29 @@
+{
+  "parent": "frontierunbound:nexus/a_place_for_every_tool",
+  "display": {
+    "icon": {
+      "id": "minecraft:iron_pickaxe"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.nexus.three_trades.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.nexus.three_trades.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "mining": {
+      "trigger": "minecraft:impossible"
+    },
+    "harvest": {
+      "trigger": "minecraft:impossible"
+    },
+    "combat": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

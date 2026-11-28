@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:dimensions/the_far_shore",
+  "display": {
+    "icon": {
+      "id": "minecraft:dragon_breath"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.dimensions.dragons_draught.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.dimensions.dragons_draught.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "bottled_breath": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

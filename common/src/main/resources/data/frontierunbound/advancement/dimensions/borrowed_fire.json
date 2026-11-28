@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:dimensions/ember_crossing",
+  "display": {
+    "icon": {
+      "id": "minecraft:fire_charge"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.dimensions.borrowed_fire.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.dimensions.borrowed_fire.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "returned_fireball": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

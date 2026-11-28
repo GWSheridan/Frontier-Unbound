@@ -42,12 +42,15 @@ import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.Prediction;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.projectile.hurtingprojectile.LargeFireball;
 import net.minecraft.world.entity.Relative;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -565,6 +568,10 @@ public final class FrontierServer {
             lastNexus.put(player.getUUID(), new NexusAccess(player.level(), position.immutable()));
             if (progress != null && eligible(player) && player.level() == server.overworld() && inTerritory(player.level(), position)) {
                 grantAdvancement(player, SurvivalGoal.NEXUS_NETWORK.path(), tier.id());
+                var haste = player.getEffect(MobEffects.HASTE);
+                if (tier == NexusTier.ANCIENT && haste != null && haste.getAmplifier() >= 1) {
+                    grantAdvancement(player, SurvivalGoal.HASTENED_ACCESS.path(), "ancient_with_haste");
+                }
             }
         }
     }
@@ -669,6 +676,24 @@ public final class FrontierServer {
         }
     }
 
+    public void offeredGold(ServerPlayer player, BlockPos pos) {
+        if (inManagedTerritory(player, pos, DimensionRules.NETHER)) {
+            grantAdvancement(player, SurvivalGoal.GOLDEN_OFFERING.path(), "accepted_gold");
+        }
+    }
+
+    public void bottledBreath(ServerPlayer player) {
+        if (inManagedTerritory(player, player.blockPosition(), DimensionRules.END)) {
+            grantAdvancement(player, SurvivalGoal.DRAGONS_DRAUGHT.path(), "bottled_breath");
+        }
+    }
+
+    private boolean inManagedTerritory(ServerPlayer player, BlockPos pos, String id) {
+        var level = player.level();
+        return progress != null && eligible(player) && FrontierDimensionTravel.id(level).equals(id)
+            && progress.dimension(id) != null && inTerritory(level, pos);
+    }
+
     public void brushed(ServerPlayer player, BlockPos pos, BlockState state) {
         var level = player.level();
         if (progress != null && level == server.overworld() && eligible(player) && inTerritory(level, pos)) {
@@ -735,7 +760,9 @@ public final class FrontierServer {
             long current = map == null ? progress.earnedXp() : progress.spendableXp();
             awardOnce(player, "origin/survey", Math.max(0, firstExpansion - current));
         } else {
+            long beforeUpgrade = reward;
             reward = upgradedReward(level, activity, reward);
+            boolean directBonus = reward > beforeUpgrade;
             boolean fortuneBonus = false;
             if (reward > 0 && activity == Activity.MINE && level == server.overworld()
                 && oldState.is(FORTUNE_ORES)) {
@@ -744,6 +771,9 @@ public final class FrontierServer {
                 reward = boosted;
             }
             award(player, reward);
+            if (directBonus) {
+                grantAdvancement(player, SurvivalGoal.THREE_TRADES.path(), harvested ? "harvest" : "mining");
+            }
             if (fortuneBonus) {
                 grantAdvancement(player, SurvivalGoal.FORTUNE_IN_ACTION.path(), "fortune_bonus");
             }
@@ -783,6 +813,12 @@ public final class FrontierServer {
         return damage;
     }
 
+    public void survivedWard(ServerPlayer player, ServerLevel level, DamageSource source, float damage) {
+        if (protectedDamage(player, level, source, damage) < damage) {
+            grantAdvancement(player, SurvivalGoal.WARD_AT_WORK.path(), "mitigated_hit");
+        }
+    }
+
     private long blockReward(Activity activity, ServerLevel level, BlockState state) {
         return progress.settings().reward(activity, BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString(),
             level.dimension().identifier().toString(),
@@ -798,8 +834,17 @@ public final class FrontierServer {
         long xp = progress.settings().reward(Activity.KILL, BuiltInRegistries.ENTITY_TYPE.getKey(type).toString(),
             player.level().dimension().identifier().toString(),
             tag -> type.builtInRegistryHolder().is(TagKey.create(Registries.ENTITY_TYPE, Identifier.parse(tag))));
-        award(player, entity.level() == player.level() ? upgradedReward(player.level(), Activity.KILL, xp) : xp);
-        if (xp > 0 && entity instanceof Enemy && entity.level() == player.level()) {
+        boolean sameLevel = entity.level() == player.level();
+        long upgraded = sameLevel ? upgradedReward(player.level(), Activity.KILL, xp) : xp;
+        award(player, upgraded);
+        if (upgraded > xp) {
+            grantAdvancement(player, SurvivalGoal.THREE_TRADES.path(), "combat");
+        }
+        if (sameLevel && type == EntityTypes.GHAST && source.getDirectEntity() instanceof LargeFireball && source.is(DamageTypes.FIREBALL)
+            && inManagedTerritory(player, entity.blockPosition(), DimensionRules.NETHER)) {
+            grantAdvancement(player, SurvivalGoal.BORROWED_FIRE.path(), "returned_fireball");
+        }
+        if (xp > 0 && entity instanceof Enemy && sameLevel) {
             if (entity.level() == server.overworld()) {
                 SurvivalAdvancements.killed(player, entity, source);
             } else if (type == EntityTypes.SHULKER && player.level().dimension().equals(Level.END)

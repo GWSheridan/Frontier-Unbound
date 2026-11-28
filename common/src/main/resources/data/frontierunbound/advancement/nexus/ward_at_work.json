@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:nexus/foundations_of_power",
+  "display": {
+    "icon": {
+      "id": "minecraft:shield"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.nexus.ward_at_work.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.nexus.ward_at_work.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "mitigated_hit": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

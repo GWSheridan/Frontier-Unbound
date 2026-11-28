@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.35
+
+- Added Three Trades for earning upgraded Mining, Agriculture, and Combat FXP, Ward at Work for surviving a qualifying reduced hit, and Hastened Access for opening an Ancient Nexus with Haste II or stronger.
+- Added Golden Offering for handing an adult piglin gold in a managed Nether, Borrowed Fire for a returned ghast fireball defeat there, and Dragon's Draught for bottling dragon breath in a managed End.
+- All six personal goals support optional one-time FXP rewards.
+
 ## 0.1.0-alpha.34
 
 - Added Railhead for building a straight powered-rail section, Cast in Colour for setting concrete powder in water, and Listening Room for playing a disc beside a note block.
