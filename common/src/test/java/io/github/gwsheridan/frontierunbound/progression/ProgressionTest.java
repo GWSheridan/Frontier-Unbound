@@ -25,6 +25,20 @@ class ProgressionTest {
     @TempDir Path directory;
 
     @Test
+    void editedAdvancementRewardsRoundTripWithoutChangingOtherPresetFields() throws IOException {
+        var original = defaults().withDifficulty(Difficulty.HARD)
+            .withExpansionMode(FrontierSettings.ExpansionMode.CHUNK).withDimensions(DimensionRules.DISABLED.withEnabled(true));
+        var replacement = Map.of("minecraft:story/mine_stone", new AdvancementReward(48, AdvancementReward.Scope.WORLD));
+        var edited = original.withAdvancementRewards(replacement);
+        assertEquals(original, edited.withAdvancementRewards(original.advancementRewards()));
+        Path preset = directory.resolve("edited-advancement-rewards.json");
+        ProgressFiles.writeSettings(preset, edited);
+        assertEquals(edited, ProgressFiles.readSettings(preset));
+        assertThrows(IllegalArgumentException.class, () -> original.withAdvancementRewards(
+            Map.of("frontierunbound:progression/unbound", new AdvancementReward(10, AdvancementReward.Scope.PLAYER))));
+    }
+
+    @Test
     void configuredPlayerAdvancementCommitsBalanceAndPreviouslyClaimedStateTogether() throws IOException {
         var world = start(defaults());
         var first = UUID.randomUUID();

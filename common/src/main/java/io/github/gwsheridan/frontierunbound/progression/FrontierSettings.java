@@ -115,6 +115,12 @@ public record FrontierSettings(int version, Difficulty difficulty, BigDecimal cu
             maximumWidth, animationTicks, starterKit, milestones, rewards, expansionMode, chunkRules, value, surveyUpgrade, upgrades, furnaceRewards, advancementRewards);
     }
 
+    public FrontierSettings withAdvancementRewards(Map<String, AdvancementReward> value) {
+        return new FrontierSettings(version, difficulty, customMultiplier, difficultyLock, startingWidth,
+            maximumWidth, animationTicks, starterKit, milestones, rewards, expansionMode, chunkRules,
+            dimensions, surveyUpgrade, upgrades, furnaceRewards, value);
+    }
+
     FrontierSettings migrateUpgradeCatalog(int previousVersion) {
         boolean oldBundled = (previousVersion == 0 && upgrades.equals(UpgradeDefinition.reinforcedDefaults(surveyUpgrade)))
             || (previousVersion <= 1 && upgrades.equals(UpgradeDefinition.advancedDefaults(surveyUpgrade)))

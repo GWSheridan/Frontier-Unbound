@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.17
+
+- Added an in-game advancement reward editor to Modpack Developer world setup.
+- Search the loaded advancement catalogue by name or exact ID, edit player or world FXP rules, and validate and export the preset.
+- Imported rules for advancements from absent packs remain editable and are flagged during validation.
+
 ## 0.1.0-alpha.16
 
 - Added exact advancement FXP rules with one-time player and world scopes.

@@ -182,7 +182,12 @@ public final class WorldSetupScreen extends Screen {
                 presetError = true;
             }
         });
-        button(message("export"), left, top + 95, panelWidth, this::exportPreset);
+        int half = (panelWidth - 5) / 2;
+        button(message("export"), left, top + 95, half, this::exportPreset);
+        var advancement = button(message("advancement_rewards"), left + panelWidth - half, top + 95, half, () ->
+            minecraft.gui.setScreen(new AdvancementRewardScreen(this, draft,
+                parent.getUiState().getSettings().dataPackResources().getAdvancements().getAllAdvancements())));
+        advancement.active = difficultyEditable();
         navigation(Page.CHOOSER, message("review"), () -> openReview(Page.DEVELOPER));
     }
 
@@ -270,6 +275,16 @@ public final class WorldSetupScreen extends Screen {
             presetMessage = message("import_error");
             presetError = true;
         }
+    }
+
+    void finishAdvancementEditor(FrontierSettings settings, boolean export) {
+        setDraft(settings);
+        presetMessage = message("advancement_rewards_updated", settings.advancementRewards().size());
+        presetError = false;
+        if (export) {
+            exportPreset();
+        }
+        minecraft.gui.setScreen(this);
     }
 
     private void exportPreset() {
