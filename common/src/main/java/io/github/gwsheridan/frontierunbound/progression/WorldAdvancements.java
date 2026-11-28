@@ -72,6 +72,8 @@ public final class WorldAdvancements {
             completed.add("mastery/no_turning_back");
             if (settings.difficulty() == Difficulty.LEGENDARY) {
                 completed.add("mastery/uncompromising");
+            } else if (settings.difficulty() == Difficulty.CUSTOM) {
+                completed.add("mastery/a_world_of_your_own");
             }
         }
         return completed;

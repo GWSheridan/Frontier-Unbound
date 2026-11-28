@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:building/stockroom_chute",
+  "display": {
+    "icon": {
+      "id": "minecraft:furnace"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.building.kiln_loop.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.building.kiln_loop.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "supply_and_output": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

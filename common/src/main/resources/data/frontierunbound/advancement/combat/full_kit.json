@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:combat/hold_the_line",
+  "display": {
+    "icon": {
+      "id": "minecraft:iron_chestplate"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.combat.full_kit.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.combat.full_kit.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "armoured_melee": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

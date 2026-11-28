@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:combat/countershot",
+  "display": {
+    "icon": {
+      "id": "minecraft:bow"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.combat.flame_fletcher.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.combat.flame_fletcher.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "flame_arrow": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

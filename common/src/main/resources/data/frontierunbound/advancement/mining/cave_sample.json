@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:mining/base_metals",
+  "display": {
+    "icon": {
+      "id": "minecraft:raw_copper"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.mining.cave_sample.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.mining.cave_sample.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "dripstone_copper": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

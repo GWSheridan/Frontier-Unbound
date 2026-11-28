@@ -25,6 +25,9 @@ abstract class LivingEntityBlockingMixin {
             var frontier = FrontierServer.get(level.getServer());
             if (frontier != null) {
                 frontier.blockedArrow(player, source);
+                if (blockingItem.isEmpty()) {
+                    frontier.brokeShield(player, source);
+                }
             }
         }
         return blockedDamage;

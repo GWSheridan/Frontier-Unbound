@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:combat/arrow_guard",
+  "display": {
+    "icon": {
+      "id": "minecraft:shield"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.combat.last_guard.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.combat.last_guard.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "shield_broken": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

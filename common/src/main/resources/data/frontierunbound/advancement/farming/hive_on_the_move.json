@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:farming/calm_harvest",
+  "display": {
+    "icon": {
+      "id": "minecraft:bee_nest"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.farming.hive_on_the_move.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.farming.hive_on_the_move.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "occupied_hive": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

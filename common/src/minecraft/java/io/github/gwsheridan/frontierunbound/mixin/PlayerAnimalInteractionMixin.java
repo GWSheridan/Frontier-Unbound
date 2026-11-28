@@ -26,9 +26,12 @@ abstract class PlayerAnimalInteractionMixin {
         var sheep = target instanceof Sheep candidate && candidate.readyForShearing() ? candidate : null;
         var animal = target instanceof AgeableMob candidate && !candidate.isBaby()
             && (candidate.getType() == EntityTypes.COW || candidate.getType() == EntityTypes.GOAT) ? candidate : null;
+        var young = target instanceof AgeableMob candidate && candidate.isBaby()
+            && (candidate.getType() == EntityTypes.COW || candidate.getType() == EntityTypes.CHICKEN) ? candidate : null;
+        int previousAge = young == null ? 0 : young.getAge();
         var held = player.getItemInHand(hand);
         int emptyBuckets = animal != null && held.is(Items.BUCKET) ? held.getCount() : 0;
-        if (sheep == null && emptyBuckets == 0) {
+        if (sheep == null && emptyBuckets == 0 && young == null) {
             return original.call(target, hand, location);
         }
         var result = original.call(target, hand, location);
@@ -45,6 +48,8 @@ abstract class PlayerAnimalInteractionMixin {
                 if (after.is(Items.MILK_BUCKET) || (after.is(Items.BUCKET) && after.getCount() < emptyBuckets)) {
                     frontier.milked(player, animal);
                 }
+            } else if (young != null && young.getAge() > previousAge) {
+                frontier.fedYoungAnimal(player, young);
             }
         }
         return result;

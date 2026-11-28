@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:combat/night_watch",
+  "display": {
+    "icon": {
+      "id": "minecraft:redstone_torch"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.combat.daybreak_duel.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.combat.daybreak_duel.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "burning_zombie": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

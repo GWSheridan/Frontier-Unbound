@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:mining/first_vein",
+  "display": {
+    "icon": {
+      "id": "minecraft:golden_pickaxe"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.mining.haste_at_the_face.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.mining.haste_at_the_face.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "hastened_ore": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

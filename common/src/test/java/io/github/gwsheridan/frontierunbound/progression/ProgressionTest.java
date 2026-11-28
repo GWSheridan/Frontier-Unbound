@@ -131,6 +131,22 @@ class ProgressionTest {
     }
 
     @Test
+    void customMasteryRequiresACompletedPermanentlyLockedWorldAndSurvivesReload() throws IOException {
+        String goal = "mastery/a_world_of_your_own";
+        for (var mode : FrontierSettings.LockMode.values()) {
+            var world = start(lock(defaults().withDifficulty(Difficulty.CUSTOM), mode));
+            assertFalse(WorldAdvancements.completed(world).contains(goal));
+            world.award(null, Long.MAX_VALUE);
+            assertTrue(world.completed());
+            boolean permanent = mode == FrontierSettings.LockMode.PERMANENT;
+            assertEquals(permanent, WorldAdvancements.completed(world).contains(goal));
+            Path save = directory.resolve("custom-mastery-" + mode.name() + ".json");
+            ProgressFiles.writeWorld(save, world);
+            assertEquals(permanent, WorldAdvancements.completed(ProgressFiles.readWorld(save)).contains(goal));
+        }
+    }
+
+    @Test
     void changingPresetsBeforeCompletionDisqualifiesMasteryAcrossSaveAndTerritoryCopies() throws IOException {
         var world = start(defaults().withDifficulty(Difficulty.CASUAL).withExpansionMode(FrontierSettings.ExpansionMode.CHUNK));
         world.award(null, 200);

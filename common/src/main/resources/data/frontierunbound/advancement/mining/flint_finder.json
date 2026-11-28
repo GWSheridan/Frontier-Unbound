@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:mining/first_vein",
+  "display": {
+    "icon": {
+      "id": "minecraft:flint"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.mining.flint_finder.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.mining.flint_finder.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "fortune_gravel": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

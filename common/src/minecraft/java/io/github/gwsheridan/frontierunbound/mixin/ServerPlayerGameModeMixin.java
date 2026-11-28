@@ -20,6 +20,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.AttachedStemBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.entity.BeehiveBlockEntity;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.BlockHitResult;
 import org.spongepowered.asm.mixin.Final;
@@ -47,7 +48,10 @@ abstract class ServerPlayerGameModeMixin {
         var tool = player.getMainHandItem();
         boolean silkTouch = false;
         int fortune = 0;
-        if (correctTool && (state.is(BlockTags.ORES) || state.is(Blocks.SCULK_SHRIEKER) || state.is(Blocks.GLOWSTONE) || state.is(Blocks.CLAY))) {
+        boolean hive = state.is(Blocks.BEE_NEST) || state.is(Blocks.BEEHIVE);
+        if (correctTool && (state.is(BlockTags.ORES) || hive || state.is(Blocks.SCULK_SHRIEKER) || state.is(Blocks.GLOWSTONE)
+            || state.is(Blocks.CLAY) || state.is(Blocks.GRAVEL) || state.is(Blocks.SEA_LANTERN)
+            || state.is(Blocks.PACKED_ICE) || state.is(Blocks.BLUE_ICE))) {
             for (var entry : tool.getEnchantments().entrySet()) {
                 var enchantment = entry.getKey();
                 if (enchantment.is(Enchantments.SILK_TOUCH)) {
@@ -57,9 +61,10 @@ abstract class ServerPlayerGameModeMixin {
                 }
             }
         }
+        boolean occupiedHive = hive && player.level().getBlockEntity(pos) instanceof BeehiveBlockEntity nest && nest.getOccupantCount() > 0;
         boolean lastDurability = tool.isDamageableItem() && tool.getMaxDamage() - tool.getDamageValue() == 1;
         frontierBreaks.push(new MiningSnapshot(state, correctTool, silkTouch, fortune, frontierHasAttachedStem(pos, state),
-            tool.is(ItemTags.PICKAXES), lastDurability));
+            tool.is(ItemTags.PICKAXES), tool.is(ItemTags.SHOVELS), occupiedHive, lastDurability));
     }
 
     @Unique

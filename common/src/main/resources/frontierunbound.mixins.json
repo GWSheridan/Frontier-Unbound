@@ -9,6 +9,7 @@
     "BottleItemMixin",
     "BredAnimalsTriggerMixin",
     "BrushableBlockEntityMixin",
+    "ClearStatusEffectsMixin",
     "CompassItemMixin",
     "DedicatedServerMixin",
     "EndPortalMixin",

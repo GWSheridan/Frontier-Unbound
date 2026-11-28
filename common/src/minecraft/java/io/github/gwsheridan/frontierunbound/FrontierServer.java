@@ -747,7 +747,7 @@ public final class FrontierServer {
     }
 
     public record MiningSnapshot(BlockState state, boolean correctTool, boolean silkTouch, int fortune, boolean attachedGourd,
-                                 boolean pickaxe, boolean lastDurability) {}
+                                 boolean pickaxe, boolean shovel, boolean occupiedHive, boolean lastDurability) {}
 
     public record BlockUseSnapshot(BlockState state, Item item, boolean hoe, BlockPos unlitLamp) {}
 
@@ -782,6 +782,7 @@ public final class FrontierServer {
             SurvivalAdvancements.minedObsidian(player, snapshot);
             SurvivalAdvancements.minedShrieker(player, snapshot);
             SurvivalAdvancements.minedClay(player, snapshot);
+            SurvivalAdvancements.collectedMaterials(player, snapshot);
             SurvivalAdvancements.harvestedProduce(player, pos, snapshot);
         } else if (level.dimension().equals(Level.NETHER) && progress.dimension(DimensionRules.NETHER) != null
             && oldState.is(Blocks.GLOWSTONE) && snapshot.correctTool() && snapshot.silkTouch()) {
@@ -863,6 +864,40 @@ public final class FrontierServer {
         if (progress != null && level == server.overworld() && eligible(player) && animal.level() == level
             && inTerritory(level, animal.blockPosition())) {
             grantAdvancement(player, SurvivalGoal.MILK_RUN.path(), animal.getType() == EntityTypes.COW ? "cow" : "goat");
+        }
+    }
+
+    public void fedYoungAnimal(ServerPlayer player, AgeableMob animal) {
+        var level = player.level();
+        if (progress != null && level == server.overworld() && eligible(player) && animal.level() == level
+            && inTerritory(level, animal.blockPosition())) {
+            grantAdvancement(player, SurvivalGoal.NURSERY_ROUNDS.path(), animal.getType() == EntityTypes.COW ? "calf" : "chick");
+        }
+    }
+
+    public void clearedPoisonWithMilk(ServerPlayer player) {
+        var level = player.level();
+        if (progress != null && level == server.overworld() && eligible(player) && inTerritory(level, player.blockPosition())) {
+            grantAdvancement(player, SurvivalGoal.MILK_ANTIDOTE.path(), "poison_cured");
+        }
+    }
+
+    public void finishedCritical(ServerPlayer player, Entity target) {
+        var level = player.level();
+        if (progress != null && level == server.overworld() && eligible(player) && target.level() == level
+            && target instanceof LivingEntity victim && target instanceof Enemy && victim.isDeadOrDying()
+            && inTerritory(level, target.blockPosition()) && killReward(level, target.getType()) > 0) {
+            grantAdvancement(player, SurvivalGoal.FALLING_STRIKE.path(), "critical_defeat");
+        }
+    }
+
+    public void brokeShield(ServerPlayer player, DamageSource source) {
+        var level = player.level();
+        var attacker = source.getDirectEntity();
+        if (progress != null && level == server.overworld() && eligible(player) && attacker instanceof Enemy
+            && attacker == source.getEntity() && source.is(DamageTypes.MOB_ATTACK) && attacker.level() == level
+            && inTerritory(level, player.blockPosition()) && inTerritory(level, attacker.blockPosition())) {
+            grantAdvancement(player, SurvivalGoal.LAST_GUARD.path(), "shield_broken");
         }
     }
 

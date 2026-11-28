@@ -1,0 +1,26 @@
+{
+  "parent": "frontierunbound:mining/crystal_keeper",
+  "display": {
+    "icon": {
+      "id": "minecraft:calcite"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.mining.geode_shell.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.mining.geode_shell.description"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "calcite": {
+      "trigger": "minecraft:impossible"
+    },
+    "smooth_basalt": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

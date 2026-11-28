@@ -6,17 +6,28 @@ import java.util.Deque;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArgs;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.invoke.arg.Args;
 
 @Mixin(ServerPlayer.class)
 abstract class ServerPlayerDamageMixin {
     @Unique private final Deque<Float> frontierHealthBeforeHit = new ArrayDeque<>();
+
+    @Inject(method = "crit", at = @At("TAIL"))
+    private void frontierCriticalDefeat(Entity target, CallbackInfo callback) {
+        var player = (ServerPlayer) (Object) this;
+        var frontier = FrontierServer.get(player.level().getServer());
+        if (frontier != null) {
+            frontier.finishedCritical(player, target);
+        }
+    }
 
     @Inject(method = "hurtServer", at = @At("HEAD"))
     private void frontierCaptureHealth(ServerLevel level, DamageSource source, float damage, CallbackInfoReturnable<Boolean> result) {

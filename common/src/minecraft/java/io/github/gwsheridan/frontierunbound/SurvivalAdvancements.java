@@ -52,6 +52,7 @@ import net.minecraft.world.level.block.BubbleColumnBlock;
 import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.CaveVines;
 import net.minecraft.world.level.block.ChiseledBookShelfBlock;
+import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.CocoaBlock;
 import net.minecraft.world.level.block.ComparatorBlock;
 import net.minecraft.world.level.block.ComposterBlock;
@@ -75,6 +76,7 @@ import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.entity.JukeboxBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.RailShape;
 import net.minecraft.world.level.block.state.properties.SlabType;
@@ -102,6 +104,13 @@ final class SurvivalAdvancements {
         grant(player, SurvivalGoal.FIRST_VEIN, "ore");
         var level = player.level();
         var miner = player.blockPosition();
+        var haste = player.getEffect(MobEffects.HASTE);
+        if (haste != null && haste.getAmplifier() >= 1) {
+            grant(player, SurvivalGoal.HASTE_AT_THE_FACE, "hastened_ore");
+        }
+        if (state.is(BlockTags.COPPER_ORES) && pos.getY() < 0 && level.getBiome(pos).is(Biomes.DRIPSTONE_CAVES)) {
+            grant(player, SurvivalGoal.CAVE_SAMPLE, "dripstone_copper");
+        }
         if (!level.canSeeSky(miner) && level.getBrightness(LightLayer.BLOCK, miner) == 0) {
             grant(player, SurvivalGoal.DARK_SEAM, "dark_ore");
         }
@@ -196,6 +205,33 @@ final class SurvivalAdvancements {
     static void minedClay(ServerPlayer player, FrontierServer.MiningSnapshot snapshot) {
         if (snapshot.state().is(Blocks.CLAY) && snapshot.correctTool()) {
             grant(player, SurvivalGoal.CLAY_SPLIT, snapshot.silkTouch() ? "clay_block" : "clay_balls");
+        }
+    }
+
+    static void collectedMaterials(ServerPlayer player, FrontierServer.MiningSnapshot snapshot) {
+        if (!snapshot.correctTool()) {
+            return;
+        }
+        var state = snapshot.state();
+        if (snapshot.pickaxe()) {
+            if (state.is(Blocks.CALCITE)) {
+                grant(player, SurvivalGoal.GEODE_SHELL, "calcite");
+            } else if (state.is(Blocks.SMOOTH_BASALT)) {
+                grant(player, SurvivalGoal.GEODE_SHELL, "smooth_basalt");
+            } else if (snapshot.silkTouch() && state.is(Blocks.PACKED_ICE)) {
+                grant(player, SurvivalGoal.ICE_QUARRY, "packed_ice");
+            } else if (snapshot.silkTouch() && state.is(Blocks.BLUE_ICE)) {
+                grant(player, SurvivalGoal.ICE_QUARRY, "blue_ice");
+            }
+        }
+        if (snapshot.shovel() && state.is(Blocks.GRAVEL) && snapshot.fortune() >= 3 && !snapshot.silkTouch()) {
+            grant(player, SurvivalGoal.FLINT_FINDER, "fortune_gravel");
+        }
+        if (snapshot.silkTouch() && state.is(Blocks.SEA_LANTERN) && player.isUnderWater()) {
+            grant(player, SurvivalGoal.LANTERN_DIVER, "underwater_lantern");
+        }
+        if (snapshot.silkTouch() && snapshot.occupiedHive()) {
+            grant(player, SurvivalGoal.HIVE_ON_THE_MOVE, "occupied_hive");
         }
     }
 
@@ -389,6 +425,16 @@ final class SurvivalAdvancements {
             grant(player, SurvivalGoal.NIGHT_WATCH, "night_kill");
         }
         var direct = source.getDirectEntity();
+        if (entity.getType() == EntityTypes.ZOMBIE && entity.isOnFire() && daytime < 12_000 && level.canSeeSky(entity.blockPosition())) {
+            grant(player, SurvivalGoal.DAYBREAK_DUEL, "burning_zombie");
+        }
+        if (direct == player && source.is(DamageTypes.PLAYER_ATTACK)
+            && player.getItemBySlot(EquipmentSlot.HEAD).is(ItemTags.HEAD_ARMOR)
+            && player.getItemBySlot(EquipmentSlot.CHEST).is(ItemTags.CHEST_ARMOR)
+            && player.getItemBySlot(EquipmentSlot.LEGS).is(ItemTags.LEG_ARMOR)
+            && player.getItemBySlot(EquipmentSlot.FEET).is(ItemTags.FOOT_ARMOR)) {
+            grant(player, SurvivalGoal.FULL_KIT, "armoured_melee");
+        }
         if (direct instanceof FireworkRocketEntity rocket && rocket.isShotAtAngle() && source.is(DamageTypes.FIREWORKS)) {
             grant(player, SurvivalGoal.ROCKET_FINALE, "crossbow_rocket");
         }
@@ -410,10 +456,13 @@ final class SurvivalAdvancements {
             grant(player, SurvivalGoal.THIN_MARGIN, "low_health");
         }
         boolean arrow = direct instanceof Arrow || direct instanceof SpectralArrow;
-        if (arrow && direct instanceof AbstractArrow shot && shot.getPierceLevel() > 0) {
+        if (arrow && direct instanceof AbstractArrow shot) {
             var weapon = shot.getWeaponItem();
-            if (weapon != null && weapon.is(Items.CROSSBOW)) {
+            if (weapon != null && weapon.is(Items.CROSSBOW) && shot.getPierceLevel() > 0) {
                 grant(player, SurvivalGoal.PIERCING_SHOT, "piercing_arrow");
+            } else if (weapon != null && weapon.is(Items.BOW) && shot.isOnFire()
+                && weapon.getEnchantments().entrySet().stream().anyMatch(entry -> entry.getKey().is(Enchantments.FLAME))) {
+                grant(player, SurvivalGoal.FLAME_FLETCHER, "flame_arrow");
             }
         }
         if (arrow && player.distanceToSqr(entity) >= 32.0 * 32.0) {
@@ -446,6 +495,27 @@ final class SurvivalAdvancements {
     static void built(ServerPlayer player, BlockPos pos, BlockState state, Item item, WorldProgress.Origin origin) {
         var block = state.getBlock();
         var level = player.level();
+        if (state.is(Blocks.SEA_PICKLE) && state.getValue(BlockStateProperties.WATERLOGGED)
+            && level.getBlockState(pos.below()).is(BlockTags.CORAL_BLOCKS)) {
+            grant(player, SurvivalGoal.CORAL_NURSERY, "coral_pickle");
+        }
+        if (state.is(Blocks.CHEST)) {
+            var chest = level.getBlockState(pos);
+            if (chest.is(Blocks.CHEST) && chest.getValue(ChestBlock.TYPE) != ChestType.SINGLE) {
+                var side = ChestBlock.getConnectedDirection(chest);
+                var neighbor = pos.relative(side);
+                var other = level.getBlockState(neighbor);
+                if (other.is(Blocks.CHEST) && other.getValue(ChestBlock.TYPE) != ChestType.SINGLE
+                    && ChestBlock.getConnectedDirection(other) == side.getOpposite()
+                    && level.getWorldBorder().isWithinBounds(neighbor)) {
+                    grant(player, SurvivalGoal.DOUBLE_STORAGE, "double_chest");
+                }
+            }
+        }
+        if ((state.is(Blocks.FURNACE) && hasFurnaceHoppers(level, pos))
+            || (state.is(Blocks.HOPPER) && (hasFurnaceHoppers(level, pos.above()) || hasFurnaceHoppers(level, pos.below())))) {
+            grant(player, SurvivalGoal.KILN_LOOP, "supply_and_output");
+        }
         if (block == Blocks.SPONGE && level.getBlockState(pos).is(Blocks.WET_SPONGE)) {
             grant(player, SurvivalGoal.DRY_DOCK, "absorbed_water");
         }
@@ -549,6 +619,14 @@ final class SurvivalAdvancements {
         if (state.is(Blocks.CHORUS_FLOWER) && player.level().getBlockState(pos.below()).is(Blocks.END_STONE)) {
             grant(player, SurvivalGoal.CHORUS_GARDENER, "planted_flower");
         }
+    }
+
+    private static boolean hasFurnaceHoppers(ServerLevel level, BlockPos pos) {
+        if (!level.getBlockState(pos).is(Blocks.FURNACE) || !level.getBlockState(pos.below()).is(Blocks.HOPPER)) {
+            return false;
+        }
+        var input = level.getBlockState(pos.above());
+        return input.is(Blocks.HOPPER) && input.getValue(HopperBlock.FACING) == Direction.DOWN;
     }
 
     private static boolean hasShelfComparator(ServerLevel level, BlockPos shelf) {
@@ -847,6 +925,14 @@ final class SurvivalAdvancements {
         if (biome.is(Biomes.DEEP_DARK) && pos.getY() < 0 && player.onGround() && !player.isPassenger()
             && player.level().getBlockState(player.getOnPos()).is(Blocks.SCULK)) {
             grant(player, SurvivalGoal.ECHOES_BELOW, "deep_dark_sculk");
+        }
+        if (biome.is(Biomes.MUSHROOM_FIELDS)) {
+            grant(player, SurvivalGoal.MYCELIUM_TRAIL, "mushroom_fields");
+        }
+        if (player.onGround() && !player.isPassenger() && player.level().getBlockState(player.getOnPos()).is(Blocks.FROSTED_ICE)
+            && player.getItemBySlot(EquipmentSlot.FEET).getEnchantments().entrySet().stream()
+                .anyMatch(entry -> entry.getKey().is(Enchantments.FROST_WALKER))) {
+            grant(player, SurvivalGoal.FROSTFOOT_CROSSING, "frosted_ice");
         }
     }
 

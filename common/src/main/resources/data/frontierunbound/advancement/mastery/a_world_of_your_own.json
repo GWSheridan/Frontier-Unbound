@@ -1,0 +1,23 @@
+{
+  "parent": "frontierunbound:mastery/no_turning_back",
+  "display": {
+    "icon": {
+      "id": "minecraft:recovery_compass"
+    },
+    "title": {
+      "translate": "frontierunbound.advancement.mastery.a_world_of_your_own.title"
+    },
+    "description": {
+      "translate": "frontierunbound.advancement.mastery.a_world_of_your_own.description"
+    },
+    "frame": "challenge",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "frontier_goal": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.43
+
+- Reached 200 original gameplay advancements with 20 new goals across Mining, Farming, Combat, Building, Exploration, and Difficulty Mastery.
+- Expanded the personal branches with goals for material gathering, animal care, combat techniques, workshop automation, and Overworld exploration.
+- Added the shared A World of Your Own goal for completing a permanently locked Custom world. The 19 new personal goals support optional one-time FXP rewards.
+
 ## 0.1.0-alpha.42
 
 - Added Live Wire for mining both kinds of glowing redstone ore and Clay Split for collecting clay with and without Silk Touch.
