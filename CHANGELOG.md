@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-alpha.48
+
+- Added Compost Crew, Lamp Network, Pack Patrol, Anchor Stations, and Breath Reserve.
+- The Dashboard now lists 25 shared world challenges. Existing challenge rules and progress carry over.
+
 ## 0.1.0-alpha.47
 
 - Added Apiary Rounds, Track Layers, Pearl Relay, Nether Wart Harvest, and Wither Watch.

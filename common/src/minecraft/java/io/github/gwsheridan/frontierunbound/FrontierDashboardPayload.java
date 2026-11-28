@@ -26,7 +26,7 @@ public record FrontierDashboardPayload(ProgressOverview overview, long contribut
                                        List<WorldChallenge.Status> challenges)
     implements CustomPacketPayload {
     public static final Type<FrontierDashboardPayload> TYPE =
-        new Type<>(Identifier.fromNamespaceAndPath(FrontierServer.MOD_ID, "dashboard_v13"));
+        new Type<>(Identifier.fromNamespaceAndPath(FrontierServer.MOD_ID, "dashboard_v14"));
     public static final StreamCodec<RegistryFriendlyByteBuf, FrontierDashboardPayload> CODEC =
         StreamCodec.of((buffer, value) -> value.write(buffer), FrontierDashboardPayload::read);
     public static final FrontierDashboardPayload INACTIVE =

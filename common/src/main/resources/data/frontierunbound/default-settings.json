@@ -27,7 +27,12 @@
     "track_layers": {"target": 8, "xp": 100},
     "pearl_relay": {"target": 6, "xp": 110},
     "nether_wart_harvest": {"target": 24, "xp": 90},
-    "wither_watch": {"target": 1, "xp": 300}
+    "wither_watch": {"target": 1, "xp": 300},
+    "compost_crew": {"target": 16, "xp": 60},
+    "lamp_network": {"target": 6, "xp": 105},
+    "pack_patrol": {"target": 12, "xp": 95},
+    "anchor_stations": {"target": 4, "xp": 135},
+    "breath_reserve": {"target": 6, "xp": 160}
   },
   "startingWidth": 1,
   "maximumWidth": 59999968,

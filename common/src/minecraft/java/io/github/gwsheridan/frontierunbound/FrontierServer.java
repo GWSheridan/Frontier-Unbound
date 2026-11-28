@@ -68,9 +68,12 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseRailBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ComposterBlock;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.NetherWartBlock;
+import net.minecraft.world.level.block.RespawnAnchorBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.portal.TeleportTransition;
@@ -747,8 +750,12 @@ public final class FrontierServer {
     }
 
     public void bottledBreath(ServerPlayer player) {
-        if (inManagedTerritory(player, player.blockPosition(), DimensionRules.END)) {
-            grantAdvancement(player, SurvivalGoal.DRAGONS_DRAUGHT.path(), "bottled_breath");
+        var level = player.level();
+        if (progress != null && level.dimension() == Level.END && eligible(player) && inTerritory(level, player.blockPosition())) {
+            if (progress.dimension(DimensionRules.END) != null) {
+                grantAdvancement(player, SurvivalGoal.DRAGONS_DRAUGHT.path(), "bottled_breath");
+            }
+            recordChallenge(WorldChallenge.BREATH);
         }
     }
 
@@ -803,8 +810,42 @@ public final class FrontierServer {
             if (calmHoneyHarvest && snapshot.item() == Items.GLASS_BOTTLE) {
                 recordChallenge(WorldChallenge.HONEY);
             }
-        } else if (level.dimension().equals(Level.NETHER) && progress.dimension(DimensionRules.NETHER) != null) {
+            var before = snapshot.state();
+            if (before.is(Blocks.COMPOSTER) && before.getValue(ComposterBlock.LEVEL) == ComposterBlock.READY
+                && result.is(Blocks.COMPOSTER) && result.getValue(ComposterBlock.LEVEL) == ComposterBlock.MIN_LEVEL) {
+                grantAdvancement(player, SurvivalGoal.COMPOST_CYCLE.path(), "bone_meal");
+                recordChallenge(WorldChallenge.COMPOST);
+            }
+            var lamp = snapshot.unlitLamp();
+            if (lamp != null && result.is(Blocks.LEVER) && result.getValue(BlockStateProperties.POWERED) && inTerritory(level, lamp)) {
+                var lampState = level.getBlockState(lamp);
+                if (lampState.is(Blocks.REDSTONE_LAMP) && lampState.getValue(BlockStateProperties.LIT)) {
+                    grantAdvancement(player, SurvivalGoal.LIGHT_ON_DEMAND.path(), "switched_on");
+                    if (progress.recordChallengeChunk(WorldChallenge.LAMPS, ChunkCell.at(lamp.getX(), lamp.getZ()))) {
+                        challengeRecorded(WorldChallenge.LAMPS);
+                    }
+                }
+            }
+        } else if (level.dimension() == Level.NETHER) {
+            usedInNether(player, pos, snapshot, result);
+        }
+    }
+
+    private void usedInNether(ServerPlayer player, BlockPos pos, BlockUseSnapshot snapshot, BlockState result) {
+        boolean managed = progress.dimension(DimensionRules.NETHER) != null;
+        if (managed) {
             SurvivalAdvancements.usedNether(player, snapshot, result);
+        }
+        var before = snapshot.state();
+        if (snapshot.item() == Items.GLOWSTONE && before.is(Blocks.RESPAWN_ANCHOR) && result.is(Blocks.RESPAWN_ANCHOR)
+            && before.getValue(RespawnAnchorBlock.CHARGE) < RespawnAnchorBlock.MAX_CHARGES
+            && result.getValue(RespawnAnchorBlock.CHARGE) == RespawnAnchorBlock.MAX_CHARGES) {
+            if (managed) {
+                grantAdvancement(player, SurvivalGoal.ANCHOR_POINT.path(), "fully_charged");
+            }
+            if (progress.recordChallengeChunk(WorldChallenge.ANCHORS, ChunkCell.at(pos.getX(), pos.getZ()))) {
+                challengeRecorded(WorldChallenge.ANCHORS);
+            }
         }
     }
 
@@ -1034,8 +1075,11 @@ public final class FrontierServer {
             if (wolf.isTame() && wolf.getOwner() instanceof ServerPlayer owner && eligible(owner)
                 && entity instanceof Enemy && wolf.level() == server.overworld() && entity.level() == wolf.level()
                 && owner.level() == wolf.level() && inTerritory(owner.level(), entity.blockPosition())
-                && inTerritory(owner.level(), wolf.blockPosition()) && killReward(owner.level(), entity.getType()) > 0) {
-                grantAdvancement(owner, SurvivalGoal.PACK_DEFENDER.path(), "wolf_defeat");
+                && inTerritory(owner.level(), wolf.blockPosition())) {
+                if (killReward(owner.level(), entity.getType()) > 0) {
+                    grantAdvancement(owner, SurvivalGoal.PACK_DEFENDER.path(), "wolf_defeat");
+                }
+                recordChallenge(WorldChallenge.WOLF_PATROL);
             }
             return;
         }

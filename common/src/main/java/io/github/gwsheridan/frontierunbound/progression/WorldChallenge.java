@@ -24,7 +24,12 @@ public enum WorldChallenge {
     RAIL_CHUNKS("track_layers", 8, 100),
     PEARL_TRAVEL("pearl_relay", 6, 110),
     NETHER_WART("nether_wart_harvest", 24, 90),
-    WITHER("wither_watch", 1, 300);
+    WITHER("wither_watch", 1, 300),
+    COMPOST("compost_crew", 16, 60),
+    LAMPS("lamp_network", 6, 105),
+    WOLF_PATROL("pack_patrol", 12, 95),
+    ANCHORS("anchor_stations", 4, 135),
+    BREATH("breath_reserve", 6, 160);
 
     public static final List<WorldChallenge> CATALOG = List.of(values());
     public static final List<String> WORKSTATION_IDS = List.of(

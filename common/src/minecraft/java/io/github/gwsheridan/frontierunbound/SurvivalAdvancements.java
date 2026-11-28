@@ -55,7 +55,6 @@ import net.minecraft.world.level.block.ChiseledBookShelfBlock;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.CocoaBlock;
 import net.minecraft.world.level.block.ComparatorBlock;
-import net.minecraft.world.level.block.ComposterBlock;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.FarmlandBlock;
@@ -67,7 +66,6 @@ import net.minecraft.world.level.block.LanternBlock;
 import net.minecraft.world.level.block.NetherWartBlock;
 import net.minecraft.world.level.block.PoweredRailBlock;
 import net.minecraft.world.level.block.RailBlock;
-import net.minecraft.world.level.block.RespawnAnchorBlock;
 import net.minecraft.world.level.block.SculkShriekerBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.StainedGlassPaneBlock;
@@ -248,11 +246,6 @@ final class SurvivalAdvancements {
 
     static void usedNether(ServerPlayer player, FrontierServer.BlockUseSnapshot snapshot, BlockState after) {
         var before = snapshot.state();
-        if (snapshot.item() == Items.GLOWSTONE && before.is(Blocks.RESPAWN_ANCHOR) && after.is(Blocks.RESPAWN_ANCHOR)
-            && before.getValue(RespawnAnchorBlock.CHARGE) < RespawnAnchorBlock.MAX_CHARGES
-            && after.getValue(RespawnAnchorBlock.CHARGE) == RespawnAnchorBlock.MAX_CHARGES) {
-            grant(player, SurvivalGoal.ANCHOR_POINT, "fully_charged");
-        }
         if (snapshot.item() == Items.BONE_MEAL) {
             if (before.is(Blocks.CRIMSON_FUNGUS) && after.is(Blocks.CRIMSON_STEM)) {
                 grant(player, SurvivalGoal.NETHER_CANOPY, "crimson");
@@ -289,10 +282,6 @@ final class SurvivalAdvancements {
                 grant(player, SurvivalGoal.WINDOWSILL_GARDEN, "flower");
             }
         }
-        if (before.is(Blocks.COMPOSTER) && before.getValue(ComposterBlock.LEVEL) == ComposterBlock.READY
-            && after.is(Blocks.COMPOSTER) && after.getValue(ComposterBlock.LEVEL) == ComposterBlock.MIN_LEVEL) {
-            grant(player, SurvivalGoal.COMPOST_CYCLE, "bone_meal");
-        }
         if (before.is(Blocks.JUKEBOX) && !before.getValue(JukeboxBlock.HAS_RECORD)
             && after.is(Blocks.JUKEBOX) && after.getValue(JukeboxBlock.HAS_RECORD)
             && level.getBlockEntity(pos) instanceof JukeboxBlockEntity jukebox && jukebox.getSongPlayer().isPlaying()) {
@@ -302,14 +291,6 @@ final class SurvivalAdvancements {
                     grant(player, SurvivalGoal.LISTENING_ROOM, "disc_playing");
                     break;
                 }
-            }
-        }
-        var unlitLamp = snapshot.unlitLamp();
-        if (unlitLamp != null && after.is(Blocks.LEVER) && after.getValue(BlockStateProperties.POWERED)
-            && player.level().getWorldBorder().isWithinBounds(unlitLamp)) {
-            var lamp = player.level().getBlockState(unlitLamp);
-            if (lamp.is(Blocks.REDSTONE_LAMP) && lamp.getValue(BlockStateProperties.LIT)) {
-                grant(player, SurvivalGoal.LIGHT_ON_DEMAND, "switched_on");
             }
         }
         if (snapshot.item() == Items.BONE_MEAL && after.is(Blocks.MUSHROOM_STEM)) {

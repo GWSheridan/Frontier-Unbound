@@ -114,6 +114,8 @@ final class WorldChallengesScreen extends Screen {
                         graphics.setComponentTooltipForNextFrame(font, workstations, mouseX, mouseY);
                     } else if (status.challenge() == WorldChallenge.WAYSTONES) {
                         graphics.setTooltipForNextFrame(label("waystone_network.hint"), mouseX, mouseY);
+                    } else if (status.challenge() == WorldChallenge.LAMPS) {
+                        graphics.setTooltipForNextFrame(label("lamp_network.hint"), mouseX, mouseY);
                     }
                 }
             }
