@@ -92,6 +92,26 @@ class ProgressionTest {
     }
 
     @Test
+    void guardianScalesAndPaysTheFirstVictoryOnlyAcrossReloads() throws IOException {
+        var normal = defaults().withDifficulty(Difficulty.NORMAL);
+        assertEquals(new GuardianBalance(108, 8), GuardianBalance.plan(normal, 0, 1));
+        assertEquals(new GuardianBalance(164, 8), GuardianBalance.plan(normal, 8, 3));
+        var legendary = normal.withDifficulty(Difficulty.LEGENDARY);
+        assertEquals(new GuardianBalance(356, 12), GuardianBalance.plan(legendary, 100, 20));
+
+        var world = start(normal);
+        long before = world.earnedXp();
+        assertEquals(750, world.completeGuardian());
+        assertEquals(0, world.completeGuardian());
+        Path save = directory.resolve("guardian-victory.json");
+        ProgressFiles.writeWorld(save, world);
+        var loaded = ProgressFiles.readWorld(save);
+        assertEquals(before + 750, loaded.earnedXp());
+        assertEquals(0, loaded.completeGuardian());
+        assertEquals(50, loaded.challenges().size());
+    }
+
+    @Test
     void siegeWavesScaleWithDifficultyProgressAndGroupSize() throws IOException {
         var normal = defaults().withDifficulty(Difficulty.NORMAL);
         var solo = SiegeRules.plan(normal, 0, 1);

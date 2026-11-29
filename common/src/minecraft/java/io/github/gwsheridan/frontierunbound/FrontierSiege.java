@@ -28,7 +28,7 @@ import net.minecraft.world.entity.monster.zombie.Husk;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-public final class FrontierSiege {
+public final class FrontierSiege implements FrontierEncounter {
     private static final String MOB_TAG = "frontierunbound.siege";
     private static final int ARENA_RADIUS = 28;
     private static final int ARENA_HEIGHT = 16;
@@ -44,9 +44,13 @@ public final class FrontierSiege {
         this.frontier = frontier;
     }
 
-    Component open(ServerPlayer host) {
+    @Override
+    public Component open(ServerPlayer host) {
         if (encounter != null) {
             throw new IllegalStateException("A Frontier Siege is already open.");
+        }
+        if (frontier.guardian().active()) {
+            throw new IllegalStateException("Close the Frontier Guardian encounter before opening a Siege.");
         }
         var level = server.overworld();
         var progress = frontier.progress();
@@ -71,7 +75,8 @@ public final class FrontierSiege {
         return status();
     }
 
-    Component join(ServerPlayer player) {
+    @Override
+    public Component join(ServerPlayer player) {
         var event = requireEncounter();
         if (event.plan != null) {
             throw new IllegalStateException("Signup closed when the Siege started.");
@@ -83,7 +88,8 @@ public final class FrontierSiege {
         return message(event.rules.allowBaseDamage() ? "joined_damage" : "joined");
     }
 
-    Component leave(ServerPlayer player) {
+    @Override
+    public Component leave(ServerPlayer player) {
         if (!removePlayer(player)) {
             throw new IllegalStateException("You have not joined this Siege.");
         }
@@ -106,7 +112,8 @@ public final class FrontierSiege {
         removePlayer(player);
     }
 
-    Component start() {
+    @Override
+    public Component start() {
         var event = requireEncounter();
         if (event.plan != null) {
             throw new IllegalStateException("The Frontier Siege is already underway.");
@@ -134,13 +141,15 @@ public final class FrontierSiege {
         return message("started", event.players.size(), plan.waves());
     }
 
-    Component stop() {
+    @Override
+    public Component stop() {
         requireEncounter();
         finish("stopped", false);
         return message("stopped");
     }
 
-    Component status() {
+    @Override
+    public Component status() {
         var event = encounter;
         long now = server.overworld().getGameTime();
         if (event == null) {
@@ -233,6 +242,10 @@ public final class FrontierSiege {
         if (event != null) {
             clear(event);
         }
+    }
+
+    boolean active() {
+        return encounter != null;
     }
 
     private boolean spawnWave(Encounter event, List<BlockPos> sites) {

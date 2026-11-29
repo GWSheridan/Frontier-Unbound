@@ -587,6 +587,10 @@ public final class WorldProgress {
         return claims.add(Objects.requireNonNull(key, "key"));
     }
 
+    public long completeGuardian() {
+        return claim("guardian/first_victory") ? award(null, GuardianBalance.FIRST_VICTORY_XP) : 0;
+    }
+
     public long siegeReadyAt() {
         return siegeReadyAt;
     }

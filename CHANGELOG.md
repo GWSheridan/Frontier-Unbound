@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-alpha.55
+
+- Added the Frontier Guardian, an opt-in Overworld boss with an original model, two combat phases, and a telegraphed ground pulse.
+- Guardian health scales with the group and world progress. Frontier difficulty also scales melee damage. The first victory grants 750 shared FXP.
+
 ## 0.1.0-alpha.54
 
 - Added The Frontier Siege, a manual opt-in Overworld event with waves that scale to the group, Frontier difficulty and world progress.

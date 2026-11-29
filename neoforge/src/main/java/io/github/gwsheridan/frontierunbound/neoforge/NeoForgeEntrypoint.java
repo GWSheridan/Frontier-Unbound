@@ -4,9 +4,11 @@ import io.github.gwsheridan.frontierunbound.FrontierCommands;
 import io.github.gwsheridan.frontierunbound.FrontierDashboardNetwork;
 import io.github.gwsheridan.frontierunbound.FrontierDashboardPayload;
 import io.github.gwsheridan.frontierunbound.FrontierServer;
+import io.github.gwsheridan.frontierunbound.FrontierGuardian;
 import io.github.gwsheridan.frontierunbound.NexusBlock;
 import io.github.gwsheridan.frontierunbound.progression.NexusTier;
 import io.github.gwsheridan.frontierunbound.client.FrontierDashboardClient;
+import io.github.gwsheridan.frontierunbound.client.FrontierGuardianRenderer;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -16,11 +18,13 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
@@ -36,11 +40,14 @@ import net.neoforged.neoforge.registries.RegisterEvent;
 public final class NeoForgeEntrypoint {
     public NeoForgeEntrypoint(IEventBus modBus) {
         modBus.addListener((RegisterEvent event) -> {
+            event.register(Registries.ENTITY_TYPE, FrontierGuardian.ID, FrontierGuardian::createType);
             for (NexusTier tier : NexusTier.values()) {
                 event.register(Registries.BLOCK, NexusBlock.id(tier), () -> new NexusBlock(tier));
                 event.register(Registries.ITEM, NexusBlock.id(tier), () -> NexusBlock.createItem(tier));
             }
         });
+        modBus.addListener((EntityAttributeCreationEvent event) ->
+            event.put(FrontierGuardian.type(), FrontierGuardian.attributes().build()));
         modBus.addListener((BuildCreativeModeTabContentsEvent event) -> {
             if (event.getTabKey().equals(CreativeModeTabs.FUNCTIONAL_BLOCKS)) {
                 for (NexusTier tier : NexusTier.values()) {
@@ -91,6 +98,8 @@ public final class NeoForgeEntrypoint {
     }
 
     private static void registerClient(IEventBus modBus) {
+        modBus.addListener((EntityRenderersEvent.RegisterRenderers event) ->
+            event.registerEntityRenderer(FrontierGuardian.type(), FrontierGuardianRenderer::new));
         modBus.addListener((RegisterKeyMappingsEvent event) -> event.register(FrontierDashboardClient.OPEN));
         modBus.addListener((RegisterClientPayloadHandlersEvent event) -> event.register(FrontierDashboardPayload.TYPE,
             (payload, context) -> FrontierDashboardNetwork.receive(context.connection(), payload)));

@@ -7,6 +7,7 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.LongArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import io.github.gwsheridan.frontierunbound.progression.Difficulty;
@@ -14,6 +15,7 @@ import io.github.gwsheridan.frontierunbound.progression.ChunkCell;
 import io.github.gwsheridan.frontierunbound.progression.TerritoryBounds;
 import java.io.IOException;
 import java.util.Locale;
+import java.util.function.Function;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.arguments.DimensionArgument;
 import net.minecraft.commands.arguments.EntityArgument;
@@ -37,17 +39,8 @@ public final class FrontierCommands {
             .then(literal("border").executes(context -> stats(context.getSource())))
             .then(literal("level").executes(context -> stats(context.getSource())))
             .then(literal("leaderboard").executes(context -> leaderboard(context.getSource())))
-            .then(literal("siege")
-                .executes(context -> siege(context.getSource(), SiegeCommand.STATUS))
-                .then(literal("status").executes(context -> siege(context.getSource(), SiegeCommand.STATUS)))
-                .then(literal("join").executes(context -> siege(context.getSource(), SiegeCommand.JOIN)))
-                .then(literal("leave").executes(context -> siege(context.getSource(), SiegeCommand.LEAVE)))
-                .then(literal("open").requires(FrontierCommands::canExpand)
-                    .executes(context -> siege(context.getSource(), SiegeCommand.OPEN)))
-                .then(literal("start").requires(FrontierCommands::canExpand)
-                    .executes(context -> siege(context.getSource(), SiegeCommand.START)))
-                .then(literal("stop").requires(FrontierCommands::canExpand)
-                    .executes(context -> siege(context.getSource(), SiegeCommand.STOP))))
+            .then(encounter("siege", FrontierServer::siege))
+            .then(encounter("guardian", FrontierServer::guardian))
             .then(literal("return").executes(context -> returnToOverworld(context.getSource())))
             .then(literal("upgrade").requires(FrontierCommands::canExpand)
                 .then(argument("upgrade", StringArgumentType.string()).suggests((context, builder) -> {
@@ -112,18 +105,32 @@ public final class FrontierCommands {
                         difficulty(context.getSource(), StringArgumentType.getString(context, "preset"), true)))))));
     }
 
-    private enum SiegeCommand { STATUS, JOIN, LEAVE, OPEN, START, STOP }
+    private enum EncounterAction { STATUS, JOIN, LEAVE, OPEN, START, STOP }
 
-    private static int siege(CommandSourceStack source, SiegeCommand command) throws CommandSyntaxException {
-        var siege = active(source).siege();
+    private static LiteralArgumentBuilder<CommandSourceStack> encounter(String name, Function<FrontierServer, FrontierEncounter> event) {
+        var root = literal(name).executes(context -> encounter(context.getSource(), event, EncounterAction.STATUS));
+        for (var action : EncounterAction.values()) {
+            var command = literal(action.name().toLowerCase(Locale.ROOT))
+                .executes(context -> encounter(context.getSource(), event, action));
+            if (action == EncounterAction.OPEN || action == EncounterAction.START || action == EncounterAction.STOP) {
+                command.requires(FrontierCommands::canExpand);
+            }
+            root.then(command);
+        }
+        return root;
+    }
+
+    private static int encounter(CommandSourceStack source, Function<FrontierServer, FrontierEncounter> event,
+                                 EncounterAction command) throws CommandSyntaxException {
+        var encounter = event.apply(active(source));
         try {
             var response = switch (command) {
-                case STATUS -> siege.status();
-                case JOIN -> siege.join(source.getPlayerOrException());
-                case LEAVE -> siege.leave(source.getPlayerOrException());
-                case OPEN -> siege.open(source.getPlayerOrException());
-                case START -> siege.start();
-                case STOP -> siege.stop();
+                case STATUS -> encounter.status();
+                case JOIN -> encounter.join(source.getPlayerOrException());
+                case LEAVE -> encounter.leave(source.getPlayerOrException());
+                case OPEN -> encounter.open(source.getPlayerOrException());
+                case START -> encounter.start();
+                case STOP -> encounter.stop();
             };
             source.sendSuccess(() -> response, false);
             return 1;
@@ -228,8 +235,10 @@ public final class FrontierCommands {
     private static int help(CommandSourceStack source) {
         say(source, "/frontier stats, /frontier border, /frontier level, /frontier leaderboard");
         say(source, "/frontier siege status, join, leave");
+        say(source, "/frontier guardian status, join, leave");
         if (canExpand(source)) {
             say(source, "/frontier siege open, start, stop");
+            say(source, "/frontier guardian open, start, stop");
         }
         if (source.permissions().hasPermission(Permissions.COMMANDS_ADMIN)) {
             say(source, "/frontier admin activate, validate, backup, export, addxp, difficulty");

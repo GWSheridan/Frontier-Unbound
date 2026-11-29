@@ -55,9 +55,8 @@ public final class FrontierNotifications {
         if (settings.enabled()) {
             var bosses = ((BossHealthOverlayAccessor) minecraft.gui.hud.getBossOverlay()).frontierBossEvents();
             if (current.detail.getContents() instanceof TranslatableContents detail
-                && detail.getKey().startsWith("frontierunbound.siege.invite")
                 && bosses.values().stream().anyMatch(boss -> boss.getName().getContents() instanceof TranslatableContents title
-                    && title.getKey().startsWith("frontierunbound.siege.bar_"))) {
+                    && encounterStarted(detail.getKey(), title.getKey()))) {
                 current = null;
                 return;
             }
@@ -66,6 +65,11 @@ public final class FrontierNotifications {
             int ceiling = bosses.isEmpty() ? 0 : Math.min(9 + bosses.size() * 19, height / 3 + 18);
             draw(graphics, current, settings, 0, ceiling, graphics.guiWidth(), height - ceiling, 8);
         }
+    }
+
+    private static boolean encounterStarted(String notice, String bar) {
+        return notice.startsWith("frontierunbound.siege.invite") && bar.startsWith("frontierunbound.siege.bar_")
+            || notice.equals("frontierunbound.guardian.invite") && bar.startsWith("frontierunbound.guardian.bar_");
     }
 
     static void preview(GuiGraphicsExtractor graphics, OverlaySettings settings, int x, int y, int width, int height) {

@@ -1,5 +1,6 @@
 package io.github.gwsheridan.frontierunbound.mixin;
 
+import io.github.gwsheridan.frontierunbound.FrontierGuardian;
 import io.github.gwsheridan.frontierunbound.FrontierSiege;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -17,7 +18,8 @@ abstract class SiegeFarmlandMixin {
     @Inject(method = "turnToBaseBlock", at = @At("HEAD"), cancellable = true)
     private void frontierKeepSiegeFarmland(Entity entity, BlockState state, Level level, BlockPos pos,
                                            CallbackInfo callback) {
-        if (level instanceof ServerLevel serverLevel && FrontierSiege.protectsBlocks(entity, serverLevel, pos)) {
+        if (entity instanceof FrontierGuardian
+            || level instanceof ServerLevel serverLevel && FrontierSiege.protectsBlocks(entity, serverLevel, pos)) {
             callback.cancel();
         }
     }

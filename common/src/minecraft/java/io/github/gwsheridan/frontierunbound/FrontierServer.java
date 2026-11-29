@@ -111,6 +111,7 @@ public final class FrontierServer {
     private final FrontierExtensions extensions = new FrontierExtensions();
     private final FrontierDimensionTravel travel;
     private final FrontierSiege siege;
+    private final GuardianEncounter guardian;
     private final Path save;
     private final boolean newWorld;
     private final Map<UUID, Observation> lastObserved = new HashMap<>();
@@ -127,6 +128,7 @@ public final class FrontierServer {
         this.server = server;
         this.travel = new FrontierDimensionTravel(server);
         this.siege = new FrontierSiege(server, this);
+        this.guardian = new GuardianEncounter(server, this);
         this.save = server.getWorldPath(LevelResource.DATA).resolve(MOD_ID).resolve("progression.json");
         this.newWorld = isNewWorld(server);
         if (!Files.notExists(save)) {
@@ -192,6 +194,7 @@ public final class FrontierServer {
         FrontierServer frontier = SESSIONS.get(server);
         if (frontier != null) {
             frontier.siege.shutdown();
+            frontier.guardian.shutdown();
             frontier.retryAdvancementRewards();
             frontier.flush();
         }
@@ -207,6 +210,10 @@ public final class FrontierServer {
 
     FrontierSiege siege() {
         return siege;
+    }
+
+    GuardianEncounter guardian() {
+        return guardian;
     }
 
     public WorldProgress progress() {
@@ -392,6 +399,7 @@ public final class FrontierServer {
 
     public void onLeave(ServerPlayer player) {
         siege.disconnected(player);
+        guardian.disconnected(player);
         lastObserved.remove(player.getUUID());
         lastDashboard.remove(player.getUUID());
         lastNexus.remove(player.getUUID());
@@ -408,6 +416,7 @@ public final class FrontierServer {
                 online.forEach(this::keepInside);
             }
             siege.tick();
+            guardian.tick();
             for (ServerPlayer player : online) {
                 if (!eligible(player)) {
                     continue;
@@ -488,7 +497,7 @@ public final class FrontierServer {
     }
 
     public static boolean permitsTeleport(Entity entity, TeleportTransition transition) {
-        if (FrontierSiege.isMob(entity)) {
+        if (entity instanceof FrontierGuardian || FrontierSiege.isMob(entity)) {
             return false;
         }
         Vec3 position = transition.position();
@@ -1131,7 +1140,7 @@ public final class FrontierServer {
     }
 
     public void finishedCritical(ServerPlayer player, Entity target) {
-        if (FrontierSiege.isMob(target)) {
+        if (target instanceof FrontierGuardian || FrontierSiege.isMob(target)) {
             return;
         }
         var level = player.level();
@@ -1201,6 +1210,10 @@ public final class FrontierServer {
 
     public void killed(LivingEntity entity, DamageSource source) {
         if (progress == null) {
+            return;
+        }
+        if (entity instanceof FrontierGuardian boss) {
+            guardian.defeated(boss, source);
             return;
         }
         if (FrontierSiege.isMob(entity)) {
@@ -1378,6 +1391,13 @@ public final class FrontierServer {
 
     long completeSiege(long now, SiegeRules rules) {
         long reward = awardWorld(() -> progress.completeSiege(now, rules));
+        dirty = true;
+        flush();
+        return reward;
+    }
+
+    long completeGuardian() {
+        long reward = awardWorld(progress::completeGuardian);
         dirty = true;
         flush();
         return reward;

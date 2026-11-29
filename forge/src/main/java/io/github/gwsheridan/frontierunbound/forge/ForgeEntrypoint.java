@@ -4,18 +4,22 @@ import io.github.gwsheridan.frontierunbound.FrontierCommands;
 import io.github.gwsheridan.frontierunbound.FrontierDashboardNetwork;
 import io.github.gwsheridan.frontierunbound.FrontierDashboardPayload;
 import io.github.gwsheridan.frontierunbound.FrontierServer;
+import io.github.gwsheridan.frontierunbound.FrontierGuardian;
 import io.github.gwsheridan.frontierunbound.NexusBlock;
 import io.github.gwsheridan.frontierunbound.progression.NexusTier;
 import io.github.gwsheridan.frontierunbound.client.FrontierDashboardClient;
+import io.github.gwsheridan.frontierunbound.client.FrontierGuardianRenderer;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
+import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.server.ServerAboutToStartEvent;
 import net.minecraftforge.event.server.ServerStartedEvent;
@@ -33,11 +37,13 @@ import net.minecraftforge.registries.RegisterEvent;
 public final class ForgeEntrypoint {
     public ForgeEntrypoint(FMLJavaModLoadingContext context) {
         RegisterEvent.getBus(context.getModBusGroup()).addListener(event -> {
+            event.register(Registries.ENTITY_TYPE, FrontierGuardian.ID, FrontierGuardian::createType);
             for (NexusTier tier : NexusTier.values()) {
                 event.register(Registries.BLOCK, NexusBlock.id(tier), () -> new NexusBlock(tier));
                 event.register(Registries.ITEM, NexusBlock.id(tier), () -> NexusBlock.createItem(tier));
             }
         });
+        EntityAttributeCreationEvent.BUS.addListener(event -> event.put(FrontierGuardian.type(), FrontierGuardian.attributes().build()));
         BuildCreativeModeTabContentsEvent.BUS.addListener(event -> {
             if (event.getTabKey().equals(CreativeModeTabs.FUNCTIONAL_BLOCKS)) {
                 for (NexusTier tier : NexusTier.values()) {
@@ -93,6 +99,8 @@ public final class ForgeEntrypoint {
     }
 
     private static void registerClient() {
+        EntityRenderersEvent.RegisterRenderers.BUS.addListener(event ->
+            event.registerEntityRenderer(FrontierGuardian.type(), FrontierGuardianRenderer::new));
         RegisterKeyMappingsEvent.BUS.addListener(event -> event.register(FrontierDashboardClient.OPEN));
     }
 }

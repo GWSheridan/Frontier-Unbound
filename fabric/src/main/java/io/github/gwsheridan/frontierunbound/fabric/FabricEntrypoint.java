@@ -4,9 +4,11 @@ import io.github.gwsheridan.frontierunbound.FrontierCommands;
 import io.github.gwsheridan.frontierunbound.FrontierDashboardNetwork;
 import io.github.gwsheridan.frontierunbound.FrontierDashboardPayload;
 import io.github.gwsheridan.frontierunbound.FrontierServer;
+import io.github.gwsheridan.frontierunbound.FrontierGuardian;
 import io.github.gwsheridan.frontierunbound.NexusBlock;
 import io.github.gwsheridan.frontierunbound.progression.NexusTier;
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -23,6 +25,8 @@ import net.minecraft.world.item.CreativeModeTabs;
 public final class FabricEntrypoint implements ModInitializer {
     @Override
     public void onInitialize() {
+        var guardian = Registry.register(BuiltInRegistries.ENTITY_TYPE, FrontierGuardian.ID, FrontierGuardian.createType());
+        FabricDefaultAttributeRegistry.register(guardian, FrontierGuardian.attributes());
         for (NexusTier tier : NexusTier.values()) {
             Registry.register(BuiltInRegistries.BLOCK, NexusBlock.id(tier), new NexusBlock(tier));
             Registry.register(BuiltInRegistries.ITEM, NexusBlock.id(tier), NexusBlock.createItem(tier));
