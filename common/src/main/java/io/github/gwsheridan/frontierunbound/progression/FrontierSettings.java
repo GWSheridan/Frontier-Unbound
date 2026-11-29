@@ -14,7 +14,7 @@ public record FrontierSettings(int version, Difficulty difficulty, BigDecimal cu
                                List<RewardRule> rewards, ExpansionMode expansionMode, ChunkRules chunkRules,
                                DimensionRules dimensions, SurveyUpgrade surveyUpgrade, List<UpgradeDefinition> upgrades,
                                FurnaceRewards furnaceRewards, Map<String, AdvancementReward> advancementRewards,
-                               Map<String, WorldChallenge.Rule> worldChallenges) {
+                               Map<String, WorldChallenge.Rule> worldChallenges, SiegeRules siege) {
     public static final int VERSION = 1;
     public static final int VANILLA_WIDTH = 59_999_968;
     private static final Pattern RESOURCE_ID = Pattern.compile("[a-z0-9_.-]+:[a-z0-9_./-]+");
@@ -35,6 +35,7 @@ public record FrontierSettings(int version, Difficulty difficulty, BigDecimal cu
         furnaceRewards = furnaceRewards == null ? FurnaceRewards.DEFAULT : furnaceRewards;
         advancementRewards = AdvancementReward.validated(advancementRewards);
         worldChallenges = WorldChallenge.validated(worldChallenges);
+        siege = siege == null ? SiegeRules.DEFAULT : siege;
         upgrades = UpgradeDefinition.validated(upgrades == null ? UpgradeDefinition.defaults(surveyUpgrade) : upgrades);
         if (!isValidCustomMultiplier(customMultiplier)) {
             throw new IllegalArgumentException("Custom multiplier must be between 0.001 and 10000 with at most six decimals");
@@ -101,10 +102,21 @@ public record FrontierSettings(int version, Difficulty difficulty, BigDecimal cu
             furnaceRewards, advancementRewards, null);
     }
 
+    public FrontierSettings(int version, Difficulty difficulty, BigDecimal customMultiplier, LockMode difficultyLock,
+                            int startingWidth, int maximumWidth, int animationTicks, boolean starterKit,
+                            List<Milestone> milestones, List<RewardRule> rewards, ExpansionMode expansionMode,
+                            ChunkRules chunkRules, DimensionRules dimensions, SurveyUpgrade surveyUpgrade,
+                            List<UpgradeDefinition> upgrades, FurnaceRewards furnaceRewards,
+                            Map<String, AdvancementReward> advancementRewards, Map<String, WorldChallenge.Rule> worldChallenges) {
+        this(version, difficulty, customMultiplier, difficultyLock, startingWidth, maximumWidth, animationTicks, starterKit,
+            milestones, rewards, expansionMode, chunkRules, dimensions, surveyUpgrade, upgrades, furnaceRewards,
+            advancementRewards, worldChallenges, null);
+    }
+
     public FrontierSettings withDifficulty(Difficulty selected) {
         return new FrontierSettings(version, selected, customMultiplier, difficultyLock, startingWidth,
             maximumWidth, animationTicks, starterKit, milestones, rewards, expansionMode, chunkRules, dimensions,
-            surveyUpgrade, upgrades, furnaceRewards, advancementRewards, worldChallenges);
+            surveyUpgrade, upgrades, furnaceRewards, advancementRewards, worldChallenges, siege);
     }
 
     public static boolean isValidCustomMultiplier(BigDecimal value) {
@@ -116,31 +128,31 @@ public record FrontierSettings(int version, Difficulty difficulty, BigDecimal cu
                                              int width, boolean includeStarterKit) {
         return new FrontierSettings(version, selected, multiplier, lock, width,
             maximumWidth, animationTicks, includeStarterKit, milestones, rewards, expansionMode, chunkRules, dimensions,
-            surveyUpgrade, upgrades, furnaceRewards, advancementRewards, worldChallenges);
+            surveyUpgrade, upgrades, furnaceRewards, advancementRewards, worldChallenges, siege);
     }
 
     public FrontierSettings withExpansionMode(ExpansionMode mode) {
         return new FrontierSettings(version, difficulty, customMultiplier, difficultyLock, startingWidth,
             maximumWidth, animationTicks, starterKit, milestones, rewards, Objects.requireNonNull(mode), chunkRules,
-            dimensions, surveyUpgrade, upgrades, furnaceRewards, advancementRewards, worldChallenges);
+            dimensions, surveyUpgrade, upgrades, furnaceRewards, advancementRewards, worldChallenges, siege);
     }
 
     public FrontierSettings withDimensions(DimensionRules value) {
         return new FrontierSettings(version, difficulty, customMultiplier, difficultyLock, startingWidth,
             maximumWidth, animationTicks, starterKit, milestones, rewards, expansionMode, chunkRules, value,
-            surveyUpgrade, upgrades, furnaceRewards, advancementRewards, worldChallenges);
+            surveyUpgrade, upgrades, furnaceRewards, advancementRewards, worldChallenges, siege);
     }
 
     public FrontierSettings withAdvancementRewards(Map<String, AdvancementReward> value) {
         return new FrontierSettings(version, difficulty, customMultiplier, difficultyLock, startingWidth,
             maximumWidth, animationTicks, starterKit, milestones, rewards, expansionMode, chunkRules,
-            dimensions, surveyUpgrade, upgrades, furnaceRewards, value, worldChallenges);
+            dimensions, surveyUpgrade, upgrades, furnaceRewards, value, worldChallenges, siege);
     }
 
     FrontierSettings withUpgrades(List<UpgradeDefinition> value) {
         return new FrontierSettings(version, difficulty, customMultiplier, difficultyLock, startingWidth,
             maximumWidth, animationTicks, starterKit, milestones, rewards, expansionMode, chunkRules,
-            dimensions, surveyUpgrade, value, furnaceRewards, advancementRewards, worldChallenges);
+            dimensions, surveyUpgrade, value, furnaceRewards, advancementRewards, worldChallenges, siege);
     }
 
     FrontierSettings migrateUpgradeCatalog(int previousVersion) {
@@ -152,7 +164,7 @@ public record FrontierSettings(int version, Difficulty difficulty, BigDecimal cu
         }
         return new FrontierSettings(version, difficulty, customMultiplier, difficultyLock, startingWidth, maximumWidth,
             animationTicks, starterKit, milestones, rewards, expansionMode, chunkRules, dimensions, surveyUpgrade, null,
-            furnaceRewards, advancementRewards, worldChallenges);
+            furnaceRewards, advancementRewards, worldChallenges, siege);
     }
 
     public FrontierSettings applyWorldSetup(FrontierSettings setup) {

@@ -102,12 +102,13 @@ public final class ProgressFiles {
                             Set<String> claims, Map<String, Set<Long>> placedBlocks, TerritoryBounds bounds,
                             ChunkTerritory chunks, Map<String, DimensionProgress> dimensions, Set<String> upgrades,
                             int upgradeCatalogVersion, WorldProgress.FurnaceBudget furnaceBudget,
-                            DifficultyHistory difficultyHistory, Map<String, Integer> challengeCounts) {
+                            DifficultyHistory difficultyHistory, Map<String, Integer> challengeCounts, long siegeReadyAt) {
         WorldProgress toWorld() {
             var worldSettings = upgradeCatalogVersion < WorldProgress.CURRENT_UPGRADE_CATALOG
                 ? settings.migrateUpgradeCatalog(upgradeCatalogVersion) : settings;
             return new WorldProgress(version, worldSettings, origin, earnedXp, spendableXp, milestone, contributions,
-                claims, placedBlocks, bounds, chunks, dimensions, upgrades, furnaceBudget, difficultyHistory, challengeCounts);
+                claims, placedBlocks, bounds, chunks, dimensions, upgrades, furnaceBudget, difficultyHistory, challengeCounts,
+                siegeReadyAt);
         }
     }
 }

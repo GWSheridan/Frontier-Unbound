@@ -37,6 +37,17 @@ public final class FrontierCommands {
             .then(literal("border").executes(context -> stats(context.getSource())))
             .then(literal("level").executes(context -> stats(context.getSource())))
             .then(literal("leaderboard").executes(context -> leaderboard(context.getSource())))
+            .then(literal("siege")
+                .executes(context -> siege(context.getSource(), SiegeCommand.STATUS))
+                .then(literal("status").executes(context -> siege(context.getSource(), SiegeCommand.STATUS)))
+                .then(literal("join").executes(context -> siege(context.getSource(), SiegeCommand.JOIN)))
+                .then(literal("leave").executes(context -> siege(context.getSource(), SiegeCommand.LEAVE)))
+                .then(literal("open").requires(FrontierCommands::canExpand)
+                    .executes(context -> siege(context.getSource(), SiegeCommand.OPEN)))
+                .then(literal("start").requires(FrontierCommands::canExpand)
+                    .executes(context -> siege(context.getSource(), SiegeCommand.START)))
+                .then(literal("stop").requires(FrontierCommands::canExpand)
+                    .executes(context -> siege(context.getSource(), SiegeCommand.STOP))))
             .then(literal("return").executes(context -> returnToOverworld(context.getSource())))
             .then(literal("upgrade").requires(FrontierCommands::canExpand)
                 .then(argument("upgrade", StringArgumentType.string()).suggests((context, builder) -> {
@@ -99,6 +110,26 @@ public final class FrontierCommands {
                     .executes(context -> difficulty(context.getSource(), StringArgumentType.getString(context, "preset"), false))
                     .then(literal("confirm").executes(context ->
                         difficulty(context.getSource(), StringArgumentType.getString(context, "preset"), true)))))));
+    }
+
+    private enum SiegeCommand { STATUS, JOIN, LEAVE, OPEN, START, STOP }
+
+    private static int siege(CommandSourceStack source, SiegeCommand command) throws CommandSyntaxException {
+        var siege = active(source).siege();
+        try {
+            var response = switch (command) {
+                case STATUS -> siege.status();
+                case JOIN -> siege.join(source.getPlayerOrException());
+                case LEAVE -> siege.leave(source.getPlayerOrException());
+                case OPEN -> siege.open(source.getPlayerOrException());
+                case START -> siege.start();
+                case STOP -> siege.stop();
+            };
+            source.sendSuccess(() -> response, false);
+            return 1;
+        } catch (IllegalStateException e) {
+            throw ERROR.create(e.getMessage());
+        }
     }
 
     private static int returnToOverworld(CommandSourceStack source) throws CommandSyntaxException {
@@ -196,6 +227,10 @@ public final class FrontierCommands {
 
     private static int help(CommandSourceStack source) {
         say(source, "/frontier stats, /frontier border, /frontier level, /frontier leaderboard");
+        say(source, "/frontier siege status, join, leave");
+        if (canExpand(source)) {
+            say(source, "/frontier siege open, start, stop");
+        }
         if (source.permissions().hasPermission(Permissions.COMMANDS_ADMIN)) {
             say(source, "/frontier admin activate, validate, backup, export, addxp, difficulty");
         }

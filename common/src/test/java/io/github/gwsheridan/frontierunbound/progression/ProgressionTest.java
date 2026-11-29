@@ -92,6 +92,50 @@ class ProgressionTest {
     }
 
     @Test
+    void siegeWavesScaleWithDifficultyProgressAndGroupSize() throws IOException {
+        var normal = defaults().withDifficulty(Difficulty.NORMAL);
+        var solo = SiegeRules.plan(normal, 0, 1);
+        assertEquals(3, solo.waves());
+        assertEquals(4, solo.mobs(1));
+        assertEquals(6, solo.mobs(3));
+        assertEquals(8, SiegeRules.plan(normal, 0, 3).mobs(1));
+        assertEquals(6, SiegeRules.plan(normal, 16, 1).mobs(1));
+        var legendary = SiegeRules.plan(normal.withDifficulty(Difficulty.LEGENDARY), 32, 100);
+        assertEquals(4, legendary.waves());
+        assertEquals(24, legendary.mobs(4));
+    }
+
+    @Test
+    void siegeDefaultsProtectBasesAndVictoryCooldownPersistsWithRewards() throws IOException {
+        Path save = directory.resolve("siege.json");
+        var progress = start(defaults());
+        ProgressFiles.writeWorld(save, progress);
+        var legacy = com.google.gson.JsonParser.parseString(Files.readString(save)).getAsJsonObject();
+        legacy.getAsJsonObject("settings").remove("siege");
+        legacy.remove("siegeReadyAt");
+        Files.writeString(save, legacy.toString());
+        progress = ProgressFiles.readWorld(save);
+        var rules = progress.settings().siege();
+        assertEquals(SiegeRules.DEFAULT, rules);
+        assertFalse(rules.allowBaseDamage());
+        assertEquals(0, progress.siegeReadyAt());
+        assertEquals(150, progress.completeSiege(800, rules));
+        ProgressFiles.writeWorld(save, progress);
+        var reopened = ProgressFiles.readWorld(save);
+        assertEquals(4400, reopened.siegeReadyAt());
+        assertEquals(150, reopened.earnedXp());
+        assertThrows(IllegalStateException.class, () -> reopened.completeSiege(4399, rules));
+        assertEquals(150, reopened.completeSiege(4400, rules));
+
+        legacy.getAsJsonObject("settings").add("siege",
+            com.google.gson.JsonParser.parseString("{\"allowBaseDamage\":true,\"victoryXp\":175}"));
+        Files.writeString(save, legacy.toString());
+        var configured = ProgressFiles.readWorld(save).settings().withDifficulty(Difficulty.HARD).siege();
+        assertEquals(new SiegeRules(true, 175, 180, 300), configured);
+        assertThrows(IllegalArgumentException.class, () -> new SiegeRules(false, -1, 0, 30));
+    }
+
+    @Test
     void alpha52ChallengeProgressSurvivesUpgradeAndDistinctGoalsSurviveReload() throws IOException {
         var world = start(defaults());
         assertTrue(world.recordChallenge(WorldChallenge.CROPS));
@@ -761,7 +805,7 @@ class ProgressionTest {
             new SurveyUpgrade(9, 18), null);
         var world = new WorldProgress(WorldProgress.SURVEY_VERSION, legacy, new WorldProgress.Origin(0, 64, 0), 100, 89, 0,
             Map.of(), Set.of(), Map.of(), null, ChunkTerritory.BOOTSTRAP.with(new ChunkCell(0, 0)), null,
-            Set.of(SurveyUpgrade.ID), null, null, null);
+            Set.of(SurveyUpgrade.ID), null, null, null, 0);
         Path save = directory.resolve("alpha-9-survey.json");
         ProgressFiles.writeWorld(save, world);
         var json = com.google.gson.JsonParser.parseString(Files.readString(save)).getAsJsonObject();

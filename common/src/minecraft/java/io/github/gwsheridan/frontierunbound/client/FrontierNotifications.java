@@ -1,6 +1,7 @@
 package io.github.gwsheridan.frontierunbound.client;
 
 import io.github.gwsheridan.frontierunbound.FrontierNotice;
+import io.github.gwsheridan.frontierunbound.mixin.client.BossHealthOverlayAccessor;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
@@ -52,7 +53,18 @@ public final class FrontierNotifications {
         }
         var settings = OverlaySettings.current(OverlaySettings.Kind.NOTIFICATIONS);
         if (settings.enabled()) {
-            draw(graphics, current, settings, 0, 0, graphics.guiWidth(), graphics.guiHeight(), 8);
+            var bosses = ((BossHealthOverlayAccessor) minecraft.gui.hud.getBossOverlay()).frontierBossEvents();
+            if (current.detail.getContents() instanceof TranslatableContents detail
+                && detail.getKey().startsWith("frontierunbound.siege.invite")
+                && bosses.values().stream().anyMatch(boss -> boss.getName().getContents() instanceof TranslatableContents title
+                    && title.getKey().startsWith("frontierunbound.siege.bar_"))) {
+                current = null;
+                return;
+            }
+            // Vanilla boss bars begin at y=12, advance by 19 and stop at a third of the screen.
+            int height = graphics.guiHeight();
+            int ceiling = bosses.isEmpty() ? 0 : Math.min(9 + bosses.size() * 19, height / 3 + 18);
+            draw(graphics, current, settings, 0, ceiling, graphics.guiWidth(), height - ceiling, 8);
         }
     }
 

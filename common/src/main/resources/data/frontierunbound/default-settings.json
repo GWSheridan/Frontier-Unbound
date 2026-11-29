@@ -59,6 +59,7 @@
     "bastion_breakers": {"target": 8, "xp": 155},
     "void_survey": {"target": 6, "xp": 175}
   },
+  "siege": {"allowBaseDamage": false, "victoryXp": 150, "cooldownSeconds": 180, "timeLimitSeconds": 300},
   "startingWidth": 1,
   "maximumWidth": 59999968,
   "animationTicks": 12,

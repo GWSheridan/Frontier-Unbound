@@ -8,6 +8,7 @@ import io.github.gwsheridan.frontierunbound.progression.FrontierSettings.Activit
 import io.github.gwsheridan.frontierunbound.progression.NexusTier;
 import io.github.gwsheridan.frontierunbound.progression.ProgressOverview;
 import io.github.gwsheridan.frontierunbound.progression.ProgressFiles;
+import io.github.gwsheridan.frontierunbound.progression.SiegeRules;
 import io.github.gwsheridan.frontierunbound.progression.SurvivalGoal;
 import io.github.gwsheridan.frontierunbound.progression.TerritoryBounds;
 import io.github.gwsheridan.frontierunbound.progression.UpgradeDefinition;
@@ -109,6 +110,7 @@ public final class FrontierServer {
     private final MinecraftServer server;
     private final FrontierExtensions extensions = new FrontierExtensions();
     private final FrontierDimensionTravel travel;
+    private final FrontierSiege siege;
     private final Path save;
     private final boolean newWorld;
     private final Map<UUID, Observation> lastObserved = new HashMap<>();
@@ -124,6 +126,7 @@ public final class FrontierServer {
     private FrontierServer(MinecraftServer server) {
         this.server = server;
         this.travel = new FrontierDimensionTravel(server);
+        this.siege = new FrontierSiege(server, this);
         this.save = server.getWorldPath(LevelResource.DATA).resolve(MOD_ID).resolve("progression.json");
         this.newWorld = isNewWorld(server);
         if (!Files.notExists(save)) {
@@ -188,6 +191,7 @@ public final class FrontierServer {
     public static void stopping(MinecraftServer server) {
         FrontierServer frontier = SESSIONS.get(server);
         if (frontier != null) {
+            frontier.siege.shutdown();
             frontier.retryAdvancementRewards();
             frontier.flush();
         }
@@ -199,6 +203,10 @@ public final class FrontierServer {
 
     public static FrontierServer get(MinecraftServer server) {
         return SESSIONS.get(server);
+    }
+
+    FrontierSiege siege() {
+        return siege;
     }
 
     public WorldProgress progress() {
@@ -383,6 +391,7 @@ public final class FrontierServer {
     }
 
     public void onLeave(ServerPlayer player) {
+        siege.disconnected(player);
         lastObserved.remove(player.getUUID());
         lastDashboard.remove(player.getUUID());
         lastNexus.remove(player.getUUID());
@@ -398,6 +407,7 @@ public final class FrontierServer {
             if (progress.customTerritory() || FrontierDimensionTravel.active(progress)) {
                 online.forEach(this::keepInside);
             }
+            siege.tick();
             for (ServerPlayer player : online) {
                 if (!eligible(player)) {
                     continue;
@@ -478,6 +488,9 @@ public final class FrontierServer {
     }
 
     public static boolean permitsTeleport(Entity entity, TeleportTransition transition) {
+        if (FrontierSiege.isMob(entity)) {
+            return false;
+        }
         Vec3 position = transition.position();
         double x = position.x + (transition.relatives().contains(Relative.X) ? entity.getX() : 0);
         double z = position.z + (transition.relatives().contains(Relative.Z) ? entity.getZ() : 0);
@@ -1118,6 +1131,9 @@ public final class FrontierServer {
     }
 
     public void finishedCritical(ServerPlayer player, Entity target) {
+        if (FrontierSiege.isMob(target)) {
+            return;
+        }
         var level = player.level();
         if (progress != null && level == server.overworld() && eligible(player) && target.level() == level
             && target instanceof LivingEntity victim && target instanceof Enemy && victim.isDeadOrDying()
@@ -1185,6 +1201,10 @@ public final class FrontierServer {
 
     public void killed(LivingEntity entity, DamageSource source) {
         if (progress == null) {
+            return;
+        }
+        if (FrontierSiege.isMob(entity)) {
+            siege.defeated(entity, source);
             return;
         }
         if (source.getEntity() instanceof Wolf wolf && source.getDirectEntity() == wolf && source.is(DamageTypes.MOB_ATTACK)) {
@@ -1354,6 +1374,13 @@ public final class FrontierServer {
 
     public long award(UUID player, long amount) {
         return awardWorld(() -> progress.award(player, amount));
+    }
+
+    long completeSiege(long now, SiegeRules rules) {
+        long reward = awardWorld(() -> progress.completeSiege(now, rules));
+        dirty = true;
+        flush();
+        return reward;
     }
 
     private long awardWorld(LongSupplier credit) {

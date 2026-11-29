@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-alpha.54
+
+- Added The Frontier Siege, a manual opt-in Overworld event with waves that scale to the group, Frontier difficulty and world progress.
+- Siege mobs are temporary and base damage is disabled by default. Victory grants one shared FXP reward and starts the world's Siege cooldown.
+
 ## 0.1.0-alpha.53
 
 - Added Gourd Baskets, Signal Fires, Countershot Crew, Bastion Breakers and Void Survey, bringing the total to 50 shared world challenges.
