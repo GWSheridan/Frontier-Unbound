@@ -34,7 +34,12 @@ public enum WorldChallenge {
     BRIDGES("bridge_crew", 4, 120),
     TOTEMS("last_chance", 3, 145),
     GHAST_RETURNS("ghast_rebound", 4, 160),
-    END_CARGO("end_cargo", 6, 155);
+    END_CARGO("end_cargo", 6, 155),
+    MILK("dairy_rounds", 16, 65),
+    YOUNG_STOCK("nursery_crew", 20, 85),
+    CRITICALS("critical_line", 12, 110),
+    FUNGI("nether_canopies", 6, 145),
+    END_LIGHTS("end_trail_lights", 4, 135);
 
     public static final List<WorldChallenge> CATALOG = List.of(values());
     public static final List<String> WORKSTATION_IDS = List.of(

@@ -101,6 +101,7 @@ public final class FrontierServer {
     private static final int SAVE_INTERVAL = 200;
     private static final int SPAWN_SEARCH_RADIUS = 12;
     private final MinecraftServer server;
+    private final FrontierExtensions extensions = new FrontierExtensions();
     private final FrontierDimensionTravel travel;
     private final Path save;
     private final boolean newWorld;
@@ -122,6 +123,7 @@ public final class FrontierServer {
         if (!Files.notExists(save)) {
             try {
                 progress = ProgressFiles.readWorld(save);
+                dirty = extensions.installUpgrades(progress);
             } catch (IOException e) {
                 loadError = "Saved Frontier progression could not be read. See the server log.";
                 LOG.error("Failed to read Frontier data at {}", save, e);
@@ -222,6 +224,7 @@ public final class FrontierServer {
             throw new IllegalStateException("No dry, solid starting column was found near the Overworld spawn. Move the world spawn to safe ground and retry.");
         }
         WorldProgress activation = WorldProgress.start(settings, new WorldProgress.Origin(pos.getX(), pos.getY(), pos.getZ()));
+        extensions.installUpgrades(activation);
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             double radius = settings.startingWidth() / 2.0;
             boolean inside = !activation.customTerritory()
@@ -398,6 +401,9 @@ public final class FrontierServer {
                 }
                 if (observeBiomes) {
                     observe(player);
+                    if (player.isAlive() && inTerritory(player.level(), player.blockPosition())) {
+                        extensions.tick(player, progress);
+                    }
                 }
             }
         }
@@ -409,6 +415,11 @@ public final class FrontierServer {
             retryAdvancementRewards();
             flush();
         }
+    }
+
+    public boolean tryActivateAbility(ServerPlayer player, Identifier ability) {
+        return progress != null && player.level().getServer() == server && player.isAlive() && eligible(player)
+            && inTerritory(player.level(), player.blockPosition()) && extensions.activate(player, progress, ability);
     }
 
     private void keepInside(ServerPlayer player) {
@@ -610,7 +621,8 @@ public final class FrontierServer {
             return FrontierDashboardPayload.INACTIVE;
         }
         var upgrades = progress.settings().upgrades().stream().map(definition ->
-            new FrontierDashboardPayload.UpgradeOption(definition, progress.upgradeStatus(definition),
+            new FrontierDashboardPayload.UpgradeOption(definition, extensions.available(definition)
+                ? progress.upgradeStatus(definition) : UpgradeDefinition.Status.ADDON_UNAVAILABLE,
                 definition.effect() == UpgradeDefinition.Effect.CHUNK_DISCOUNT ? progress.projectedChunkCost(definition) : 0))
             .toList();
         return new FrontierDashboardPayload(overview, progress.contribution(player.getUUID()), travel.overview(progress),
@@ -685,8 +697,14 @@ public final class FrontierServer {
                     challengeRecorded(WorldChallenge.BRIDGES);
                 }
             }
-        } else if (level.dimension().equals(Level.END) && progress.dimension(DimensionRules.END) != null) {
-            SurvivalAdvancements.builtEnd(player, pos, state);
+        } else if (level.dimension() == Level.END) {
+            if (progress.dimension(DimensionRules.END) != null) {
+                SurvivalAdvancements.builtEnd(player, pos, state);
+            }
+            if (state.is(Blocks.END_ROD)
+                && progress.recordChallengeChunk(WorldChallenge.END_LIGHTS, ChunkCell.at(pos.getX(), pos.getZ()))) {
+                challengeRecorded(WorldChallenge.END_LIGHTS);
+            }
         }
     }
 
@@ -848,10 +866,17 @@ public final class FrontierServer {
 
     private void usedInNether(ServerPlayer player, BlockPos pos, BlockUseSnapshot snapshot, BlockState result) {
         boolean managed = progress.dimension(DimensionRules.NETHER) != null;
-        if (managed) {
-            SurvivalAdvancements.usedNether(player, snapshot, result);
-        }
         var before = snapshot.state();
+        if (snapshot.item() == Items.BONE_MEAL) {
+            String canopy = before.is(Blocks.CRIMSON_FUNGUS) && result.is(Blocks.CRIMSON_STEM) ? "crimson"
+                : before.is(Blocks.WARPED_FUNGUS) && result.is(Blocks.WARPED_STEM) ? "warped" : null;
+            if (canopy != null) {
+                if (managed) {
+                    grantAdvancement(player, SurvivalGoal.NETHER_CANOPY.path(), canopy);
+                }
+                recordChallenge(WorldChallenge.FUNGI);
+            }
+        }
         if (snapshot.item() == Items.GLOWSTONE && before.is(Blocks.RESPAWN_ANCHOR) && result.is(Blocks.RESPAWN_ANCHOR)
             && before.getValue(RespawnAnchorBlock.CHARGE) < RespawnAnchorBlock.MAX_CHARGES
             && result.getValue(RespawnAnchorBlock.CHARGE) == RespawnAnchorBlock.MAX_CHARGES) {
@@ -1008,6 +1033,7 @@ public final class FrontierServer {
         if (progress != null && level == server.overworld() && eligible(player) && animal.level() == level
             && inTerritory(level, animal.blockPosition())) {
             grantAdvancement(player, SurvivalGoal.MILK_RUN.path(), animal.getType() == EntityTypes.COW ? "cow" : "goat");
+            recordChallenge(WorldChallenge.MILK);
         }
     }
 
@@ -1016,6 +1042,7 @@ public final class FrontierServer {
         if (progress != null && level == server.overworld() && eligible(player) && animal.level() == level
             && inTerritory(level, animal.blockPosition())) {
             grantAdvancement(player, SurvivalGoal.NURSERY_ROUNDS.path(), animal.getType() == EntityTypes.COW ? "calf" : "chick");
+            recordChallenge(WorldChallenge.YOUNG_STOCK);
         }
     }
 
@@ -1030,8 +1057,11 @@ public final class FrontierServer {
         var level = player.level();
         if (progress != null && level == server.overworld() && eligible(player) && target.level() == level
             && target instanceof LivingEntity victim && target instanceof Enemy && victim.isDeadOrDying()
-            && inTerritory(level, target.blockPosition()) && killReward(level, target.getType()) > 0) {
-            grantAdvancement(player, SurvivalGoal.FALLING_STRIKE.path(), "critical_defeat");
+            && inTerritory(level, target.blockPosition())) {
+            if (killReward(level, target.getType()) > 0) {
+                grantAdvancement(player, SurvivalGoal.FALLING_STRIKE.path(), "critical_defeat");
+            }
+            recordChallenge(WorldChallenge.CRITICALS);
         }
     }
 
@@ -1298,6 +1328,10 @@ public final class FrontierServer {
     }
 
     public void purchaseUpgrade(String id, long quotedCost, ServerPlayer player) throws IOException {
+        var definition = progress.upgrade(id);
+        if (definition != null && !extensions.available(definition)) {
+            throw new IllegalStateException("The add-on ability for this world upgrade is unavailable.");
+        }
         var access = player == null ? null : lastNexus.get(player.getUUID());
         var tier = player == null ? NexusTier.highest() : NexusTier.BASIC;
         boolean fromOutpost = false;
@@ -1308,7 +1342,6 @@ public final class FrontierServer {
                 && SurvivalAdvancements.reachedTrailDistance(access.position(), progress.origin());
         }
         var upgraded = progress.purchasedUpgradeCopy(id, quotedCost, tier);
-        var definition = upgraded.upgrade(id);
         saveTerritoryChange(upgraded, FrontierNotice.message(Component.translatable("frontierunbound.nexus.acquired"),
             Component.literal(definition.name())));
         if (fromOutpost) {

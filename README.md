@@ -16,6 +16,8 @@ The mod looks for dry ground near the vanilla spawn and starts at Origins. With 
 
 Installation, configuration and gameplay guides are available in the [Frontier Unbound Wiki](https://github.com/GWSheridan/Frontier-Unbound/wiki).
 
+Companion mod authors can register equipment bindings, Nexus upgrades, abilities, and block surface behaviours with the [Developer API](https://github.com/GWSheridan/Frontier-Unbound/wiki/Developer-API).
+
 Territory updates appear briefly in the top-left corner. Open **Options → Frontier Notifications** to change their position, scale, or visibility. The preview updates as you adjust the controls.
 
 Press **M** or open **Options → Frontier Dashboard** to view the current stage, territory, Frontier XP, and your contribution. Use **Progress HUD Settings** in the dashboard to enable and position the optional HUD. The dashboard key can be changed in Minecraft's key binds.

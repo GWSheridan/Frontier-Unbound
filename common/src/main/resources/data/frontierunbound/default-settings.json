@@ -37,7 +37,12 @@
     "bridge_crew": {"target": 4, "xp": 120},
     "last_chance": {"target": 3, "xp": 145},
     "ghast_rebound": {"target": 4, "xp": 160},
-    "end_cargo": {"target": 6, "xp": 155}
+    "end_cargo": {"target": 6, "xp": 155},
+    "dairy_rounds": {"target": 16, "xp": 65},
+    "nursery_crew": {"target": 20, "xp": 85},
+    "critical_line": {"target": 12, "xp": 110},
+    "nether_canopies": {"target": 6, "xp": 145},
+    "end_trail_lights": {"target": 4, "xp": 135}
   },
   "startingWidth": 1,
   "maximumWidth": 59999968,

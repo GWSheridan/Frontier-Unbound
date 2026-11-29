@@ -242,17 +242,6 @@ final class SurvivalAdvancements {
         }
     }
 
-    static void usedNether(ServerPlayer player, FrontierServer.BlockUseSnapshot snapshot, BlockState after) {
-        var before = snapshot.state();
-        if (snapshot.item() == Items.BONE_MEAL) {
-            if (before.is(Blocks.CRIMSON_FUNGUS) && after.is(Blocks.CRIMSON_STEM)) {
-                grant(player, SurvivalGoal.NETHER_CANOPY, "crimson");
-            } else if (before.is(Blocks.WARPED_FUNGUS) && after.is(Blocks.WARPED_STEM)) {
-                grant(player, SurvivalGoal.NETHER_CANOPY, "warped");
-            }
-        }
-    }
-
     static boolean calmHoneyHarvest(ServerLevel level, BlockPos pos, BlockState before, BlockState after) {
         return before.getBlock() instanceof BeehiveBlock && after.is(before.getBlock())
             && before.getValue(BeehiveBlock.HONEY_LEVEL) == BeehiveBlock.MAX_HONEY_LEVELS

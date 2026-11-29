@@ -1,5 +1,7 @@
 package io.github.gwsheridan.frontierunbound.client;
 
+import com.mojang.brigadier.arguments.StringArgumentType;
+
 import io.github.gwsheridan.frontierunbound.FrontierDashboardPayload;
 import io.github.gwsheridan.frontierunbound.FrontierDashboardPayload.UpgradeOption;
 import io.github.gwsheridan.frontierunbound.progression.NexusTier;
@@ -236,7 +238,8 @@ final class UpgradeTreeScreen extends Screen {
             return;
         }
         if (quotedCost == definition.price()) {
-            minecraft.getConnection().sendCommand("frontier upgrade " + definition.id() + " " + quotedCost);
+            minecraft.getConnection().sendCommand("frontier upgrade " + StringArgumentType.escapeIfRequired(definition.id())
+                + " " + quotedCost);
             pending = definition.id();
             pendingTicks = 60;
         }
@@ -286,6 +289,7 @@ final class UpgradeTreeScreen extends Screen {
             case NETHER_MILESTONE_DISCOUNT -> "nether_discount_short";
             case FORTUNE_CHANCE -> "fortune_chance_short";
             case FURNACE_REWARD -> "furnace_reward_short";
+            case ADDON_ABILITY -> "addon_ability_short";
         }, definition.value(), WorldProgress.FORTUNE_BONUS), left, y + 20, NexusScreen.TEXT, 1);
         var dashboard = FrontierDashboardClient.latest();
         line(graphics, dashboard != null && showAllowance(option) && definition.requires().isEmpty() ? allowance(dashboard) : shortPrerequisites(definition),
@@ -357,6 +361,7 @@ final class UpgradeTreeScreen extends Screen {
             case NETHER_MILESTONE_DISCOUNT -> "nether_discount";
             case FORTUNE_CHANCE -> "fortune_chance";
             case FURNACE_REWARD -> "furnace_reward";
+            case ADDON_ABILITY -> "addon_ability";
         }, definition.value(), WorldProgress.FORTUNE_BONUS);
     }
 

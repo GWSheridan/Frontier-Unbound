@@ -137,6 +137,12 @@ public record FrontierSettings(int version, Difficulty difficulty, BigDecimal cu
             dimensions, surveyUpgrade, upgrades, furnaceRewards, value, worldChallenges);
     }
 
+    FrontierSettings withUpgrades(List<UpgradeDefinition> value) {
+        return new FrontierSettings(version, difficulty, customMultiplier, difficultyLock, startingWidth,
+            maximumWidth, animationTicks, starterKit, milestones, rewards, expansionMode, chunkRules,
+            dimensions, surveyUpgrade, value, furnaceRewards, advancementRewards, worldChallenges);
+    }
+
     FrontierSettings migrateUpgradeCatalog(int previousVersion) {
         boolean oldBundled = (previousVersion == 0 && upgrades.equals(UpgradeDefinition.reinforcedDefaults(surveyUpgrade)))
             || (previousVersion <= 1 && upgrades.equals(UpgradeDefinition.advancedDefaults(surveyUpgrade)))

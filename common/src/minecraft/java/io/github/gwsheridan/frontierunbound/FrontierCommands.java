@@ -39,12 +39,14 @@ public final class FrontierCommands {
             .then(literal("leaderboard").executes(context -> leaderboard(context.getSource())))
             .then(literal("return").executes(context -> returnToOverworld(context.getSource())))
             .then(literal("upgrade").requires(FrontierCommands::canExpand)
-                .then(argument("upgrade", StringArgumentType.word()).suggests((context, builder) -> {
+                .then(argument("upgrade", StringArgumentType.string()).suggests((context, builder) -> {
                     var frontier = FrontierServer.get(context.getSource().getServer());
                     if (frontier != null && frontier.progress() != null) {
                         for (var definition : frontier.progress().settings().upgrades()) {
-                            if (definition.id().startsWith(builder.getRemainingLowerCase())) {
-                                builder.suggest(definition.id());
+                            String argument = StringArgumentType.escapeIfRequired(definition.id());
+                            if (argument.startsWith(builder.getRemainingLowerCase())
+                                || definition.id().startsWith(builder.getRemainingLowerCase())) {
+                                builder.suggest(argument);
                             }
                         }
                     }

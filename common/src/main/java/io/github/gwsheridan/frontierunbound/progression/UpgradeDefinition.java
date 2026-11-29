@@ -13,9 +13,10 @@ public record UpgradeDefinition(String id, String name, Branch branch, NexusTier
                                 Effect effect, int value, List<String> requires) {
     public static final int MAX_UPGRADES = 128;
     public static final int MAX_REQUIREMENTS = 8;
-    public static final int MAX_ID = 40;
+    public static final int MAX_ID = 80;
     public static final int MAX_NAME = 48;
-    private static final Pattern ID = Pattern.compile("[a-z0-9_]{1," + MAX_ID + "}");
+    private static final Pattern BUILTIN_ID = Pattern.compile("[a-z0-9_]{1,40}");
+    private static final Pattern ADDON_ID = Pattern.compile("[a-z0-9_.-]+:[a-z0-9_./-]+");
 
     public UpgradeDefinition {
         Objects.requireNonNull(id, "Upgrade ID is required");
@@ -24,12 +25,18 @@ public record UpgradeDefinition(String id, String name, Branch branch, NexusTier
         Objects.requireNonNull(tier, "Upgrade tier is required");
         Objects.requireNonNull(effect, "Upgrade effect is required");
         requires = requires == null ? List.of() : List.copyOf(requires);
-        if (!ID.matcher(id).matches() || name.isBlank() || name.length() > MAX_NAME
+        if (!(effect == Effect.ADDON_ABILITY ? namespaced(id) : BUILTIN_ID.matcher(id).matches())
+            || name.isBlank() || name.length() > MAX_NAME
             || name.codePoints().anyMatch(Character::isISOControl) || price <= 0 || value <= 0
             || value > effect.maximum || requires.size() > MAX_REQUIREMENTS
-            || new HashSet<>(requires).size() != requires.size() || requires.stream().anyMatch(key -> !ID.matcher(key).matches())) {
+            || new HashSet<>(requires).size() != requires.size()
+            || requires.stream().anyMatch(key -> !BUILTIN_ID.matcher(key).matches() && !namespaced(key))) {
             throw new IllegalArgumentException("Invalid world upgrade " + id);
         }
+    }
+
+    private static boolean namespaced(String id) {
+        return id.length() <= MAX_ID && ADDON_ID.matcher(id).matches();
     }
 
     static List<UpgradeDefinition> defaults(SurveyUpgrade survey) {
@@ -124,7 +131,8 @@ public record UpgradeDefinition(String id, String name, Branch branch, NexusTier
 
     public enum Effect {
         CHUNK_DISCOUNT(90), MINING_BONUS(100), HARVEST_BONUS(100), COMBAT_BONUS(100), BIOME_BONUS(100),
-        HOSTILE_DAMAGE_REDUCTION(90), NETHER_MILESTONE_DISCOUNT(90), FORTUNE_CHANCE(100), FURNACE_REWARD(100);
+        HOSTILE_DAMAGE_REDUCTION(90), NETHER_MILESTONE_DISCOUNT(90), FORTUNE_CHANCE(100), FURNACE_REWARD(100),
+        ADDON_ABILITY(1);
 
         private final int maximum;
 
@@ -135,6 +143,6 @@ public record UpgradeDefinition(String id, String name, Branch branch, NexusTier
 
     public enum Status {
         AVAILABLE, OWNED, PREREQUISITE, WRONG_MODE, STARTING_CHUNK, TERRITORY_FULL, NO_EFFECT, NETHER_INACTIVE,
-        NETHER_NO_EFFECT, FURNACE_INACTIVE
+        NETHER_NO_EFFECT, FURNACE_INACTIVE, ADDON_UNAVAILABLE
     }
 }

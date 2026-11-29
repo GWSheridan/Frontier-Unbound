@@ -1,6 +1,7 @@
 package io.github.gwsheridan.frontierunbound.progression;
 
 import java.util.HashMap;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -217,6 +218,15 @@ public final class WorldProgress {
         return upgrades != null && upgrades.contains(id);
     }
 
+    public void appendUpgradeDefinitions(List<UpgradeDefinition> additional) {
+        if (additional.isEmpty()) {
+            return;
+        }
+        var definitions = new ArrayList<>(settings.upgrades());
+        definitions.addAll(additional);
+        settings = settings.withUpgrades(definitions);
+    }
+
     public UpgradeDefinition.Status upgradeStatus(UpgradeDefinition definition) {
         if (ownsUpgrade(definition.id())) {
             return UpgradeDefinition.Status.OWNED;
@@ -282,6 +292,7 @@ public final class WorldProgress {
                 case NETHER_INACTIVE -> "Enable Dimension Progression with a Nether rule to buy this upgrade.";
                 case NETHER_NO_EFFECT -> "This upgrade would not lower any remaining Nether milestone.";
                 case FURNACE_INACTIVE -> "Enable at least one furnace reward recipe to buy this upgrade.";
+                case ADDON_UNAVAILABLE -> "Install the mod that provides this upgrade.";
                 case AVAILABLE -> throw new AssertionError(status);
             });
         }
@@ -587,7 +598,7 @@ public final class WorldProgress {
 
     public boolean recordChallenge(WorldChallenge challenge) {
         return switch (challenge) {
-            case BIOMES, WORKSHOPS, WAYSTONES, RAIL_CHUNKS, LAMPS, ANCHORS, BRIDGES ->
+            case BIOMES, WORKSHOPS, WAYSTONES, RAIL_CHUNKS, LAMPS, ANCHORS, BRIDGES, END_LIGHTS ->
                 throw new IllegalArgumentException("This world challenge requires a distinct ID");
             default -> incrementChallenge(challenge);
         };
@@ -610,6 +621,7 @@ public final class WorldProgress {
             case LAMPS -> "challenge/lamp_chunk/";
             case ANCHORS -> "challenge/anchor_chunk/";
             case BRIDGES -> "challenge/bridge_chunk/";
+            case END_LIGHTS -> "challenge/end_light_chunk/";
             default -> throw new IllegalArgumentException("This world challenge does not track distinct chunks");
         };
         return incrementDistinctChallenge(challenge, prefix, chunk.x() + "/" + chunk.z());

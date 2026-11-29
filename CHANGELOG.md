@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-alpha.50
+
+- Added Dairy Rounds, Nursery Crew, Critical Line, Nether Canopies, and End Trail Lights, bringing the total to 35 shared world challenges.
+- Added Developer API v1 for equipment bindings, Nexus upgrades, active and passive abilities, and surface behaviours.
+
 ## 0.1.0-alpha.49
 
 - Added Berry Baskets, Bridge Crew, Last Chance, Ghast Rebound, and End Cargo.
