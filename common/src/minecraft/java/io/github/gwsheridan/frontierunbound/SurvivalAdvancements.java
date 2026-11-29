@@ -76,7 +76,6 @@ import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.RailShape;
 import net.minecraft.world.level.block.state.properties.SlabType;
-import net.minecraft.world.level.levelgen.Heightmap;
 
 final class SurvivalAdvancements {
     private static final TagKey<Block> DIAMOND_ORES = TagKey.create(Registries.BLOCK, Identifier.withDefaultNamespace("diamond_ores"));
@@ -492,10 +491,6 @@ final class SurvivalAdvancements {
         }
         if (completesStockroomChute(level, pos, state)) {
             grant(player, SurvivalGoal.STOCKROOM_CHUTE, "hopper_into_barrel");
-        }
-        if ((block == Blocks.HAY_BLOCK && CampfireBlock.isLitCampfire(level.getBlockState(pos.above())))
-            || (CampfireBlock.isLitCampfire(state) && level.getBlockState(pos.below()).is(Blocks.HAY_BLOCK))) {
-            grant(player, SurvivalGoal.SMOKE_SIGNAL, "hay_campfire");
         }
         if (completesNexusWorkshop(level, pos, block)) {
             grant(player, SurvivalGoal.NEXUS_WORKSHOP, "workshop");
@@ -952,10 +947,6 @@ final class SurvivalAdvancements {
                 grant(player, SurvivalGoal.OUTER_ISLANDS, "highlands");
             } else if (biome.is(Biomes.END_BARRENS)) {
                 grant(player, SurvivalGoal.OUTER_ISLANDS, "barrens");
-            }
-            var level = player.level();
-            if (player.isFallFlying() && level.getHeight(Heightmap.Types.WORLD_SURFACE, pos.getX(), pos.getZ()) == level.getMinY()) {
-                grant(player, SurvivalGoal.VOID_GLIDE, "over_void");
             }
             if (!player.onGround() && !player.isPassenger() && player.hasEffect(MobEffects.LEVITATION)) {
                 grant(player, SurvivalGoal.END_LIFT, "levitation");

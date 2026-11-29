@@ -52,7 +52,12 @@
     "dry_docks": {"target": 4, "xp": 120},
     "antidote_run": {"target": 8, "xp": 95},
     "lava_crossings": {"target": 6, "xp": 145},
-    "shell_guard": {"target": 8, "xp": 160}
+    "shell_guard": {"target": 8, "xp": 160},
+    "gourd_baskets": {"target": 24, "xp": 85},
+    "signal_fires": {"target": 4, "xp": 125},
+    "countershot_crew": {"target": 12, "xp": 115},
+    "bastion_breakers": {"target": 8, "xp": 155},
+    "void_survey": {"target": 6, "xp": 175}
   },
   "startingWidth": 1,
   "maximumWidth": 59999968,

@@ -72,6 +72,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseRailBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.CaveVines;
 import net.minecraft.world.level.block.CocoaBlock;
 import net.minecraft.world.level.block.ComposterBlock;
@@ -651,6 +652,7 @@ public final class FrontierServer {
                 challengeRecorded(WorldChallenge.RAIL_EXCURSIONS);
             }
         } else {
+            var visited = progress.dimension(dimension);
             if (level.dimension() == Level.NETHER && player.isAlive()
                 && player.getVehicle() instanceof Strider strider
                 && (strider.isInLava() || level.getFluidState(strider.getOnPos()).is(FluidTags.LAVA))
@@ -658,7 +660,15 @@ public final class FrontierServer {
                 && progress.recordChallengeChunk(WorldChallenge.LAVA_CROSSINGS, ChunkCell.at(strider.getX(), strider.getZ()))) {
                 challengeRecorded(WorldChallenge.LAVA_CROSSINGS);
             }
-            var visited = progress.dimension(dimension);
+            if (level.dimension() == Level.END && player.isFallFlying()
+                && level.getHeight(Heightmap.Types.WORLD_SURFACE, position.getX(), position.getZ()) == level.getMinY()) {
+                if (visited != null) {
+                    grantAdvancement(player, SurvivalGoal.VOID_GLIDE.path(), "over_void");
+                }
+                if (progress.recordChallengeChunk(WorldChallenge.VOID_SURVEY, ChunkCell.at(position.getX(), position.getZ()))) {
+                    challengeRecorded(WorldChallenge.VOID_SURVEY);
+                }
+            }
             if (visited != null) {
                 SurvivalAdvancements.exploredDimension(player, position, visited.origin(), dimension, biome);
             }
@@ -712,6 +722,13 @@ public final class FrontierServer {
                 grantAdvancement(player, SurvivalGoal.DRY_DOCK.path(), "absorbed_water");
                 if (progress.recordChallengeChunk(WorldChallenge.DRY_DOCKS, ChunkCell.at(pos.getX(), pos.getZ()))) {
                     challengeRecorded(WorldChallenge.DRY_DOCKS);
+                }
+            }
+            if ((state.is(Blocks.HAY_BLOCK) && CampfireBlock.isLitCampfire(level.getBlockState(pos.above())))
+                || (CampfireBlock.isLitCampfire(state) && level.getBlockState(pos.below()).is(Blocks.HAY_BLOCK))) {
+                grantAdvancement(player, SurvivalGoal.SMOKE_SIGNAL.path(), "hay_campfire");
+                if (progress.recordChallengeChunk(WorldChallenge.SIGNAL_FIRES, ChunkCell.at(pos.getX(), pos.getZ()))) {
+                    challengeRecorded(WorldChallenge.SIGNAL_FIRES);
                 }
             }
             if (SurvivalAdvancements.completesBridge(level, pos, state)) {
@@ -997,6 +1014,8 @@ public final class FrontierServer {
                 recordChallenge(WorldChallenge.CROPS);
             } else if (oldState.is(Blocks.COCOA) && oldState.getValue(CocoaBlock.AGE) == CocoaBlock.MAX_AGE) {
                 recordChallenge(WorldChallenge.COCOA);
+            } else if (snapshot.attachedGourd()) {
+                recordChallenge(WorldChallenge.GOURD_BASKETS);
             } else if (!placed && snapshot.correctTool() && oldState.is(CHALLENGE_ORES)) {
                 recordChallenge(WorldChallenge.ORES);
             } else if (!placed && snapshot.correctTool() && snapshot.shovel() && oldState.is(Blocks.CLAY)) {
@@ -1193,9 +1212,14 @@ public final class FrontierServer {
             recordChallenge(WorldChallenge.HOSTILES);
             if (type == EntityTypes.WITHER) {
                 recordChallenge(WorldChallenge.WITHER);
+            } else if (type == EntityTypes.SKELETON && source.is(DamageTypes.ARROW)
+                && source.getDirectEntity() instanceof AbstractArrow) {
+                recordChallenge(WorldChallenge.COUNTERSHOT_CREW);
             }
         } else if (sameLevel && entity.level().dimension() == Level.END && type == EntityTypes.SHULKER) {
             recordChallenge(WorldChallenge.END_SHULKERS);
+        } else if (sameLevel && entity.level().dimension() == Level.NETHER && type == EntityTypes.PIGLIN_BRUTE) {
+            recordChallenge(WorldChallenge.BASTION_BREAKERS);
         }
         if (upgraded > xp) {
             grantAdvancement(player, SurvivalGoal.THREE_TRADES.path(), "combat");

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-alpha.53
+
+- Added Gourd Baskets, Signal Fires, Countershot Crew, Bastion Breakers and Void Survey, bringing the total to 50 shared world challenges.
+- Existing challenge settings, counts and qualifying chunks carry over.
+
 ## 0.1.0-alpha.52
 
 - Added Clay Stockpile, Dry Docks, Antidote Run, Lava Crossings and Shell Guard, bringing the total to 45 shared world challenges.

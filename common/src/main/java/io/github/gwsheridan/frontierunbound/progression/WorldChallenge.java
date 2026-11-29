@@ -49,7 +49,12 @@ public enum WorldChallenge {
     DRY_DOCKS("dry_docks", 4, 120),
     ANTIDOTE("antidote_run", 8, 95),
     LAVA_CROSSINGS("lava_crossings", 6, 145),
-    SHELL_GUARD("shell_guard", 8, 160);
+    SHELL_GUARD("shell_guard", 8, 160),
+    GOURD_BASKETS("gourd_baskets", 24, 85),
+    SIGNAL_FIRES("signal_fires", 4, 125),
+    COUNTERSHOT_CREW("countershot_crew", 12, 115),
+    BASTION_BREAKERS("bastion_breakers", 8, 155),
+    VOID_SURVEY("void_survey", 6, 175);
 
     public static final List<WorldChallenge> CATALOG = List.of(values());
     public static final List<String> WORKSTATION_IDS = List.of(
