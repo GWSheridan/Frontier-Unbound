@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-alpha.51
+
+- Added Cocoa Stores, Copper Seal, Rail Excursions, Glowstone Reserve, and Chorus Crossing, bringing the total to 40 shared world challenges.
+- Existing challenge rules and progress carry over.
+
 ## 0.1.0-alpha.50
 
 - Added Dairy Rounds, Nursery Crew, Critical Line, Nether Canopies, and End Trail Lights, bringing the total to 35 shared world challenges.

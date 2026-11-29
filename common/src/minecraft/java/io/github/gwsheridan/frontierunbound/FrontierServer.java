@@ -60,6 +60,7 @@ import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.projectile.FishingHook;
 import net.minecraft.world.entity.projectile.hurtingprojectile.LargeFireball;
+import net.minecraft.world.entity.vehicle.minecart.AbstractMinecart;
 import net.minecraft.world.entity.Relative;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -69,6 +70,7 @@ import net.minecraft.world.level.block.BaseRailBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CaveVines;
+import net.minecraft.world.level.block.CocoaBlock;
 import net.minecraft.world.level.block.ComposterBlock;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.NetherWartBlock;
@@ -640,6 +642,11 @@ public final class FrontierServer {
         var biome = level.getBiome(position);
         if (level == server.overworld()) {
             SurvivalAdvancements.explored(player, position, progress.origin(), biome);
+            if (player.isAlive() && player.getVehicle() instanceof AbstractMinecart cart && cart.isOnRails()
+                && cart.getDeltaMovement().horizontalDistanceSqr() > 0.0001
+                && progress.recordChallengeChunk(WorldChallenge.RAIL_EXCURSIONS, ChunkCell.at(cart.getX(), cart.getZ()))) {
+                challengeRecorded(WorldChallenge.RAIL_EXCURSIONS);
+            }
         } else {
             var visited = progress.dimension(dimension);
             if (visited != null) {
@@ -670,7 +677,7 @@ public final class FrontierServer {
 
     public void placed(ServerLevel level, BlockPos pos, BlockState state) {
         if (progress != null && ((level == server.overworld() && state.is(CHALLENGE_ORES))
-            || (level.dimension() == Level.NETHER && state.is(CHALLENGE_NETHER_ORES))
+            || (level.dimension() == Level.NETHER && (state.is(CHALLENGE_NETHER_ORES) || state.is(Blocks.GLOWSTONE)))
             || blockReward(Activity.MINE, level, state) > 0)
             && progress.trackPlacement(level.dimension().identifier().toString(), pos.asLong())) {
             dirty = true;
@@ -818,6 +825,14 @@ public final class FrontierServer {
         }
     }
 
+    public void chorusTeleported(ServerPlayer player, Vec3 start) {
+        var level = player.level();
+        if (progress != null && level.dimension() == Level.END && eligible(player)
+            && permitsDestination(level, start.x, start.z) && inTerritory(level, player.blockPosition())) {
+            recordChallenge(WorldChallenge.CHORUS);
+        }
+    }
+
     public record MiningSnapshot(BlockState state, boolean correctTool, boolean silkTouch, int fortune, boolean attachedGourd,
                                  boolean pickaxe, boolean shovel, boolean occupiedHive, boolean lastDurability) {}
 
@@ -835,6 +850,13 @@ public final class FrontierServer {
                 recordChallenge(WorldChallenge.HONEY);
             }
             var before = snapshot.state();
+            if (snapshot.item() == Items.HONEYCOMB && before.is(Blocks.COPPER_BLOCK.weathering().oxidized())
+                && result.is(Blocks.COPPER_BLOCK.waxed().oxidized())) {
+                grantAdvancement(player, SurvivalGoal.COPPER_CARE.path(), "waxed_copper");
+                if (progress.recordChallengeChunk(WorldChallenge.COPPER_SEAL, ChunkCell.at(pos.getX(), pos.getZ()))) {
+                    challengeRecorded(WorldChallenge.COPPER_SEAL);
+                }
+            }
             if (before.is(Blocks.SWEET_BERRY_BUSH) && result.is(Blocks.SWEET_BERRY_BUSH)
                 && before.getValue(SweetBerryBushBlock.AGE) == SweetBerryBushBlock.MAX_AGE
                 && result.getValue(SweetBerryBushBlock.AGE) == 1) {
@@ -957,12 +979,16 @@ public final class FrontierServer {
         if (level == server.overworld()) {
             if (harvested) {
                 recordChallenge(WorldChallenge.CROPS);
+            } else if (oldState.is(Blocks.COCOA) && oldState.getValue(CocoaBlock.AGE) == CocoaBlock.MAX_AGE) {
+                recordChallenge(WorldChallenge.COCOA);
             } else if (!placed && snapshot.correctTool() && oldState.is(CHALLENGE_ORES)) {
                 recordChallenge(WorldChallenge.ORES);
             }
         } else if (level.dimension() == Level.NETHER) {
             if (!placed && snapshot.correctTool() && oldState.is(CHALLENGE_NETHER_ORES)) {
                 recordChallenge(WorldChallenge.NETHER_ORES);
+            } else if (!placed && snapshot.correctTool() && snapshot.silkTouch() && oldState.is(Blocks.GLOWSTONE)) {
+                recordChallenge(WorldChallenge.GLOWSTONE);
             } else if (oldState.is(Blocks.NETHER_WART) && oldState.getValue(NetherWartBlock.AGE) == NetherWartBlock.MAX_AGE) {
                 recordChallenge(WorldChallenge.NETHER_WART);
             }

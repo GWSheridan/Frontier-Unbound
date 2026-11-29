@@ -28,6 +28,7 @@
     "ServerPlayerDamageMixin",
     "ServerPlayerGameModeMixin",
     "ServerPlayerTeleportMixin",
+    "TeleportRandomlyConsumeEffectMixin",
     "ThrownEnderpearlMixin",
     "UsedTotemTriggerMixin",
     "WorldBorderMixin",

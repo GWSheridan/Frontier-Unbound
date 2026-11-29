@@ -118,6 +118,8 @@ final class WorldChallengesScreen extends Screen {
                         graphics.setTooltipForNextFrame(label("lamp_network.hint"), mouseX, mouseY);
                     } else if (status.challenge() == WorldChallenge.BRIDGES) {
                         graphics.setTooltipForNextFrame(label("bridge_crew.hint"), mouseX, mouseY);
+                    } else if (status.challenge() == WorldChallenge.COPPER_SEAL) {
+                        graphics.setTooltipForNextFrame(label("copper_seal.hint"), mouseX, mouseY);
                     }
                 }
             }

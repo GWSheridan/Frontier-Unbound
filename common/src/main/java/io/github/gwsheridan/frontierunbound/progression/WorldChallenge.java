@@ -39,7 +39,12 @@ public enum WorldChallenge {
     YOUNG_STOCK("nursery_crew", 20, 85),
     CRITICALS("critical_line", 12, 110),
     FUNGI("nether_canopies", 6, 145),
-    END_LIGHTS("end_trail_lights", 4, 135);
+    END_LIGHTS("end_trail_lights", 4, 135),
+    COCOA("cocoa_stores", 24, 80),
+    COPPER_SEAL("copper_seal", 6, 120),
+    RAIL_EXCURSIONS("rail_excursions", 6, 115),
+    GLOWSTONE("glowstone_reserve", 24, 145),
+    CHORUS("chorus_crossing", 6, 155);
 
     public static final List<WorldChallenge> CATALOG = List.of(values());
     public static final List<String> WORKSTATION_IDS = List.of(

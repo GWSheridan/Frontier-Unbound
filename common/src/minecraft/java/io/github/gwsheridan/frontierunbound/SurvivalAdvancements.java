@@ -301,9 +301,6 @@ final class SurvivalAdvancements {
         } else if (before.is(Blocks.COPPER_BLOCK.weathering().exposed()) && after.is(Blocks.COPPER_BLOCK.weathering().unaffected())
             && snapshot.item().builtInRegistryHolder().is(ItemTags.AXES)) {
             grant(player, SurvivalGoal.COPPER_CARE, "scraped_copper");
-        } else if (before.is(Blocks.COPPER_BLOCK.weathering().oxidized()) && after.is(Blocks.COPPER_BLOCK.waxed().oxidized())
-            && snapshot.item() == Items.HONEYCOMB) {
-            grant(player, SurvivalGoal.COPPER_CARE, "waxed_copper");
         } else if (snapshot.item() == Items.BONE_MEAL && before.getBlock() instanceof CropBlock crop
             && after.is(before.getBlock()) && !crop.isMaxAge(before) && crop.isMaxAge(after)) {
             grant(player, SurvivalGoal.A_LITTLE_ENCOURAGEMENT, "ripe_crop");

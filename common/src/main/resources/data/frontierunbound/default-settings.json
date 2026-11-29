@@ -42,7 +42,12 @@
     "nursery_crew": {"target": 20, "xp": 85},
     "critical_line": {"target": 12, "xp": 110},
     "nether_canopies": {"target": 6, "xp": 145},
-    "end_trail_lights": {"target": 4, "xp": 135}
+    "end_trail_lights": {"target": 4, "xp": 135},
+    "cocoa_stores": {"target": 24, "xp": 80},
+    "copper_seal": {"target": 6, "xp": 120},
+    "rail_excursions": {"target": 6, "xp": 115},
+    "glowstone_reserve": {"target": 24, "xp": 145},
+    "chorus_crossing": {"target": 6, "xp": 155}
   },
   "startingWidth": 1,
   "maximumWidth": 59999968,
