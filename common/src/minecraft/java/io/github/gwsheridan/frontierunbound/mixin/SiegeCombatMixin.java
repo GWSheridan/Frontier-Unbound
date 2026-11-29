@@ -1,7 +1,9 @@
 package io.github.gwsheridan.frontierunbound.mixin;
 
 import io.github.gwsheridan.frontierunbound.FrontierSiege;
+import io.github.gwsheridan.frontierunbound.FrontierServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;
@@ -15,7 +17,12 @@ abstract class SiegeCombatMixin {
     @Inject(method = "hurtServer", at = @At("HEAD"), cancellable = true)
     private void frontierCheckSiegeDamage(ServerLevel level, DamageSource source, float damage,
                                           CallbackInfoReturnable<Boolean> result) {
-        if (!FrontierSiege.allowsDamage(level, (LivingEntity) (Object) this, source)) {
+        var target = (LivingEntity) (Object) this;
+        var frontier = FrontierServer.get(level.getServer());
+        boolean outsideReach = frontier != null && frontier.teamsEnabled() && level == level.getServer().overworld()
+            && source.getEntity() instanceof ServerPlayer player && player.level() == level
+            && !FrontierServer.permitsInteraction(player, level, target.blockPosition());
+        if (outsideReach || !FrontierSiege.allowsDamage(level, target, source)) {
             result.setReturnValue(false);
         }
     }

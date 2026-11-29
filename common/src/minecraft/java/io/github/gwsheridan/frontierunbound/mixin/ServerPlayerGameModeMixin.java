@@ -39,7 +39,7 @@ abstract class ServerPlayerGameModeMixin {
 
     @Inject(method = "destroyBlock", at = @At("HEAD"), cancellable = true)
     private void frontierCaptureBreak(BlockPos pos, CallbackInfoReturnable<Boolean> result) {
-        if (!FrontierServer.permitsInteraction(player.level(), pos)) {
+        if (!FrontierServer.permitsInteraction(player, player.level(), pos)) {
             result.setReturnValue(false);
             return;
         }
@@ -102,7 +102,7 @@ abstract class ServerPlayerGameModeMixin {
             return;
         }
         BlockPos pos = hit.getBlockPos();
-        if (!FrontierServer.permitsInteraction(serverLevel, pos)) {
+        if (!FrontierServer.permitsInteraction(player, serverLevel, pos)) {
             result.setReturnValue(InteractionResult.FAIL);
             return;
         }

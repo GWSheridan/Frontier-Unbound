@@ -7,6 +7,8 @@ import io.github.gwsheridan.frontierunbound.FrontierDashboardNetwork;
 import io.github.gwsheridan.frontierunbound.FrontierDashboardPayload;
 import io.github.gwsheridan.frontierunbound.FrontierServer;
 import io.github.gwsheridan.frontierunbound.progression.ProgressOverview;
+import io.github.gwsheridan.frontierunbound.progression.TerritoryBounds;
+import io.github.gwsheridan.frontierunbound.progression.WorldProgress;
 import java.text.NumberFormat;
 import java.util.Locale;
 import net.minecraft.client.KeyMapping;
@@ -24,7 +26,8 @@ public final class FrontierDashboardClient {
 
     public static void tick(Minecraft minecraft) {
         if (minecraft.level != null) {
-            var overview = minecraft.level.dimension() == Level.OVERWORLD ? overview() : null;
+            var payload = latest();
+            var overview = minecraft.level.dimension() == Level.OVERWORLD && payload != null ? payload.overview() : null;
             var bounds = overview == null ? null : overview.bounds();
             var map = overview == null ? null : overview.chunkMap();
             var chunks = map == null ? null : new ChunkBoundary(overview.originX(), overview.originZ(), map.territory());
@@ -32,6 +35,10 @@ public final class FrontierDashboardClient {
                 bounds = chunks.bootstrapBounds();
             }
             FrontierBorder.apply(minecraft.level.getWorldBorder(), bounds, chunks);
+            var team = overview == null ? null : payload.team();
+            var teamBounds = team == null ? null : TerritoryBounds.start(
+                new WorldProgress.Origin(overview.originX(), 0, overview.originZ()), team.reach());
+            FrontierBorder.applyClientTeam(minecraft.level.getWorldBorder(), teamBounds);
             var listener = minecraft.getConnection();
             var tier = listener == null ? null : FrontierDashboardNetwork.consumeNexusRequest(listener.getConnection());
             if (tier != null && minecraft.gui.screen() == null) {

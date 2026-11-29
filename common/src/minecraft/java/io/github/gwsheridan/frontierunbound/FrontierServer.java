@@ -9,6 +9,7 @@ import io.github.gwsheridan.frontierunbound.progression.NexusTier;
 import io.github.gwsheridan.frontierunbound.progression.ProgressOverview;
 import io.github.gwsheridan.frontierunbound.progression.ProgressFiles;
 import io.github.gwsheridan.frontierunbound.progression.SiegeRules;
+import io.github.gwsheridan.frontierunbound.progression.TeamLedger;
 import io.github.gwsheridan.frontierunbound.progression.SurvivalGoal;
 import io.github.gwsheridan.frontierunbound.progression.TerritoryBounds;
 import io.github.gwsheridan.frontierunbound.progression.UpgradeDefinition;
@@ -118,6 +119,8 @@ public final class FrontierServer {
     private final Map<UUID, FrontierDashboardPayload> lastDashboard = new HashMap<>();
     private final Map<UUID, NexusAccess> lastNexus = new HashMap<>();
     private final Map<UUID, SafePosition> lastInside = new HashMap<>();
+    private final Map<Integer, TeamBoundary> teamBoundaries = new HashMap<>();
+    private final Map<UUID, Integer> lastTeamReach = new HashMap<>();
     private final Set<AdvancementClaim> pendingAdvancementRewards = new LinkedHashSet<>();
     private WorldProgress progress;
     private String loadError;
@@ -380,10 +383,15 @@ public final class FrontierServer {
         if (progress == null) {
             return;
         }
-        if ((progress.customTerritory() || FrontierDimensionTravel.active(progress)) && !synced) {
+        if ((progress.customTerritory() || FrontierDimensionTravel.active(progress) || teamsEnabled()) && !synced) {
             player.connection.disconnect(Component.translatableWithFallback("frontierunbound.territory.client_required",
                 "Install a compatible Frontier Unbound client to join this world."));
             return;
+        }
+        dirty |= progress.teams().refreshName(player.getUUID(), player.getScoreboardName());
+        if (teamsEnabled()) {
+            lastTeamReach.put(player.getUUID(), progress.teams().reach(player.getUUID(), progress.settings()));
+            keepInside(player);
         }
         if (progress.settings().starterKit() && Math.max(progress.width(), progress.depth()) < 16 && eligible(player)
             && progress.claim("starter/" + player.getUUID())) {
@@ -404,6 +412,7 @@ public final class FrontierServer {
         lastDashboard.remove(player.getUUID());
         lastNexus.remove(player.getUUID());
         lastInside.remove(player.getUUID());
+        lastTeamReach.remove(player.getUUID());
         travel.removePlayer(player);
     }
 
@@ -412,7 +421,7 @@ public final class FrontierServer {
         boolean observeBiomes = tick % 20 == 0;
         var online = server.getPlayerList().getPlayers();
         if (progress != null) {
-            if (progress.customTerritory() || FrontierDimensionTravel.active(progress)) {
+            if (progress.customTerritory() || FrontierDimensionTravel.active(progress) || teamsEnabled()) {
                 online.forEach(this::keepInside);
             }
             siege.tick();
@@ -435,6 +444,9 @@ public final class FrontierServer {
         if (observeBiomes && !online.isEmpty()) {
             var overview = progress == null ? null : ProgressOverview.from(progress);
             online.forEach(player -> syncDashboard(player, overview));
+            if (teamsEnabled()) {
+                online.forEach(this::noticeTeamReach);
+            }
         }
         if (progress != null && tick % SAVE_INTERVAL == 0) {
             retryAdvancementRewards();
@@ -453,11 +465,12 @@ public final class FrontierServer {
         boolean overworld = level == server.overworld();
         String idKey = FrontierDimensionTravel.id(level);
         boolean managed = progress.settings().dimensions().rule(idKey) != null;
-        if (player.isSpectator() || (!managed && (!overworld || !progress.customTerritory()))) {
+        boolean teamRestricted = overworld && teamsEnabled() && eligible(player);
+        if (player.isSpectator() || (!managed && (!overworld || !progress.customTerritory() && !teamRestricted))) {
             lastInside.remove(id);
             return;
         }
-        if (permitsDestination(level, player.getX(), player.getZ())) {
+        if (permitsDestination(player, level, player.getX(), player.getZ())) {
             if (managed && progress.dimension(idKey) == null) {
                 if (!enterDimension(player)) {
                     evacuate(player);
@@ -469,11 +482,15 @@ public final class FrontierServer {
         }
         SafePosition saved = lastInside.get(id);
         Vec3 target = saved != null && saved.level() == level ? saved.position() : null;
-        if (target == null || !level.noCollision(player, player.getBoundingBox().move(target.subtract(player.position())))) {
-            BlockPos spawn = spawnOverride(level);
+        if (target == null || !permitsDestination(player, level, target.x, target.z)
+            || !level.noCollision(player, player.getBoundingBox().move(target.subtract(player.position())))) {
+            BlockPos spawn = teamRestricted ? teamHome(progress, player) : spawnOverride(level);
             if (spawn == null) {
                 if (managed) {
                     evacuate(player);
+                } else if (teamRestricted && player.connection != null) {
+                    player.connection.disconnect(Component.translatableWithFallback("frontierunbound.team.no_safe_home",
+                        "There is no safe landing inside your Frontier reach. Contact the world owner."));
                 }
                 return;
             }
@@ -496,6 +513,103 @@ public final class FrontierServer {
         return permitsDestination(level, pos.getX() + 0.5, pos.getZ() + 0.5);
     }
 
+    public static boolean permitsInteraction(ServerPlayer player, ServerLevel level, BlockPos pos) {
+        return permitsDestination(player, level, pos.getX() + .5, pos.getZ() + .5);
+    }
+
+    public static boolean permitsDestination(ServerPlayer player, ServerLevel level, double x, double z) {
+        if (!permitsDestination(level, x, z)) {
+            return false;
+        }
+        var frontier = get(level.getServer());
+        return frontier == null || frontier.server.overworld() != level || teamPermits(frontier.progress, player, x, z);
+    }
+
+    public boolean teamsEnabled() {
+        return progress != null && progress.teams().enabled();
+    }
+
+    private static boolean teamPermits(WorldProgress state, ServerPlayer player, double x, double z) {
+        if (state == null || !state.teams().enabled() || !eligible(player)) {
+            return true;
+        }
+        return TerritoryBounds.start(state.origin(), state.teams().reach(player.getUUID(), state.settings())).contains(x, z);
+    }
+
+    public TeamBoundary teamBoundary(ServerPlayer player) {
+        if (!teamsEnabled() || player.level() != server.overworld() || !eligible(player)) {
+            return null;
+        }
+        int reach = progress.teams().reach(player.getUUID(), progress.settings());
+        return teamBoundaries.computeIfAbsent(reach, size -> new TeamBoundary(TerritoryBounds.start(progress.origin(), size)));
+    }
+
+    private BlockPos teamHome(WorldProgress state, ServerPlayer player) {
+        var level = server.overworld();
+        var origin = state.origin();
+        var column = new BlockPos(origin.x(), origin.y(), origin.z());
+        if (safeStanding(level, column)) {
+            return column;
+        }
+        var reach = TerritoryBounds.start(origin, player == null ? state.settings().startingWidth()
+            : state.teams().reach(player.getUUID(), state.settings()));
+        for (BlockPos place : BlockPos.spiralAround(column, SPAWN_SEARCH_RADIUS, Direction.EAST, Direction.SOUTH)) {
+            double x = place.getX() + .5;
+            double z = place.getZ() + .5;
+            if (reach.contains(x, z) && state.contains(x, z)) {
+                var surface = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, place);
+                if (safeStanding(level, surface)) {
+                    return surface;
+                }
+            }
+        }
+        return null;
+    }
+
+    void saveTeams(TeamLedger teams) throws IOException {
+        var next = progress.withTeams(teams);
+        var online = server.getPlayerList().getPlayers();
+        if (next.teams().enabled()) {
+            if (teamHome(next, null) == null) {
+                throw new IllegalStateException("Keep a safe standing spot in the public starting area before changing team membership or mode.");
+            }
+            for (var player : online) {
+                if (player.level() == server.overworld() && !teamPermits(next, player, player.getX(), player.getZ())
+                    && teamHome(next, player) == null) {
+                    throw new IllegalStateException("There is no safe landing for " + player.getScoreboardName() + ".");
+                }
+            }
+        }
+        ProgressFiles.writeWorld(save, next);
+        progress = next;
+        dirty = false;
+        saveFailed = false;
+        lastTeamReach.clear();
+        var overview = ProgressOverview.from(progress);
+        for (var player : online) {
+            boolean synced = syncDashboard(player, overview);
+            if (teamsEnabled()) {
+                if (!synced) {
+                    player.connection.disconnect(Component.translatableWithFallback("frontierunbound.territory.client_required",
+                        "Install a compatible Frontier Unbound client to join this world."));
+                    continue;
+                }
+                lastTeamReach.put(player.getUUID(), teams.reach(player.getUUID(), progress.settings()));
+                keepInside(player);
+            }
+        }
+    }
+
+    private void noticeTeamReach(ServerPlayer player) {
+        int reach = progress.teams().reach(player.getUUID(), progress.settings());
+        Integer prior = lastTeamReach.put(player.getUUID(), reach);
+        String team = progress.teams().membership(player.getUUID());
+        if (team != null && prior != null && reach > prior) {
+            player.sendOverlayMessage(FrontierNotice.message(Component.translatable("frontierunbound.team.expanded", team),
+                Component.translatable("frontierunbound.team.reach", reach, reach)));
+        }
+    }
+
     public static boolean permitsTeleport(Entity entity, TeleportTransition transition) {
         if (entity instanceof FrontierGuardian || FrontierSiege.isMob(entity)) {
             return false;
@@ -504,7 +618,7 @@ public final class FrontierServer {
         double x = position.x + (transition.relatives().contains(Relative.X) ? entity.getX() : 0);
         double z = position.z + (transition.relatives().contains(Relative.Z) ? entity.getZ() : 0);
         ServerLevel target = transition.newLevel();
-        if (!permitsDestination(target, x, z)) {
+        if (entity instanceof ServerPlayer player ? !permitsDestination(player, target, x, z) : !permitsDestination(target, x, z)) {
             return false;
         }
         var frontier = get(target.getServer());
@@ -527,8 +641,18 @@ public final class FrontierServer {
 
     public static TeleportTransition validatePortal(ServerPlayer player, ServerLevel target, TeleportTransition transition) {
         var frontier = get(player.level().getServer());
-        return player.isSpectator() || frontier == null || !FrontierDimensionTravel.active(frontier.progress) ? transition
+        var valid = player.isSpectator() || frontier == null || !FrontierDimensionTravel.active(frontier.progress) ? transition
             : frontier.travel.validatePortal(frontier.progress, player, target, transition);
+        if (frontier != null && valid != null && player.level() != valid.newLevel() && valid.newLevel() == frontier.server.overworld()
+            && frontier.teamsEnabled() && eligible(player)) {
+            var destination = FrontierDimensionTravel.destination(player, valid);
+            if (!permitsDestination(player, valid.newLevel(), destination.x, destination.z)) {
+                var home = frontier.teamHome(frontier.progress, player);
+                return home == null ? null : new TeleportTransition(valid.newLevel(), Vec3.atBottomCenterOf(home), Vec3.ZERO,
+                    player.getYRot(), player.getXRot(), TeleportTransition.PLACE_PORTAL_TICKET);
+            }
+        }
+        return valid;
     }
 
     public static boolean restrictPortalFootprint(ServerLevel level) {
@@ -588,6 +712,14 @@ public final class FrontierServer {
 
     private boolean evacuate(ServerPlayer player) {
         var route = travel.returnRoute(progress, player);
+        if (teamsEnabled() && eligible(player)) {
+            var destination = route == null ? null : FrontierDimensionTravel.destination(player, route);
+            if (destination == null || !permitsDestination(player, server.overworld(), destination.x, destination.z)) {
+                var home = teamHome(progress, player);
+                route = home == null ? null : new TeleportTransition(server.overworld(), Vec3.atBottomCenterOf(home),
+                    Vec3.ZERO, player.getYRot(), player.getXRot(), TeleportTransition.DO_NOTHING);
+            }
+        }
         if (route == null) {
             return false;
         }
@@ -655,13 +787,15 @@ public final class FrontierServer {
             .toList();
         return new FrontierDashboardPayload(overview, progress.contribution(player.getUUID()), travel.overview(progress),
             upgrades, null, progress.settings().furnaceRewards().dailyCap(),
-            progress.furnaceRemaining(server.overworld().getGameTime()), progress.challenges());
+            progress.furnaceRemaining(server.overworld().getGameTime()), progress.challenges(),
+            progress.teams().view(player.getUUID(), progress.settings()));
     }
 
     private void observe(ServerPlayer player) {
         ServerLevel level = player.level();
         BlockPos position = player.blockPosition();
-        if (!inTerritory(level, position)) {
+        if (!inTerritory(level, position)
+            || level == server.overworld() && !teamPermits(progress, player, player.getX(), player.getZ())) {
             return;
         }
         String dimension = level.dimension().identifier().toString();
@@ -1344,6 +1478,9 @@ public final class FrontierServer {
             return 0;
         }
         ServerLevel level = player.level();
+        if (level == server.overworld() && !teamPermits(progress, player, player.getX(), player.getZ())) {
+            return 0;
+        }
         String dimension = FrontierDimensionTravel.id(level);
         var rule = progress.settings().dimensions().rule(dimension);
         if (rule == null || rule.mode() == DimensionRules.Mode.SHARED) {

@@ -25,7 +25,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.Permissions;
 
 public final class FrontierCommands {
-    private static final DynamicCommandExceptionType ERROR =
+    static final DynamicCommandExceptionType ERROR =
         new DynamicCommandExceptionType(message -> Component.literal(message.toString()));
 
     private FrontierCommands() {
@@ -41,6 +41,7 @@ public final class FrontierCommands {
             .then(literal("leaderboard").executes(context -> leaderboard(context.getSource())))
             .then(encounter("siege", FrontierServer::siege))
             .then(encounter("guardian", FrontierServer::guardian))
+            .then(FrontierTeamCommands.root())
             .then(literal("return").executes(context -> returnToOverworld(context.getSource())))
             .then(literal("upgrade").requires(FrontierCommands::canExpand)
                 .then(argument("upgrade", StringArgumentType.string()).suggests((context, builder) -> {
@@ -186,7 +187,7 @@ public final class FrontierCommands {
             progress.earnedXp(), progress.spendableXp(), nextExpansion));
     }
 
-    private static boolean canExpand(CommandSourceStack source) {
+    static boolean canExpand(CommandSourceStack source) {
         return source.permissions().hasPermission(Permissions.COMMANDS_ADMIN)
             || source.getEntity() instanceof ServerPlayer player && source.getServer().isSingleplayerOwner(player.nameAndId());
     }
@@ -236,9 +237,11 @@ public final class FrontierCommands {
         say(source, "/frontier stats, /frontier border, /frontier level, /frontier leaderboard");
         say(source, "/frontier siege status, join, leave");
         say(source, "/frontier guardian status, join, leave");
+        say(source, "/frontier team status, leaderboard, create, invite, accept, leave, kick, transfer");
         if (canExpand(source)) {
             say(source, "/frontier siege open, start, stop");
             say(source, "/frontier guardian open, start, stop");
+            say(source, "/frontier team enable confirm, disable");
         }
         if (source.permissions().hasPermission(Permissions.COMMANDS_ADMIN)) {
             say(source, "/frontier admin activate, validate, backup, export, addxp, difficulty");
@@ -327,7 +330,7 @@ public final class FrontierCommands {
         return frontier;
     }
 
-    private static FrontierServer active(CommandSourceStack source) throws CommandSyntaxException {
+    static FrontierServer active(CommandSourceStack source) throws CommandSyntaxException {
         var frontier = session(source);
         if (frontier.progress() == null) {
             throw ERROR.create(frontier.loadError() == null ? "Frontier progression is inactive." : frontier.loadError());
@@ -335,7 +338,7 @@ public final class FrontierCommands {
         return frontier;
     }
 
-    private static int say(CommandSourceStack source, String message) {
+    static int say(CommandSourceStack source, String message) {
         source.sendSuccess(() -> Component.literal(message), false);
         return 1;
     }

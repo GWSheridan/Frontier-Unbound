@@ -37,7 +37,9 @@ public final class DashboardScreen extends Screen {
         var payload = FrontierDashboardClient.latest();
         boolean dimensions = payload != null && !payload.dimensions().isEmpty();
         boolean challenges = payload != null && payload.overview() != null;
-        boolean extraRow = dimensions || challenges;
+        boolean teams = payload != null && payload.team() != null;
+        int extras = (dimensions ? 1 : 0) + (challenges ? 1 : 0) + (teams ? 1 : 0);
+        boolean extraRow = extras > 0;
         top = Math.max(extraRow ? 4 : 8, (height - (extraRow ? 240 : 216)) / 2);
         int half = (panelWidth - 8) / 2;
         var overview = FrontierDashboardClient.overview();
@@ -57,16 +59,23 @@ public final class DashboardScreen extends Screen {
             .bounds(interactive ? left + buttonWidth + 8 : left, top + 191, buttonWidth, 20).build());
         addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, button -> onClose())
             .bounds(left + panelWidth - buttonWidth, top + 191, buttonWidth, 20).build());
+        int extraWidth = extraRow ? (panelWidth - 8 * (extras - 1)) / extras : 0;
+        int extraLeft = left;
         if (dimensions) {
             addRenderableWidget(Button.builder(label("dimensions"), button ->
                 minecraft.gui.setScreen(new DimensionScreen(this)))
-                .bounds(left, top + 214, challenges ? half : panelWidth, 20).build());
+                .bounds(extraLeft, top + 214, extraWidth, 20).build());
+            extraLeft += extraWidth + 8;
         }
         if (challenges) {
-            int challengeWidth = dimensions ? half : panelWidth;
             addRenderableWidget(Button.builder(label("challenges"), button ->
                 minecraft.gui.setScreen(new WorldChallengesScreen(this)))
-                .bounds(left + panelWidth - challengeWidth, top + 214, challengeWidth, 20).build());
+                .bounds(extraLeft, top + 214, extraWidth, 20).build());
+            extraLeft += extraWidth + 8;
+        }
+        if (teams) {
+            addRenderableWidget(Button.builder(label("teams"), button -> minecraft.gui.setScreen(new TeamScreen(this)))
+                .bounds(extraLeft, top + 214, extraWidth, 20).build());
         }
     }
 

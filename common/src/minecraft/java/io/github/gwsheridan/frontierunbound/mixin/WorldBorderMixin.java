@@ -2,6 +2,7 @@ package io.github.gwsheridan.frontierunbound.mixin;
 
 import io.github.gwsheridan.frontierunbound.ChunkBoundary;
 import io.github.gwsheridan.frontierunbound.FrontierBorder;
+import io.github.gwsheridan.frontierunbound.TeamBoundary;
 import io.github.gwsheridan.frontierunbound.progression.TerritoryBounds;
 import java.util.Objects;
 import net.minecraft.world.level.border.WorldBorder;
@@ -20,6 +21,21 @@ abstract class WorldBorderMixin implements FrontierBorder {
     @Unique private TerritoryBounds frontierBounds;
     @Unique private VoxelShape frontierCollision;
     @Unique private ChunkBoundary frontierChunkBoundary;
+    @Unique private TeamBoundary frontierClientTeamBoundary;
+
+    @Override
+    public void frontierSetClientTeam(TerritoryBounds bounds) {
+        if (bounds == null) {
+            frontierClientTeamBoundary = null;
+        } else if (frontierClientTeamBoundary == null || !frontierClientTeamBoundary.bounds().equals(bounds)) {
+            frontierClientTeamBoundary = new TeamBoundary(bounds);
+        }
+    }
+
+    @Override
+    public TeamBoundary frontierClientTeam() {
+        return frontierClientTeamBoundary;
+    }
 
     @Override
     public void frontierSetTerritory(TerritoryBounds bounds, ChunkBoundary chunks) {

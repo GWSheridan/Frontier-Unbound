@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-alpha.57
+
+- Added opt-in Frontier Teams with invitations, persistent team FXP, milestones, and team standings.
+- Team milestones grant each roster its own Overworld reach around the shared origin. The world still has its configured territory, challenges, upgrades, and shared rewards.
+
 ## 0.1.0-alpha.56
 
 - Refit the Frontier Guardian's armor and texture maps to remove overlapping surfaces at the waist and boots. Added articulated forearms and distinct armor plates for the head, chest, and back.

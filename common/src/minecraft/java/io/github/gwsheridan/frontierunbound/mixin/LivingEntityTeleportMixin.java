@@ -13,7 +13,7 @@ abstract class LivingEntityTeleportMixin {
     @Inject(method = "canRandomlyTeleportTo", at = @At("HEAD"), cancellable = true)
     private void frontierCheckRandomDestination(double x, double y, double z, CallbackInfoReturnable<Boolean> result) {
         if ((Object) this instanceof ServerPlayer player && !player.isSpectator()
-            && !FrontierServer.permitsDestination(player.level(), x, z)) {
+            && !FrontierServer.permitsDestination(player, player.level(), x, z)) {
             result.setReturnValue(false);
         }
     }

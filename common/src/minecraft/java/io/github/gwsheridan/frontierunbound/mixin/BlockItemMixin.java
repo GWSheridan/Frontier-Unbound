@@ -15,8 +15,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 abstract class BlockItemMixin {
     @Inject(method = "placeBlock", at = @At("HEAD"), cancellable = true)
     private void frontierCheckPlacement(BlockPlaceContext context, BlockState state, CallbackInfoReturnable<Boolean> result) {
-        if (context.getLevel() instanceof ServerLevel level && !FrontierServer.permitsInteraction(level, context.getClickedPos())) {
-            result.setReturnValue(false);
+        if (context.getLevel() instanceof ServerLevel level) {
+            boolean permitted = context.getPlayer() instanceof ServerPlayer player
+                ? FrontierServer.permitsInteraction(player, level, context.getClickedPos())
+                : FrontierServer.permitsInteraction(level, context.getClickedPos());
+            if (!permitted) {
+                result.setReturnValue(false);
+            }
         }
     }
 

@@ -25,6 +25,69 @@ class ProgressionTest {
     @TempDir Path directory;
 
     @Test
+    void twoTeamsEarnAndKeepTheirOwnTerritoryAcrossMembershipChangesAndReload() throws IOException {
+        var world = start(defaults());
+        Path save = directory.resolve("teams.json");
+        ProgressFiles.writeWorld(save, world);
+        var legacy = com.google.gson.JsonParser.parseString(Files.readString(save)).getAsJsonObject();
+        legacy.remove("teams");
+        Files.writeString(save, legacy.toString());
+        world = ProgressFiles.readWorld(save);
+        assertFalse(world.teams().enabled());
+
+        var alex = UUID.randomUUID();
+        var sam = UUID.randomUUID();
+        var guest = UUID.randomUUID();
+        var teams = world.teams().withMode(true);
+        assertEquals("pioneers", teams.create(alex, "Alex", "Pioneers"));
+        teams.create(sam, "Sam", "scouts");
+        world = world.withTeams(teams);
+        int startingWidth = world.settings().startingWidth();
+        var settings = world.settings();
+        long firstGrowth = settings.milestones().stream().filter(step -> settings.width(step) > startingWidth)
+            .mapToLong(settings::requirement).findFirst().orElseThrow();
+        assertEquals(firstGrowth, world.award(alex, firstGrowth));
+        world.award(sam, 1);
+        world.award(guest, 10);
+        world.award(null, 20);
+        assertTrue(world.teams().reach(alex, settings) > startingWidth);
+        assertEquals(startingWidth, world.teams().reach(guest, settings));
+        assertEquals(firstGrowth, world.teams().team("pioneers").earned());
+        assertEquals(firstGrowth + 31, world.earnedXp());
+
+        teams = world.teams().copy();
+        teams.leave(sam);
+        teams.invite(alex, sam);
+        world = world.withTeams(teams);
+        ProgressFiles.writeWorld(save, world);
+        world = ProgressFiles.readWorld(save);
+        assertEquals(List.of("pioneers", "scouts"), world.teams().view(sam, world.settings()).invites());
+        var roster = world.teams().copy();
+        assertThrows(IllegalStateException.class, () -> roster.accept(guest, "Guest", "pioneers"));
+        roster.accept(sam, "Sam", "pioneers");
+        assertThrows(IllegalStateException.class, () -> roster.leave(alex));
+        roster.transfer(alex, "Sam");
+        roster.kick(sam, alex.toString());
+        world = world.withTeams(roster);
+        world.award(sam, 7);
+        assertEquals(1, world.teams().team("scouts").earned());
+        assertEquals(7, world.teams().view(sam, world.settings()).contribution());
+        assertEquals(firstGrowth + 7, world.teams().team("pioneers").earned());
+        assertEquals(startingWidth, world.teams().reach(alex, world.settings()));
+
+        world = world.withTeams(world.teams().withMode(false));
+        world.award(sam, 11);
+        assertNull(world.teams().view(sam, world.settings()));
+        world = world.withTeams(world.teams().withMode(true));
+        int reach = world.teams().reach(sam, world.settings());
+        world.changeDifficulty(Difficulty.HARD, true);
+        assertTrue(world.teams().reach(sam, world.settings()) >= reach);
+        assertEquals(firstGrowth + 7, world.teams().view(sam, world.settings()).earned());
+        assertEquals(19, world.contribution(sam));
+        assertEquals("pioneers", world.teams().leaderboard(world.settings()).getFirst().id());
+    }
+
+    @Test
     void addonUpgradeOwnershipAndRequirementsSurviveWithoutAProvider() throws IOException {
         var progress = start(defaults());
         var first = new UpgradeDefinition("demo_mod:tools/survey", "Survey Kit", UpgradeDefinition.Branch.EXPLORATION,
@@ -825,7 +888,7 @@ class ProgressionTest {
             new SurveyUpgrade(9, 18), null);
         var world = new WorldProgress(WorldProgress.SURVEY_VERSION, legacy, new WorldProgress.Origin(0, 64, 0), 100, 89, 0,
             Map.of(), Set.of(), Map.of(), null, ChunkTerritory.BOOTSTRAP.with(new ChunkCell(0, 0)), null,
-            Set.of(SurveyUpgrade.ID), null, null, null, 0);
+            Set.of(SurveyUpgrade.ID), null, null, null, 0, null);
         Path save = directory.resolve("alpha-9-survey.json");
         ProgressFiles.writeWorld(save, world);
         var json = com.google.gson.JsonParser.parseString(Files.readString(save)).getAsJsonObject();
