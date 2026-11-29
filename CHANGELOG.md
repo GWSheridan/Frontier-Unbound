@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-alpha.56
+
+- Refit the Frontier Guardian's armor and texture maps to remove overlapping surfaces at the waist and boots. Added articulated forearms and distinct armor plates for the head, chest, and back.
+
 ## 0.1.0-alpha.55
 
 - Added the Frontier Guardian, an opt-in Overworld boss with an original model, two combat phases, and a telegraphed ground pulse.
