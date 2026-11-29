@@ -41,6 +41,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.Prediction;
@@ -58,7 +59,9 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.monster.Strider;
 import net.minecraft.world.entity.projectile.FishingHook;
+import net.minecraft.world.entity.projectile.ShulkerBullet;
 import net.minecraft.world.entity.projectile.hurtingprojectile.LargeFireball;
 import net.minecraft.world.entity.vehicle.minecart.AbstractMinecart;
 import net.minecraft.world.entity.Relative;
@@ -648,6 +651,13 @@ public final class FrontierServer {
                 challengeRecorded(WorldChallenge.RAIL_EXCURSIONS);
             }
         } else {
+            if (level.dimension() == Level.NETHER && player.isAlive()
+                && player.getVehicle() instanceof Strider strider
+                && (strider.isInLava() || level.getFluidState(strider.getOnPos()).is(FluidTags.LAVA))
+                && player.getKnownMovement().horizontalDistanceSqr() > 0.0001
+                && progress.recordChallengeChunk(WorldChallenge.LAVA_CROSSINGS, ChunkCell.at(strider.getX(), strider.getZ()))) {
+                challengeRecorded(WorldChallenge.LAVA_CROSSINGS);
+            }
             var visited = progress.dimension(dimension);
             if (visited != null) {
                 SurvivalAdvancements.exploredDimension(player, position, visited.origin(), dimension, biome);
@@ -676,7 +686,7 @@ public final class FrontierServer {
     }
 
     public void placed(ServerLevel level, BlockPos pos, BlockState state) {
-        if (progress != null && ((level == server.overworld() && state.is(CHALLENGE_ORES))
+        if (progress != null && ((level == server.overworld() && (state.is(CHALLENGE_ORES) || state.is(Blocks.CLAY)))
             || (level.dimension() == Level.NETHER && (state.is(CHALLENGE_NETHER_ORES) || state.is(Blocks.GLOWSTONE)))
             || blockReward(Activity.MINE, level, state) > 0)
             && progress.trackPlacement(level.dimension().identifier().toString(), pos.asLong())) {
@@ -697,6 +707,12 @@ public final class FrontierServer {
             if (state.getBlock() instanceof BaseRailBlock
                 && progress.recordChallengeChunk(WorldChallenge.RAIL_CHUNKS, ChunkCell.at(pos.getX(), pos.getZ()))) {
                 challengeRecorded(WorldChallenge.RAIL_CHUNKS);
+            }
+            if (state.is(Blocks.SPONGE) && level.getBlockState(pos).is(Blocks.WET_SPONGE)) {
+                grantAdvancement(player, SurvivalGoal.DRY_DOCK.path(), "absorbed_water");
+                if (progress.recordChallengeChunk(WorldChallenge.DRY_DOCKS, ChunkCell.at(pos.getX(), pos.getZ()))) {
+                    challengeRecorded(WorldChallenge.DRY_DOCKS);
+                }
             }
             if (SurvivalAdvancements.completesBridge(level, pos, state)) {
                 grantAdvancement(player, SurvivalGoal.BRIDGEWRIGHT.path(), "span");
@@ -983,6 +999,8 @@ public final class FrontierServer {
                 recordChallenge(WorldChallenge.COCOA);
             } else if (!placed && snapshot.correctTool() && oldState.is(CHALLENGE_ORES)) {
                 recordChallenge(WorldChallenge.ORES);
+            } else if (!placed && snapshot.correctTool() && snapshot.shovel() && oldState.is(Blocks.CLAY)) {
+                recordChallenge(WorldChallenge.CLAY);
             }
         } else if (level.dimension() == Level.NETHER) {
             if (!placed && snapshot.correctTool() && oldState.is(CHALLENGE_NETHER_ORES)) {
@@ -1076,6 +1094,7 @@ public final class FrontierServer {
         var level = player.level();
         if (progress != null && level == server.overworld() && eligible(player) && inTerritory(level, player.blockPosition())) {
             grantAdvancement(player, SurvivalGoal.MILK_ANTIDOTE.path(), "poison_cured");
+            recordChallenge(WorldChallenge.ANTIDOTE);
         }
     }
 
@@ -1101,14 +1120,20 @@ public final class FrontierServer {
         }
     }
 
-    public void blockedArrow(ServerPlayer player, DamageSource source) {
+    public void blockedProjectile(ServerPlayer player, DamageSource source) {
         var level = player.level();
         var shooter = source.getEntity();
-        if (progress != null && level == server.overworld() && eligible(player) && inTerritory(level, player.blockPosition())
-            && shooter != null && shooter.getType() == EntityTypes.SKELETON && shooter.level() == level
+        if (progress == null || !eligible(player) || !inTerritory(level, player.blockPosition())
+            || shooter == null || shooter.level() != level) {
+            return;
+        }
+        if (level == server.overworld() && shooter.getType() == EntityTypes.SKELETON
             && source.getDirectEntity() instanceof AbstractArrow) {
             grantAdvancement(player, SurvivalGoal.ARROW_GUARD.path(), "skeleton_arrow");
             recordChallenge(WorldChallenge.SHIELD_LINE);
+        } else if (level.dimension() == Level.END && shooter.getType() == EntityTypes.SHULKER
+            && source.getDirectEntity() instanceof ShulkerBullet) {
+            recordChallenge(WorldChallenge.SHELL_GUARD);
         }
     }
 

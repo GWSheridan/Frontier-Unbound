@@ -480,9 +480,6 @@ final class SurvivalAdvancements {
             || (state.is(Blocks.HOPPER) && (hasFurnaceHoppers(level, pos.above()) || hasFurnaceHoppers(level, pos.below())))) {
             grant(player, SurvivalGoal.KILN_LOOP, "supply_and_output");
         }
-        if (block == Blocks.SPONGE && level.getBlockState(pos).is(Blocks.WET_SPONGE)) {
-            grant(player, SurvivalGoal.DRY_DOCK, "absorbed_water");
-        }
         if ((block instanceof TrapDoorBlock && hasLadderHatch(level, pos, state))
             || (state.is(Blocks.LADDER) && hasLadderHatch(level, pos.above(), level.getBlockState(pos.above())))) {
             grant(player, SurvivalGoal.HATCHWAY, "open_hatch");

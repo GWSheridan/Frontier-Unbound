@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-alpha.52
+
+- Added Clay Stockpile, Dry Docks, Antidote Run, Lava Crossings and Shell Guard, bringing the total to 45 shared world challenges.
+- Existing challenge settings, counts and qualifying chunks carry over.
+
 ## 0.1.0-alpha.51
 
 - Added Cocoa Stores, Copper Seal, Rail Excursions, Glowstone Reserve, and Chorus Crossing, bringing the total to 40 shared world challenges.

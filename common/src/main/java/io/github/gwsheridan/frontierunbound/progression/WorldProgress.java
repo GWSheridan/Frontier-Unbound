@@ -599,7 +599,7 @@ public final class WorldProgress {
     public boolean recordChallenge(WorldChallenge challenge) {
         return switch (challenge) {
             case BIOMES, WORKSHOPS, WAYSTONES, RAIL_CHUNKS, LAMPS, ANCHORS, BRIDGES, END_LIGHTS,
-                 COPPER_SEAL, RAIL_EXCURSIONS ->
+                 COPPER_SEAL, RAIL_EXCURSIONS, DRY_DOCKS, LAVA_CROSSINGS ->
                 throw new IllegalArgumentException("This world challenge requires a distinct ID");
             default -> incrementChallenge(challenge);
         };
@@ -625,6 +625,8 @@ public final class WorldProgress {
             case END_LIGHTS -> "challenge/end_light_chunk/";
             case COPPER_SEAL -> "challenge/copper_seal_chunk/";
             case RAIL_EXCURSIONS -> "challenge/rail_excursion_chunk/";
+            case DRY_DOCKS -> "challenge/dry_dock_chunk/";
+            case LAVA_CROSSINGS -> "challenge/lava_crossing_chunk/";
             default -> throw new IllegalArgumentException("This world challenge does not track distinct chunks");
         };
         return incrementDistinctChallenge(challenge, prefix, chunk.x() + "/" + chunk.z());

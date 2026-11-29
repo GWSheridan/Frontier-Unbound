@@ -56,7 +56,7 @@ class ProgressionTest {
         Files.writeString(save, legacy.toString());
 
         world = ProgressFiles.readWorld(save);
-        assertEquals(40, world.challenges().size());
+        assertEquals(45, world.challenges().size());
         assertTrue(world.recordChallenge(WorldChallenge.ORES));
         assertTrue(world.recordChallengeBiome("minecraft:plains"));
         world.award(null, 20);
@@ -81,7 +81,7 @@ class ProgressionTest {
             """));
         Files.writeString(preset, json.toString());
         var world = start(ProgressFiles.readSettings(preset).withDifficulty(Difficulty.HARD));
-        assertEquals(39, world.challenges().size());
+        assertEquals(44, world.challenges().size());
         assertEquals(8, WorldChallenge.BREEDING.rule(world.settings()).target());
         assertEquals(10, WorldChallenge.ORES.rule(world.settings()).xp());
         assertFalse(world.recordChallenge(WorldChallenge.CROPS));
@@ -92,7 +92,7 @@ class ProgressionTest {
     }
 
     @Test
-    void alpha50ChallengeProgressSurvivesUpgradeAndDistinctGoalsSurviveReload() throws IOException {
+    void alpha51ChallengeProgressSurvivesUpgradeAndDistinctGoalsSurviveReload() throws IOException {
         var world = start(defaults());
         assertTrue(world.recordChallenge(WorldChallenge.CROPS));
         assertTrue(world.recordChallengeWorkstation("minecraft:crafting_table"));
@@ -102,11 +102,12 @@ class ProgressionTest {
         assertTrue(world.recordChallengeChunk(WorldChallenge.RAIL_CHUNKS, first));
         assertTrue(world.recordChallengeChunk(WorldChallenge.LAMPS, first));
         assertTrue(world.recordChallengeChunk(WorldChallenge.END_LIGHTS, first));
-        Path save = directory.resolve("alpha50-challenges.json");
+        assertTrue(world.recordChallengeChunk(WorldChallenge.RAIL_EXCURSIONS, first));
+        Path save = directory.resolve("alpha51-challenges.json");
         ProgressFiles.writeWorld(save, world);
         var json = com.google.gson.JsonParser.parseString(Files.readString(save)).getAsJsonObject();
         var rules = json.getAsJsonObject("settings").getAsJsonObject("worldChallenges");
-        for (var challenge : WorldChallenge.CATALOG.subList(35, WorldChallenge.CATALOG.size())) {
+        for (var challenge : WorldChallenge.CATALOG.subList(40, WorldChallenge.CATALOG.size())) {
             rules.remove(challenge.id());
         }
         rules.getAsJsonObject(WorldChallenge.ORES.id()).addProperty("target", 30);
@@ -119,6 +120,9 @@ class ProgressionTest {
         assertEquals(4, WorldChallenge.END_LIGHTS.rule(upgraded.settings()).target());
         assertEquals(6, WorldChallenge.COPPER_SEAL.rule(upgraded.settings()).target());
         assertEquals(6, WorldChallenge.RAIL_EXCURSIONS.rule(upgraded.settings()).target());
+        assertEquals(4, WorldChallenge.DRY_DOCKS.rule(upgraded.settings()).target());
+        assertEquals(6, WorldChallenge.LAVA_CROSSINGS.rule(upgraded.settings()).target());
+        assertEquals(1, upgraded.challengeCount(WorldChallenge.RAIL_EXCURSIONS));
         assertFalse(upgraded.recordChallengeWorkstation("minecraft:dirt"));
         assertFalse(upgraded.recordChallengeWorkstation("minecraft:crafting_table"));
         assertTrue(upgraded.recordChallengeWorkstation("minecraft:furnace"));
@@ -127,7 +131,9 @@ class ProgressionTest {
         assertTrue(upgraded.recordChallengeChunk(WorldChallenge.BRIDGES, first));
         assertFalse(upgraded.recordChallengeChunk(WorldChallenge.END_LIGHTS, first));
         assertTrue(upgraded.recordChallengeChunk(WorldChallenge.COPPER_SEAL, first));
-        assertTrue(upgraded.recordChallengeChunk(WorldChallenge.RAIL_EXCURSIONS, first));
+        assertFalse(upgraded.recordChallengeChunk(WorldChallenge.RAIL_EXCURSIONS, first));
+        assertTrue(upgraded.recordChallengeChunk(WorldChallenge.DRY_DOCKS, first));
+        assertTrue(upgraded.recordChallengeChunk(WorldChallenge.LAVA_CROSSINGS, first));
         assertFalse(upgraded.recordChallengeChunk(WorldChallenge.BRIDGES, first));
         assertTrue(upgraded.recordChallengeChunk(WorldChallenge.ANCHORS, first));
         assertFalse(upgraded.recordChallengeChunk(WorldChallenge.LAMPS, first));
@@ -151,6 +157,12 @@ class ProgressionTest {
         assertFalse(loaded.recordChallengeChunk(WorldChallenge.COPPER_SEAL, first));
         assertFalse(loaded.recordChallengeChunk(WorldChallenge.RAIL_EXCURSIONS, first));
         assertTrue(loaded.recordChallengeChunk(WorldChallenge.RAIL_EXCURSIONS, second));
+        assertFalse(loaded.recordChallengeChunk(WorldChallenge.DRY_DOCKS, first));
+        assertFalse(loaded.recordChallengeChunk(WorldChallenge.LAVA_CROSSINGS, first));
+        assertTrue(loaded.recordChallengeChunk(WorldChallenge.DRY_DOCKS, second));
+        assertTrue(loaded.recordChallengeChunk(WorldChallenge.LAVA_CROSSINGS, second));
+        assertEquals(2, loaded.challengeCount(WorldChallenge.DRY_DOCKS));
+        assertEquals(2, loaded.challengeCount(WorldChallenge.LAVA_CROSSINGS));
         assertTrue(loaded.recordChallengeChunk(WorldChallenge.BRIDGES, second));
         assertEquals(2, loaded.challengeCount(WorldChallenge.BRIDGES));
     }

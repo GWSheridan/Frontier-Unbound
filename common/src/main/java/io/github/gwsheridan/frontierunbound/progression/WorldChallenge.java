@@ -44,7 +44,12 @@ public enum WorldChallenge {
     COPPER_SEAL("copper_seal", 6, 120),
     RAIL_EXCURSIONS("rail_excursions", 6, 115),
     GLOWSTONE("glowstone_reserve", 24, 145),
-    CHORUS("chorus_crossing", 6, 155);
+    CHORUS("chorus_crossing", 6, 155),
+    CLAY("clay_stockpile", 24, 100),
+    DRY_DOCKS("dry_docks", 4, 120),
+    ANTIDOTE("antidote_run", 8, 95),
+    LAVA_CROSSINGS("lava_crossings", 6, 145),
+    SHELL_GUARD("shell_guard", 8, 160);
 
     public static final List<WorldChallenge> CATALOG = List.of(values());
     public static final List<String> WORKSTATION_IDS = List.of(
