@@ -183,6 +183,34 @@ public record FrontierSettings(int version, Difficulty difficulty, BigDecimal cu
         return Math.clamp(milestone.width, startingWidth, maximumWidth);
     }
 
+    int reachMilestone(int current, long earned) {
+        while (current + 1 < milestones.size() && earned >= requirement(milestones.get(current + 1))) {
+            current++;
+        }
+        return current;
+    }
+
+    String reachStage(int current) {
+        for (int index = current; index >= 0; index--) {
+            var step = milestones.get(index);
+            if (step.stage() != null) {
+                return step.name();
+            }
+        }
+        throw new IllegalStateException("Missing starting Frontier stage.");
+    }
+
+    Milestone nextReachMilestone(int current) {
+        int reach = width(milestones.get(current));
+        for (int index = current + 1; index < milestones.size(); index++) {
+            var step = milestones.get(index);
+            if (width(step) > reach) {
+                return step;
+            }
+        }
+        return null;
+    }
+
     public long reward(Activity activity, String entry, String dimension, Predicate<String> hasTag) {
         var local = dimensions.rule(dimension);
         if (local != null) {

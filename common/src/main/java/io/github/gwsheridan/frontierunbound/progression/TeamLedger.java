@@ -207,13 +207,13 @@ public final class TeamLedger {
         var contributions = new HashMap<>(team.contributions());
         contributions.merge(player, credit, Long::sum);
         teams.put(id, new Team(team.owner(), team.members(), team.invites(), contributions, earned,
-            milestone(settings, team.milestone(), earned)));
+            settings.reachMilestone(team.milestone(), earned)));
     }
 
     void updateDifficulty(FrontierSettings settings) {
         if (enabled) {
             teams.replaceAll((id, team) -> new Team(team.owner(), team.members(), team.invites(), team.contributions(),
-                team.earned(), milestone(settings, team.milestone(), team.earned())));
+                team.earned(), settings.reachMilestone(team.milestone(), team.earned())));
         }
     }
 
@@ -252,32 +252,12 @@ public final class TeamLedger {
     }
 
     public static String stage(Team team, FrontierSettings settings) {
-        for (int index = team.milestone(); index >= 0; index--) {
-            var step = settings.milestones().get(index);
-            if (step.stage() != null) {
-                return step.name();
-            }
-        }
-        throw new IllegalStateException("Missing starting Frontier stage.");
+        return settings.reachStage(team.milestone());
     }
 
     private static long nextXp(Team team, FrontierSettings settings) {
-        int current = width(team, settings);
-        for (int index = team.milestone() + 1; index < settings.milestones().size(); index++) {
-            var step = settings.milestones().get(index);
-            if (settings.width(step) > current) {
-                return settings.requirement(step);
-            }
-        }
-        return 0;
-    }
-
-    private static int milestone(FrontierSettings settings, int current, long earned) {
-        var steps = settings.milestones();
-        while (current + 1 < steps.size() && earned >= settings.requirement(steps.get(current + 1))) {
-            current++;
-        }
-        return current;
+        var next = settings.nextReachMilestone(team.milestone());
+        return next == null ? 0 : settings.requirement(next);
     }
 
     private static String normalize(String name) {

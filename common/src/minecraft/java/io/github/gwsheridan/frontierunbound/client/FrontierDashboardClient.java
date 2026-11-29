@@ -36,9 +36,11 @@ public final class FrontierDashboardClient {
             }
             FrontierBorder.apply(minecraft.level.getWorldBorder(), bounds, chunks);
             var team = overview == null ? null : payload.team();
-            var teamBounds = team == null ? null : TerritoryBounds.start(
-                new WorldProgress.Origin(overview.originX(), 0, overview.originZ()), team.reach());
-            FrontierBorder.applyClientTeam(minecraft.level.getWorldBorder(), teamBounds);
+            var individual = overview == null ? null : payload.individual();
+            int reach = individual != null ? individual.reach() : team == null ? 0 : team.reach();
+            var scope = reach == 0 ? null : TerritoryBounds.start(
+                new WorldProgress.Origin(overview.originX(), 0, overview.originZ()), reach);
+            FrontierBorder.applyClientReach(minecraft.level.getWorldBorder(), scope);
             var listener = minecraft.getConnection();
             var tier = listener == null ? null : FrontierDashboardNetwork.consumeNexusRequest(listener.getConnection());
             if (tier != null && minecraft.gui.screen() == null) {

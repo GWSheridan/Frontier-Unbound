@@ -12,6 +12,7 @@ import io.github.gwsheridan.frontierunbound.progression.NexusTier;
 import io.github.gwsheridan.frontierunbound.progression.TerritoryBounds;
 import io.github.gwsheridan.frontierunbound.progression.TeamLedger;
 import io.github.gwsheridan.frontierunbound.progression.FrontierSettings;
+import io.github.gwsheridan.frontierunbound.progression.IndividualProgress;
 import io.github.gwsheridan.frontierunbound.progression.UpgradeDefinition;
 import io.github.gwsheridan.frontierunbound.progression.WorldChallenge;
 import io.netty.handler.codec.DecoderException;
@@ -25,18 +26,19 @@ import net.minecraft.resources.Identifier;
 
 public record FrontierDashboardPayload(ProgressOverview overview, long contribution, List<DimensionOverview> dimensions,
                                        List<UpgradeOption> upgrades, NexusTier openNexus, int furnaceCap, int furnaceRemaining,
-                                       List<WorldChallenge.Status> challenges, TeamLedger.View team)
+                                       List<WorldChallenge.Status> challenges, TeamLedger.View team,
+                                       IndividualProgress.View individual)
     implements CustomPacketPayload {
     public static final Type<FrontierDashboardPayload> TYPE =
-        new Type<>(Identifier.fromNamespaceAndPath(FrontierServer.MOD_ID, "dashboard_v20"));
+        new Type<>(Identifier.fromNamespaceAndPath(FrontierServer.MOD_ID, "dashboard_v21"));
     public static final StreamCodec<RegistryFriendlyByteBuf, FrontierDashboardPayload> CODEC =
         StreamCodec.of((buffer, value) -> value.write(buffer), FrontierDashboardPayload::read);
     public static final FrontierDashboardPayload INACTIVE =
-        new FrontierDashboardPayload(null, 0, List.of(), List.of(), null, 0, 0, List.of(), null);
+        new FrontierDashboardPayload(null, 0, List.of(), List.of(), null, 0, 0, List.of(), null, null);
 
     public FrontierDashboardPayload openingNexus(NexusTier tier) {
         return new FrontierDashboardPayload(overview, contribution, dimensions, upgrades, tier, furnaceCap,
-            furnaceRemaining, challenges, team);
+            furnaceRemaining, challenges, team, individual);
     }
 
     @Override
@@ -152,6 +154,14 @@ public record FrontierDashboardPayload(ProgressOverview overview, long contribut
                 buffer.writeUtf(invite, TeamLedger.MAX_NAME);
             }
         }
+        buffer.writeBoolean(individual != null);
+        if (individual != null) {
+            buffer.writeVarLong(individual.earned());
+            buffer.writeVarInt(individual.reach());
+            buffer.writeUtf(individual.stage(), 80);
+            buffer.writeVarInt(individual.nextReach());
+            buffer.writeVarLong(individual.nextXp());
+        }
     }
 
     private static FrontierDashboardPayload read(RegistryFriendlyByteBuf buffer) {
@@ -237,8 +247,25 @@ public record FrontierDashboardPayload(ProgressOverview overview, long contribut
             challenges.add(new WorldChallenge.Status(challenge, progress, rule));
         }
         TeamLedger.View team = buffer.readBoolean() ? readTeam(buffer) : null;
+        IndividualProgress.View individual = buffer.readBoolean() ? readIndividual(buffer) : null;
+        if (team != null && individual != null) {
+            throw new DecoderException("Multiple active Frontier multiplayer modes");
+        }
         return new FrontierDashboardPayload(overview, contribution, List.copyOf(dimensions), List.copyOf(upgrades),
-            openNexus, furnaceCap, furnaceRemaining, List.copyOf(challenges), team);
+            openNexus, furnaceCap, furnaceRemaining, List.copyOf(challenges), team, individual);
+    }
+
+    private static IndividualProgress.View readIndividual(RegistryFriendlyByteBuf buffer) {
+        long earned = buffer.readVarLong();
+        int reach = readReach(buffer);
+        String stage = buffer.readUtf(80);
+        int nextReach = buffer.readVarInt();
+        long nextXp = buffer.readVarLong();
+        if (earned < 0 || stage.isBlank() || (nextReach == 0 ? nextXp != 0
+            : nextReach <= reach || nextReach > FrontierSettings.VANILLA_WIDTH || nextXp <= earned)) {
+            throw new DecoderException("Invalid Frontier individual progression view");
+        }
+        return new IndividualProgress.View(earned, reach, stage, nextReach, nextXp);
     }
 
     private static TeamLedger.View readTeam(RegistryFriendlyByteBuf buffer) {
@@ -284,7 +311,7 @@ public record FrontierDashboardPayload(ProgressOverview overview, long contribut
     private static int readReach(RegistryFriendlyByteBuf buffer) {
         int reach = buffer.readVarInt();
         if (reach < 1 || reach > FrontierSettings.VANILLA_WIDTH) {
-            throw new DecoderException("Invalid Frontier team reach");
+            throw new DecoderException("Invalid Frontier reach");
         }
         return reach;
     }

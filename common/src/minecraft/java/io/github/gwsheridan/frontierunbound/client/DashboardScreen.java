@@ -38,7 +38,8 @@ public final class DashboardScreen extends Screen {
         boolean dimensions = payload != null && !payload.dimensions().isEmpty();
         boolean challenges = payload != null && payload.overview() != null;
         boolean teams = payload != null && payload.team() != null;
-        int extras = (dimensions ? 1 : 0) + (challenges ? 1 : 0) + (teams ? 1 : 0);
+        boolean individual = payload != null && payload.individual() != null;
+        int extras = (dimensions ? 1 : 0) + (challenges ? 1 : 0) + (teams || individual ? 1 : 0);
         boolean extraRow = extras > 0;
         top = Math.max(extraRow ? 4 : 8, (height - (extraRow ? 240 : 216)) / 2);
         int half = (panelWidth - 8) / 2;
@@ -75,6 +76,9 @@ public final class DashboardScreen extends Screen {
         }
         if (teams) {
             addRenderableWidget(Button.builder(label("teams"), button -> minecraft.gui.setScreen(new TeamScreen(this)))
+                .bounds(extraLeft, top + 214, extraWidth, 20).build());
+        } else if (individual) {
+            addRenderableWidget(Button.builder(label("personal"), button -> minecraft.gui.setScreen(new PersonalDashboardScreen(this)))
                 .bounds(extraLeft, top + 214, extraWidth, 20).build());
         }
     }

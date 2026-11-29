@@ -25,6 +25,55 @@ class ProgressionTest {
     @TempDir Path directory;
 
     @Test
+    void personalReachUsesOnlyNewPlayerXpAndSurvivesModeChangesAndReload() throws IOException {
+        var world = start(defaults().withDifficulty(Difficulty.NORMAL).withExpansionMode(FrontierSettings.ExpansionMode.CHUNK));
+        var alex = UUID.randomUUID();
+        var sam = UUID.randomUUID();
+        world.award(alex, 800);
+        var teams = world.teams().withMode(true);
+        teams.create(alex, "Alex", "pioneers");
+        world = world.withTeams(teams);
+        world.award(alex, 32);
+
+        Path save = directory.resolve("individual.json");
+        ProgressFiles.writeWorld(save, world);
+        var legacy = com.google.gson.JsonParser.parseString(Files.readString(save)).getAsJsonObject();
+        legacy.remove("individual");
+        Files.writeString(save, legacy.toString());
+        world = ProgressFiles.readWorld(save).withIndividualMode(true);
+        assertFalse(world.teams().enabled());
+        assertEquals(0, world.individual().view(alex, world.settings()).earned());
+        assertEquals(world.settings().startingWidth(), world.playerReach(alex));
+
+        world.award(alex, 120);
+        world.award(sam, 2);
+        world.award(null, 8800);
+        assertEquals(16, world.playerReach(alex));
+        assertEquals(3, world.playerReach(sam));
+        assertEquals(22, world.individual().view(alex, world.settings()).nextReach());
+        assertEquals(320, world.individual().view(alex, world.settings()).nextXp());
+        assertEquals(952, world.contribution(alex));
+        assertEquals(9754, world.earnedXp());
+
+        world = world.withTeams(world.teams().withMode(true));
+        assertNull(world.individual().view(alex, world.settings()));
+        world.award(alex, 32);
+        world = world.withIndividualMode(true);
+        assertEquals(64, world.teams().team("pioneers").earned());
+        world.changeDifficulty(Difficulty.HARD, true);
+        assertEquals(16, world.playerReach(alex));
+        var stored = world.claimedCopy(world.originChunk(), 2).purchasedUpgradeCopy(SurveyUpgrade.ID, 12, NexusTier.BASIC);
+        ProgressFiles.writeWorld(save, stored);
+
+        var loaded = ProgressFiles.readWorld(save);
+        assertTrue(loaded.individual().enabled());
+        assertTrue(loaded.ownsUpgrade(SurveyUpgrade.ID));
+        assertEquals(120, loaded.individual().view(alex, loaded.settings()).earned());
+        assertEquals(640, loaded.individual().view(alex, loaded.settings()).nextXp());
+        assertEquals(3, loaded.playerReach(sam));
+    }
+
+    @Test
     void twoTeamsEarnAndKeepTheirOwnTerritoryAcrossMembershipChangesAndReload() throws IOException {
         var world = start(defaults());
         Path save = directory.resolve("teams.json");
@@ -888,7 +937,7 @@ class ProgressionTest {
             new SurveyUpgrade(9, 18), null);
         var world = new WorldProgress(WorldProgress.SURVEY_VERSION, legacy, new WorldProgress.Origin(0, 64, 0), 100, 89, 0,
             Map.of(), Set.of(), Map.of(), null, ChunkTerritory.BOOTSTRAP.with(new ChunkCell(0, 0)), null,
-            Set.of(SurveyUpgrade.ID), null, null, null, 0, null);
+            Set.of(SurveyUpgrade.ID), null, null, null, 0, null, null);
         Path save = directory.resolve("alpha-9-survey.json");
         ProgressFiles.writeWorld(save, world);
         var json = com.google.gson.JsonParser.parseString(Files.readString(save)).getAsJsonObject();

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-alpha.58
+
+- Added opt-in Individual Progression with personal Frontier XP and server-enforced Overworld reach.
+- Added a Personal Dashboard and expansion notifications. Switching multiplayer modes preserves player and team progression.
+
 ## 0.1.0-alpha.57
 
 - Added opt-in Frontier Teams with invitations, persistent team FXP, milestones, and team standings.

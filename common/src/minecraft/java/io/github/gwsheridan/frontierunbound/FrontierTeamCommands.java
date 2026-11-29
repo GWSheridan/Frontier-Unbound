@@ -25,7 +25,8 @@ final class FrontierTeamCommands {
             .then(literal("leaderboard").executes(context -> leaderboard(context.getSource())))
             .then(literal("enable").requires(FrontierCommands::canExpand)
                 .executes(context -> FrontierCommands.say(context.getSource(),
-                    "Teams limits survival players to their team's reach. Gather players at the Frontier origin, then run /frontier team enable confirm."))
+                    "Teams limits survival players to their team's reach and pauses Individual Progression. "
+                        + "Gather players at the Frontier origin, then run /frontier team enable confirm."))
                 .then(literal("confirm").executes(context -> mode(context.getSource(), true))))
             .then(literal("disable").requires(FrontierCommands::canExpand)
                 .executes(context -> mode(context.getSource(), false)))

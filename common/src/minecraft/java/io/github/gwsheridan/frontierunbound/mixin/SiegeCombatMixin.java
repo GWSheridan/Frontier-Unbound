@@ -19,7 +19,7 @@ abstract class SiegeCombatMixin {
                                           CallbackInfoReturnable<Boolean> result) {
         var target = (LivingEntity) (Object) this;
         var frontier = FrontierServer.get(level.getServer());
-        boolean outsideReach = frontier != null && frontier.teamsEnabled() && level == level.getServer().overworld()
+        boolean outsideReach = frontier != null && frontier.restrictedReach() && level == level.getServer().overworld()
             && source.getEntity() instanceof ServerPlayer player && player.level() == level
             && !FrontierServer.permitsInteraction(player, level, target.blockPosition());
         if (outsideReach || !FrontierSiege.allowsDamage(level, target, source)) {

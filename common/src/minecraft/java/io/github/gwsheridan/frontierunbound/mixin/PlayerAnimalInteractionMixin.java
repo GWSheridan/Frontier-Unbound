@@ -23,6 +23,12 @@ abstract class PlayerAnimalInteractionMixin {
         if (!((Object) this instanceof ServerPlayer player)) {
             return original.call(target, hand, location);
         }
+        var level = player.level();
+        var frontier = FrontierServer.get(level.getServer());
+        if (frontier != null && frontier.restrictedReach() && level == level.getServer().overworld()
+            && !FrontierServer.permitsInteraction(player, level, target.blockPosition())) {
+            return InteractionResult.FAIL;
+        }
         var sheep = target instanceof Sheep candidate && candidate.readyForShearing() ? candidate : null;
         var animal = target instanceof AgeableMob candidate && !candidate.isBaby()
             && (candidate.getType() == EntityTypes.COW || candidate.getType() == EntityTypes.GOAT) ? candidate : null;
@@ -38,7 +44,6 @@ abstract class PlayerAnimalInteractionMixin {
         if (!result.consumesAction()) {
             return result;
         }
-        var frontier = FrontierServer.get(player.level().getServer());
         if (frontier != null) {
             if (sheep != null && sheep.isSheared()) {
                 frontier.sheared(player, sheep);

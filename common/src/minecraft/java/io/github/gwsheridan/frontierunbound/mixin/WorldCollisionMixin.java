@@ -34,9 +34,9 @@ abstract class WorldCollisionMixin {
         }
         if (level instanceof ServerLevel serverLevel) {
             var frontier = FrontierServer.get(serverLevel.getServer());
-            if (frontier != null && frontier.teamsEnabled() && level.dimension() == Level.OVERWORLD) {
+            if (frontier != null && frontier.restrictedReach() && level.dimension() == Level.OVERWORLD) {
                 var narrowest = source.getSelfAndPassengers().filter(ServerPlayer.class::isInstance)
-                    .map(ServerPlayer.class::cast).map(frontier::teamBoundary).filter(java.util.Objects::nonNull)
+                    .map(ServerPlayer.class::cast).map(frontier::reachBoundary).filter(java.util.Objects::nonNull)
                     .min(java.util.Comparator.comparingInt(boundary -> boundary.bounds().width())).orElse(null);
                 if (narrowest != null) {
                     additional.add(narrowest.collision());
@@ -45,7 +45,7 @@ abstract class WorldCollisionMixin {
         } else if (level.dimension() == Level.OVERWORLD
             && source.getSelfAndPassengers().anyMatch(rider -> rider instanceof Player player
                 && player.isLocalPlayer() && !player.isCreative() && !player.isSpectator())) {
-            var own = FrontierBorder.clientTeam(level.getWorldBorder());
+            var own = FrontierBorder.clientReach(level.getWorldBorder());
             if (own != null) {
                 additional.add(own.collision());
             }

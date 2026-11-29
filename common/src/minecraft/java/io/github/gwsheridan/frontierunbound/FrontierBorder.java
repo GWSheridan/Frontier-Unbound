@@ -12,19 +12,19 @@ public interface FrontierBorder {
         return ((FrontierBorder) border).frontierChunks();
     }
 
-    static void applyClientTeam(WorldBorder border, TerritoryBounds bounds) {
-        ((FrontierBorder) border).frontierSetClientTeam(bounds);
+    static void applyClientReach(WorldBorder border, TerritoryBounds bounds) {
+        ((FrontierBorder) border).frontierSetClientReach(bounds);
     }
 
-    static TeamBoundary clientTeam(WorldBorder border) {
-        return ((FrontierBorder) border).frontierClientTeam();
+    static ReachBoundary clientReach(WorldBorder border) {
+        return ((FrontierBorder) border).frontierClientReach();
     }
 
     void frontierSetTerritory(TerritoryBounds bounds, ChunkBoundary chunks);
 
     ChunkBoundary frontierChunks();
 
-    void frontierSetClientTeam(TerritoryBounds bounds);
+    void frontierSetClientReach(TerritoryBounds bounds);
 
-    TeamBoundary frontierClientTeam();
+    ReachBoundary frontierClientReach();
 }

@@ -2,7 +2,7 @@ package io.github.gwsheridan.frontierunbound.mixin;
 
 import io.github.gwsheridan.frontierunbound.ChunkBoundary;
 import io.github.gwsheridan.frontierunbound.FrontierBorder;
-import io.github.gwsheridan.frontierunbound.TeamBoundary;
+import io.github.gwsheridan.frontierunbound.ReachBoundary;
 import io.github.gwsheridan.frontierunbound.progression.TerritoryBounds;
 import java.util.Objects;
 import net.minecraft.world.level.border.WorldBorder;
@@ -21,20 +21,20 @@ abstract class WorldBorderMixin implements FrontierBorder {
     @Unique private TerritoryBounds frontierBounds;
     @Unique private VoxelShape frontierCollision;
     @Unique private ChunkBoundary frontierChunkBoundary;
-    @Unique private TeamBoundary frontierClientTeamBoundary;
+    @Unique private ReachBoundary frontierReachBoundary;
 
     @Override
-    public void frontierSetClientTeam(TerritoryBounds bounds) {
+    public void frontierSetClientReach(TerritoryBounds bounds) {
         if (bounds == null) {
-            frontierClientTeamBoundary = null;
-        } else if (frontierClientTeamBoundary == null || !frontierClientTeamBoundary.bounds().equals(bounds)) {
-            frontierClientTeamBoundary = new TeamBoundary(bounds);
+            frontierReachBoundary = null;
+        } else if (frontierReachBoundary == null || !frontierReachBoundary.bounds().equals(bounds)) {
+            frontierReachBoundary = new ReachBoundary(bounds);
         }
     }
 
     @Override
-    public TeamBoundary frontierClientTeam() {
-        return frontierClientTeamBoundary;
+    public ReachBoundary frontierClientReach() {
+        return frontierReachBoundary;
     }
 
     @Override
