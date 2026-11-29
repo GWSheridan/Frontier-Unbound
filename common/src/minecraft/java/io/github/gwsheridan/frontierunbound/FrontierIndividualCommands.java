@@ -18,7 +18,7 @@ final class FrontierIndividualCommands {
             .then(literal("status").executes(context -> status(context.getSource())))
             .then(literal("enable").requires(FrontierCommands::canExpand)
                 .executes(context -> FrontierCommands.say(context.getSource(),
-                    "Individual Progression limits each survival player to their personal reach and pauses Teams. "
+                    "Individual Progression limits each survival player to their personal reach and pauses the current progression mode. "
                         + "Gather players at the Frontier origin, then run /frontier individual enable confirm."))
                 .then(literal("confirm").executes(context -> mode(context.getSource(), true))))
             .then(literal("disable").requires(FrontierCommands::canExpand)

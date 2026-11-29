@@ -42,13 +42,14 @@ public final class WorldProgress {
     private long siegeReadyAt;
     private final TeamLedger teams;
     private final IndividualProgress individual;
+    private final CompetitiveProgress competitive;
 
     WorldProgress(int version, FrontierSettings settings, Origin origin, long earnedXp, long spendableXp,
                   int milestone, Map<UUID, Long> contributions, Set<String> claims,
                   Map<String, Set<Long>> placedBlocks, TerritoryBounds bounds, ChunkTerritory chunks,
                   Map<String, DimensionProgress> dimensions, Set<String> upgrades, FurnaceBudget furnaceBudget,
                   DifficultyHistory difficultyHistory, Map<String, Integer> challengeCounts, long siegeReadyAt,
-                  TeamLedger teams, IndividualProgress individual) {
+                  TeamLedger teams, IndividualProgress individual, CompetitiveProgress competitive) {
         this.version = version;
         this.settings = Objects.requireNonNull(settings, "settings");
         this.origin = Objects.requireNonNull(origin, "origin");
@@ -72,7 +73,10 @@ public final class WorldProgress {
         this.teams.validate(settings);
         this.individual = individual == null ? new IndividualProgress() : individual.copy();
         this.individual.validate(settings, contributions);
-        if (this.teams.enabled() && this.individual.enabled()) {
+        this.competitive = competitive == null ? new CompetitiveProgress() : competitive.copy();
+        this.competitive.validate(settings, contributions, this.teams, earnedXp);
+        if (this.teams.enabled() && (this.individual.enabled() || this.competitive.enabled())
+            || this.individual.enabled() && this.competitive.enabled()) {
             throw new IllegalArgumentException("Only one Frontier multiplayer mode can be active");
         }
         this.difficultyHistory = difficultyHistory == null ? DifficultyHistory.legacy(settings) : difficultyHistory;
@@ -152,7 +156,7 @@ public final class WorldProgress {
         return new WorldProgress(version, settings, origin, 0, 0, 0, Map.of(), Set.of(), Map.of(), bounds,
             settings.expansionMode() == FrontierSettings.ExpansionMode.CHUNK ? ChunkTerritory.BOOTSTRAP : null,
             settings.dimensions().enabled() ? Map.of() : null, null, null, DifficultyHistory.started(settings.difficulty()),
-            null, 0, null, null);
+            null, 0, null, null, null);
     }
 
     private static int versionFor(FrontierSettings settings) {
@@ -198,28 +202,43 @@ public final class WorldProgress {
         return individual;
     }
 
+    public CompetitiveProgress competitive() {
+        return competitive;
+    }
+
     public boolean restrictedReach() {
-        return teams.enabled() || individual.enabled();
+        return teams.enabled() || individual.enabled() || competitive.enabled();
     }
 
     public int playerReach(UUID player) {
+        if (competitive.enabled()) {
+            return competitive.reach(player, teams, settings);
+        }
         return individual.enabled() ? individual.reach(player, settings) : teams.reach(player, settings);
     }
 
     public WorldProgress withTeams(TeamLedger updated) {
-        return withMultiplayer(updated, updated.enabled() && individual.enabled() ? individual.withMode(false) : individual);
+        return withMultiplayer(updated, updated.enabled() && individual.enabled() ? individual.withMode(false) : individual,
+            updated.enabled() && competitive.enabled() ? competitive.withFormat(null) : competitive);
     }
 
     public WorldProgress withIndividualMode(boolean enabled) {
-        return withMultiplayer(enabled && teams.enabled() ? teams.withMode(false) : teams, individual.withMode(enabled));
+        return withMultiplayer(enabled && teams.enabled() ? teams.withMode(false) : teams, individual.withMode(enabled),
+            enabled && competitive.enabled() ? competitive.withFormat(null) : competitive);
     }
 
-    private WorldProgress withMultiplayer(TeamLedger nextTeams, IndividualProgress nextIndividual) {
+    public WorldProgress withCompetition(CompetitiveProgress.Format format) {
+        return withMultiplayer(format != null && teams.enabled() ? teams.withMode(false) : teams,
+            format != null && individual.enabled() ? individual.withMode(false) : individual, competitive.withFormat(format));
+    }
+
+    private WorldProgress withMultiplayer(TeamLedger nextTeams, IndividualProgress nextIndividual, CompetitiveProgress nextRace) {
         var copy = new WorldProgress(version, settings, origin, earnedXp, spendableXp, milestone,
             contributions, claims, placedBlocks, bounds, chunks, dimensions, upgrades, furnaceBudget,
-            difficultyHistory, challengeCounts, siegeReadyAt, nextTeams, nextIndividual);
+            difficultyHistory, challengeCounts, siegeReadyAt, nextTeams, nextIndividual, nextRace);
         copy.teams.updateDifficulty(settings);
         copy.individual.updateDifficulty(settings);
+        copy.competitive.updateDifficulty(settings);
         return copy;
     }
 
@@ -352,7 +371,7 @@ public final class WorldProgress {
         purchased.add(id);
         var upgraded = new WorldProgress(UPGRADE_VERSION, settings, origin, earnedXp, spendableXp - quotedCost, milestone,
             contributions, claims, placedBlocks, bounds, chunks, dimensions, purchased, furnaceBudget,
-            difficultyHistory, challengeCounts, siegeReadyAt, teams, individual);
+            difficultyHistory, challengeCounts, siegeReadyAt, teams, individual, competitive);
         if (definition.effect() == UpgradeDefinition.Effect.NETHER_MILESTONE_DISCOUNT) {
             upgraded.dimensions.computeIfPresent(DimensionRules.NETHER, upgraded::advanceDimension);
         }
@@ -513,6 +532,35 @@ public final class WorldProgress {
         return bounds == null || bounds.contains(x, z);
     }
 
+    long reachableArea(int reach) {
+        var scope = TerritoryBounds.start(origin, reach);
+        if (chunks == null && bounds == null) {
+            int size = width();
+            int limit = TerritoryBounds.LIMIT;
+            if (size == FrontierSettings.VANILLA_WIDTH) {
+                return scope.overlapArea(-limit, -limit, limit, limit);
+            }
+            // Classic centers its border on the origin block's center. Score block centers within the final border.
+            int lowerHalf = size / 2;
+            int upperHalf = (size + 1) / 2;
+            return scope.overlapArea(Math.max(-limit, origin.x() - lowerHalf), Math.max(-limit, origin.z() - lowerHalf),
+                Math.min(limit, origin.x() + upperHalf), Math.min(limit, origin.z() + upperHalf));
+        }
+        if (bounds != null) {
+            return scope.overlapArea(bounds.minX(), bounds.minZ(), bounds.maxX(), bounds.maxZ());
+        }
+        if (chunks.bootstrap()) {
+            return 1;
+        }
+        long area = 0;
+        for (var cell : chunks.unlocked()) {
+            int x = cell.x() * ChunkCell.SIZE;
+            int z = cell.z() * ChunkCell.SIZE;
+            area += scope.overlapArea(x, z, x + ChunkCell.SIZE, z + ChunkCell.SIZE);
+        }
+        return area;
+    }
+
     public int allocatedWidth() {
         return bounds == null ? width() : bounds.width() + bounds.depth() - settings.startingWidth();
     }
@@ -558,7 +606,7 @@ public final class WorldProgress {
     public WorldProgress expandedCopy(TerritoryBounds.Edge edge, int expectedAllocation) {
         var copy = new WorldProgress(version, settings, origin, earnedXp, spendableXp, milestone,
             contributions, claims, placedBlocks, bounds, chunks, dimensions, upgrades, furnaceBudget,
-            difficultyHistory, challengeCounts, siegeReadyAt, teams, individual);
+            difficultyHistory, challengeCounts, siegeReadyAt, teams, individual, competitive);
         copy.expand(edge, expectedAllocation);
         return copy;
     }
@@ -587,7 +635,7 @@ public final class WorldProgress {
         }
         return new WorldProgress(version, settings, origin, earnedXp, spendableXp - quotedCost, milestone,
             contributions, claims, placedBlocks, null, chunks.with(cell), dimensions, upgrades, furnaceBudget,
-            difficultyHistory, challengeCounts, siegeReadyAt, teams, individual);
+            difficultyHistory, challengeCounts, siegeReadyAt, teams, individual, competitive);
     }
 
     public FrontierSettings.Milestone stage() {
@@ -613,7 +661,7 @@ public final class WorldProgress {
         }
         var updated = new WorldProgress(version, settings, origin, earnedXp, spendableXp, milestone,
             contributions, claims, placedBlocks, bounds, chunks, dimensions, upgrades, furnaceBudget,
-            difficultyHistory, challengeCounts, siegeReadyAt, teams, individual);
+            difficultyHistory, challengeCounts, siegeReadyAt, teams, individual, competitive);
         updated.claim(claimKey);
         updated.award(shared ? null : player, reward.xp());
         return updated;
@@ -737,6 +785,7 @@ public final class WorldProgress {
             contributions.merge(player, credited, Long::sum);
             teams.credit(player, credited, settings);
             individual.credit(player, credited, settings);
+            competitive.credit(player, credited, teams, settings);
         }
         advance();
         return credited;
@@ -772,6 +821,7 @@ public final class WorldProgress {
         settings = settings.withDifficulty(selected);
         teams.updateDifficulty(settings);
         individual.updateDifficulty(settings);
+        competitive.updateDifficulty(settings);
         advance();
     }
 

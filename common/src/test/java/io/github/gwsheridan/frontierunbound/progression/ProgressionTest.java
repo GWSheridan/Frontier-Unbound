@@ -25,6 +25,97 @@ class ProgressionTest {
     @TempDir Path directory;
 
     @Test
+    void raceFormatsSaveSeparateTerritoryRanksAndTeamCreditStaysWithItsEntrant() throws IOException {
+        var world = start(defaults().withDifficulty(Difficulty.NORMAL));
+        var alex = UUID.randomUUID();
+        var sam = UUID.randomUUID();
+        var finn = UUID.randomUUID();
+        world = world.withIndividualMode(true);
+        world.award(alex, 800);
+        Path save = directory.resolve("competition.json");
+        ProgressFiles.writeWorld(save, world);
+        var legacy = com.google.gson.JsonParser.parseString(Files.readString(save)).getAsJsonObject();
+        legacy.remove("competitive");
+        Files.writeString(save, legacy.toString());
+        world = ProgressFiles.readWorld(save).withCompetition(CompetitiveProgress.Format.PLAYERS);
+        assertFalse(world.individual().enabled());
+        assertEquals(0, world.competitive().view(alex, world).earned());
+        world.competitive().recordPlayer(alex, "Alex", true);
+        world.competitive().recordPlayer(sam, "Sam", true);
+        world.competitive().recordPlayer(finn, "Finn", true);
+        world.award(alex, 120);
+        world.award(sam, 200);
+        world.award(finn, 32);
+        world.award(null, 1000);
+        assertEquals(List.of(1, 1, 3), world.competitive().leaders(world).stream()
+            .map(CompetitiveProgress.Standing::rank).toList());
+        assertEquals(256, world.competitive().view(sam, world).area());
+
+        world = world.withCompetition(CompetitiveProgress.Format.TEAMS);
+        var teams = world.teams().copy();
+        teams.create(alex, "Alex", "rangers");
+        teams.create(sam, "Sam", "scouts");
+        world = world.withTeams(teams);
+        assertFalse(world.teams().enabled());
+        world.award(alex, 120);
+        world.award(sam, 32);
+        world.award(finn, 200);
+        assertEquals(0, world.competitive().view(finn, world).earned());
+        teams = world.teams().copy();
+        teams.invite(alex, finn);
+        teams.accept(finn, "Finn", "rangers");
+        world = world.withTeams(teams);
+        world.award(finn, 200);
+        assertEquals(320, world.competitive().view(alex, world).earned());
+        assertEquals(484, world.competitive().view(finn, world).area());
+        assertEquals(0, world.teams().team("rangers").earned());
+        teams = world.teams().copy();
+        teams.kick(alex, "Finn");
+        world = world.withTeams(teams);
+        assertEquals(320, world.competitive().view(alex, world).earned());
+        assertEquals(1, world.playerReach(finn));
+
+        ProgressFiles.writeWorld(save, world);
+        world = ProgressFiles.readWorld(save);
+        assertEquals(CompetitiveProgress.Format.TEAMS, world.competitive().format());
+        assertEquals("rangers", world.competitive().leaders(world).getFirst().name());
+        world = world.withCompetition(CompetitiveProgress.Format.PLAYERS);
+        assertEquals(120, world.competitive().view(alex, world).earned());
+        world = world.withIndividualMode(true);
+        assertFalse(world.competitive().enabled());
+        assertEquals(800, world.individual().view(alex, world.settings()).earned());
+    }
+
+    @Test
+    void raceScoreCountsOnlyReachThatOverlapsUnlockedWorldLand() throws IOException {
+        var player = UUID.randomUUID();
+        var settings = defaults().withDifficulty(Difficulty.NORMAL);
+        var classic = start(settings).withCompetition(CompetitiveProgress.Format.PLAYERS);
+        classic.award(player, 120);
+        assertEquals(225, classic.competitive().view(player, classic).area());
+        classic.award(null, 1000);
+        assertEquals(256, classic.competitive().view(player, classic).area());
+
+        var directional = start(settings.withExpansionMode(FrontierSettings.ExpansionMode.DIRECTIONAL))
+            .withCompetition(CompetitiveProgress.Format.PLAYERS);
+        directional.award(player, 120);
+        assertEquals(16, directional.playerReach(player));
+        assertEquals(1, directional.competitive().view(player, directional).area());
+        directional = directional.expandedCopy(TerritoryBounds.Edge.EAST, 1);
+        assertEquals(3, directional.competitive().view(player, directional).area());
+
+        var chunks = start(settings.withExpansionMode(FrontierSettings.ExpansionMode.CHUNK))
+            .withCompetition(CompetitiveProgress.Format.PLAYERS);
+        chunks.award(player, 120);
+        assertEquals(1, chunks.competitive().view(player, chunks).area());
+        chunks = chunks.claimedCopy(chunks.originChunk(), 2);
+        assertEquals(168, chunks.competitive().view(player, chunks).area());
+        var origin = chunks.originChunk();
+        chunks = chunks.claimedCopy(new ChunkCell(origin.x() - 1, origin.z()), 6);
+        assertEquals(224, chunks.competitive().leaders(chunks).getFirst().area());
+    }
+
+    @Test
     void personalReachUsesOnlyNewPlayerXpAndSurvivesModeChangesAndReload() throws IOException {
         var world = start(defaults().withDifficulty(Difficulty.NORMAL).withExpansionMode(FrontierSettings.ExpansionMode.CHUNK));
         var alex = UUID.randomUUID();
@@ -937,7 +1028,7 @@ class ProgressionTest {
             new SurveyUpgrade(9, 18), null);
         var world = new WorldProgress(WorldProgress.SURVEY_VERSION, legacy, new WorldProgress.Origin(0, 64, 0), 100, 89, 0,
             Map.of(), Set.of(), Map.of(), null, ChunkTerritory.BOOTSTRAP.with(new ChunkCell(0, 0)), null,
-            Set.of(SurveyUpgrade.ID), null, null, null, 0, null, null);
+            Set.of(SurveyUpgrade.ID), null, null, null, 0, null, null, null);
         Path save = directory.resolve("alpha-9-survey.json");
         ProgressFiles.writeWorld(save, world);
         var json = com.google.gson.JsonParser.parseString(Files.readString(save)).getAsJsonObject();

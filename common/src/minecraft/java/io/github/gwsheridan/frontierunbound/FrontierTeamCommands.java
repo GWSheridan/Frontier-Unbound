@@ -8,7 +8,9 @@ import static net.minecraft.commands.Commands.literal;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.github.gwsheridan.frontierunbound.progression.TeamLedger;
+import io.github.gwsheridan.frontierunbound.progression.CompetitiveProgress.Format;
 import java.io.IOException;
+import java.util.List;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.network.chat.Component;
@@ -25,7 +27,7 @@ final class FrontierTeamCommands {
             .then(literal("leaderboard").executes(context -> leaderboard(context.getSource())))
             .then(literal("enable").requires(FrontierCommands::canExpand)
                 .executes(context -> FrontierCommands.say(context.getSource(),
-                    "Teams limits survival players to their team's reach and pauses Individual Progression. "
+                    "Teams limits survival players to their team's reach and pauses the current progression mode. "
                         + "Gather players at the Frontier origin, then run /frontier team enable confirm."))
                 .then(literal("confirm").executes(context -> mode(context.getSource(), true))))
             .then(literal("disable").requires(FrontierCommands::canExpand)
@@ -59,16 +61,22 @@ final class FrontierTeamCommands {
     private static int status(CommandSourceStack source) throws CommandSyntaxException {
         var progress = FrontierCommands.active(source).progress();
         var player = source.getPlayerOrException();
+        if (progress.competitive().format() == Format.TEAMS) {
+            FrontierCompetitiveCommands.status(source);
+            String id = progress.teams().membership(player.getUUID());
+            if (id == null) {
+                return recruitment(source, progress.teams().invitations(player.getUUID()));
+            }
+            var names = progress.teams().team(id).members().values().stream().sorted().toList();
+            return FrontierCommands.say(source, id + " · " + String.join(", ", names));
+        }
         var view = progress.teams().view(player.getUUID(), progress.settings());
         if (view == null) {
             return FrontierCommands.say(source, "Teams is disabled in this world.");
         }
         if (view.id().isEmpty()) {
             FrontierCommands.say(source, "Public starting area · " + view.reach() + " × " + view.reach() + " blocks.");
-            if (!view.invites().isEmpty()) {
-                FrontierCommands.say(source, "Available teams · " + String.join(", ", view.invites()) + ".");
-            }
-            return FrontierCommands.say(source, "Use /frontier team create <team> or /frontier team accept <team>.");
+            return recruitment(source, view.invites());
         }
         FrontierCommands.say(source, "%s · %s · %d team FXP · %d contributed · %d × %d blocks.".formatted(
             view.id(), view.stage(), view.earned(), view.contribution(), view.reach(), view.reach()));
@@ -79,8 +87,18 @@ final class FrontierTeamCommands {
         return FrontierCommands.say(source, String.join(" · ", members));
     }
 
+    private static int recruitment(CommandSourceStack source, List<String> invitations) {
+        if (!invitations.isEmpty()) {
+            FrontierCommands.say(source, "Available teams · " + String.join(", ", invitations) + ".");
+        }
+        return FrontierCommands.say(source, "Use /frontier team create <team> or /frontier team accept <team>.");
+    }
+
     private static int leaderboard(CommandSourceStack source) throws CommandSyntaxException {
         var progress = active(source).progress();
+        if (progress.competitive().format() == Format.TEAMS) {
+            return FrontierCompetitiveCommands.leaderboard(source);
+        }
         var leaders = progress.teams().leaderboard(progress.settings());
         if (leaders.isEmpty()) {
             return FrontierCommands.say(source, "No Frontier teams yet.");
@@ -114,8 +132,8 @@ final class FrontierTeamCommands {
 
     private static FrontierServer active(CommandSourceStack source) throws CommandSyntaxException {
         var frontier = FrontierCommands.active(source);
-        if (!frontier.teamsEnabled()) {
-            throw FrontierCommands.ERROR.create("Teams is disabled in this world.");
+        if (!frontier.teamRosterActive()) {
+            throw FrontierCommands.ERROR.create("Team rosters are available in Teams mode and team races.");
         }
         return frontier;
     }

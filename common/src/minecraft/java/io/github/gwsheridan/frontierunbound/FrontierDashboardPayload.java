@@ -1,6 +1,7 @@
 package io.github.gwsheridan.frontierunbound;
 
 import io.github.gwsheridan.frontierunbound.progression.ChunkCell;
+import io.github.gwsheridan.frontierunbound.progression.CompetitiveProgress;
 import io.github.gwsheridan.frontierunbound.progression.ChunkMap;
 import io.github.gwsheridan.frontierunbound.progression.ChunkRules;
 import io.github.gwsheridan.frontierunbound.progression.ChunkTerritory;
@@ -27,18 +28,18 @@ import net.minecraft.resources.Identifier;
 public record FrontierDashboardPayload(ProgressOverview overview, long contribution, List<DimensionOverview> dimensions,
                                        List<UpgradeOption> upgrades, NexusTier openNexus, int furnaceCap, int furnaceRemaining,
                                        List<WorldChallenge.Status> challenges, TeamLedger.View team,
-                                       IndividualProgress.View individual)
+                                       IndividualProgress.View individual, CompetitiveProgress.View competition)
     implements CustomPacketPayload {
     public static final Type<FrontierDashboardPayload> TYPE =
-        new Type<>(Identifier.fromNamespaceAndPath(FrontierServer.MOD_ID, "dashboard_v21"));
+        new Type<>(Identifier.fromNamespaceAndPath(FrontierServer.MOD_ID, "dashboard_v22"));
     public static final StreamCodec<RegistryFriendlyByteBuf, FrontierDashboardPayload> CODEC =
         StreamCodec.of((buffer, value) -> value.write(buffer), FrontierDashboardPayload::read);
     public static final FrontierDashboardPayload INACTIVE =
-        new FrontierDashboardPayload(null, 0, List.of(), List.of(), null, 0, 0, List.of(), null, null);
+        new FrontierDashboardPayload(null, 0, List.of(), List.of(), null, 0, 0, List.of(), null, null, null);
 
     public FrontierDashboardPayload openingNexus(NexusTier tier) {
         return new FrontierDashboardPayload(overview, contribution, dimensions, upgrades, tier, furnaceCap,
-            furnaceRemaining, challenges, team, individual);
+            furnaceRemaining, challenges, team, individual, competition);
     }
 
     @Override
@@ -162,6 +163,23 @@ public record FrontierDashboardPayload(ProgressOverview overview, long contribut
             buffer.writeVarInt(individual.nextReach());
             buffer.writeVarLong(individual.nextXp());
         }
+        buffer.writeBoolean(competition != null);
+        if (competition != null) {
+            buffer.writeEnum(competition.format());
+            buffer.writeUtf(competition.entrant(), CompetitiveProgress.MAX_NAME);
+            buffer.writeVarInt(competition.reach());
+            buffer.writeVarLong(competition.area());
+            buffer.writeVarLong(competition.earned());
+            buffer.writeVarInt(competition.rank());
+            buffer.writeVarLong(competition.nextXp());
+            buffer.writeVarInt(competition.leaders().size());
+            for (var row : competition.leaders()) {
+                buffer.writeVarInt(row.rank());
+                buffer.writeUtf(row.name(), CompetitiveProgress.MAX_NAME);
+                buffer.writeVarLong(row.area());
+                buffer.writeVarLong(row.earned());
+            }
+        }
     }
 
     private static FrontierDashboardPayload read(RegistryFriendlyByteBuf buffer) {
@@ -248,11 +266,44 @@ public record FrontierDashboardPayload(ProgressOverview overview, long contribut
         }
         TeamLedger.View team = buffer.readBoolean() ? readTeam(buffer) : null;
         IndividualProgress.View individual = buffer.readBoolean() ? readIndividual(buffer) : null;
-        if (team != null && individual != null) {
+        CompetitiveProgress.View competition = buffer.readBoolean() ? readCompetition(buffer) : null;
+        if (team != null && (individual != null || competition != null) || individual != null && competition != null) {
             throw new DecoderException("Multiple active Frontier multiplayer modes");
         }
         return new FrontierDashboardPayload(overview, contribution, List.copyOf(dimensions), List.copyOf(upgrades),
-            openNexus, furnaceCap, furnaceRemaining, List.copyOf(challenges), team, individual);
+            openNexus, furnaceCap, furnaceRemaining, List.copyOf(challenges), team, individual, competition);
+    }
+
+    private static CompetitiveProgress.View readCompetition(RegistryFriendlyByteBuf buffer) {
+        var format = buffer.readEnum(CompetitiveProgress.Format.class);
+        String entrant = buffer.readUtf(CompetitiveProgress.MAX_NAME);
+        int reach = readReach(buffer);
+        long area = buffer.readVarLong();
+        long earned = buffer.readVarLong();
+        int rank = buffer.readVarInt();
+        long nextXp = buffer.readVarLong();
+        int count = buffer.readVarInt();
+        if (area < 0 || area > (long) reach * reach || earned < 0 || rank < 0 || nextXp < 0
+            || nextXp > 0 && nextXp <= earned || count < 0 || count > CompetitiveProgress.MAX_ROWS) {
+            throw new DecoderException("Invalid Frontier competition view");
+        }
+        var leaders = new ArrayList<CompetitiveProgress.Standing>(count);
+        long lastArea = Long.MAX_VALUE;
+        int lastRank = 0;
+        for (int index = 0; index < count; index++) {
+            int standing = buffer.readVarInt();
+            String name = buffer.readUtf(CompetitiveProgress.MAX_NAME);
+            long size = buffer.readVarLong();
+            long points = buffer.readVarLong();
+            if (size < 0 || size > lastArea || points < 0 || name.isBlank()
+                || standing != (size == lastArea ? lastRank : index + 1)) {
+                throw new DecoderException("Invalid Frontier competition standing");
+            }
+            lastArea = size;
+            lastRank = standing;
+            leaders.add(new CompetitiveProgress.Standing(standing, name, size, points));
+        }
+        return new CompetitiveProgress.View(format, entrant, reach, area, earned, rank, nextXp, List.copyOf(leaders));
     }
 
     private static IndividualProgress.View readIndividual(RegistryFriendlyByteBuf buffer) {

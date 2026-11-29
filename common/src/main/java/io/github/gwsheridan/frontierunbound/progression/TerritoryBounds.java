@@ -29,6 +29,11 @@ public record TerritoryBounds(int minX, int minZ, int maxX, int maxZ) {
         return x >= minX && x < maxX && z >= minZ && z < maxZ;
     }
 
+    long overlapArea(int left, int top, int right, int bottom) {
+        return (long) Math.max(0, Math.min(maxX, right) - Math.max(minX, left))
+            * Math.max(0, Math.min(maxZ, bottom) - Math.max(minZ, top));
+    }
+
     public TerritoryBounds expand(Edge edge, int blocks) {
         return switch (edge) {
             case NORTH -> new TerritoryBounds(minX, Math.max(-LIMIT, minZ - blocks), maxX, maxZ);

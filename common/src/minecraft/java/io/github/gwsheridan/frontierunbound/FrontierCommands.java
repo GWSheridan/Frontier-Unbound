@@ -43,6 +43,7 @@ public final class FrontierCommands {
             .then(encounter("guardian", FrontierServer::guardian))
             .then(FrontierTeamCommands.root())
             .then(FrontierIndividualCommands.root())
+            .then(FrontierCompetitiveCommands.root())
             .then(literal("return").executes(context -> returnToOverworld(context.getSource())))
             .then(literal("upgrade").requires(FrontierCommands::canExpand)
                 .then(argument("upgrade", StringArgumentType.string()).suggests((context, builder) -> {
@@ -240,11 +241,13 @@ public final class FrontierCommands {
         say(source, "/frontier guardian status, join, leave");
         say(source, "/frontier team status, leaderboard, create, invite, accept, leave, kick, transfer");
         say(source, "/frontier individual status");
+        say(source, "/frontier competitive status, leaderboard");
         if (canExpand(source)) {
             say(source, "/frontier siege open, start, stop");
             say(source, "/frontier guardian open, start, stop");
             say(source, "/frontier team enable confirm, disable");
             say(source, "/frontier individual enable confirm, disable");
+            say(source, "/frontier competitive enable <players|teams> confirm, disable");
         }
         if (source.permissions().hasPermission(Permissions.COMMANDS_ADMIN)) {
             say(source, "/frontier admin activate, validate, backup, export, addxp, difficulty");

@@ -37,7 +37,11 @@ public final class FrontierDashboardClient {
             FrontierBorder.apply(minecraft.level.getWorldBorder(), bounds, chunks);
             var team = overview == null ? null : payload.team();
             var individual = overview == null ? null : payload.individual();
+            var race = overview == null ? null : payload.competition();
             int reach = individual != null ? individual.reach() : team == null ? 0 : team.reach();
+            if (race != null) {
+                reach = race.reach();
+            }
             var scope = reach == 0 ? null : TerritoryBounds.start(
                 new WorldProgress.Origin(overview.originX(), 0, overview.originZ()), reach);
             FrontierBorder.applyClientReach(minecraft.level.getWorldBorder(), scope);

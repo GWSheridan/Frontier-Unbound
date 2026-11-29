@@ -230,14 +230,17 @@ public final class TeamLedger {
         var team = id == null ? null : teams.get(id);
         var leaders = leaderboard(settings);
         if (team == null) {
-            var invites = teams.entrySet().stream().filter(entry -> entry.getValue().invites().contains(player)
-                || entry.getValue().members().isEmpty() && entry.getValue().owner().equals(player))
-                .map(Map.Entry::getKey).sorted().limit(MAX_LEADERS).toList();
-            return new View("", false, 0, 0, 0, settings.startingWidth(), "", 0, leaders, invites);
+            return new View("", false, 0, 0, 0, settings.startingWidth(), "", 0, leaders, invitations(player));
         }
         return new View(id, team.owner().equals(player), team.members().size(), team.earned(),
             team.contributions().getOrDefault(player, 0L), width(team, settings), stage(team, settings),
             nextXp(team, settings), leaders, List.of());
+    }
+
+    public List<String> invitations(UUID player) {
+        return teams.entrySet().stream().filter(entry -> entry.getValue().invites().contains(player)
+            || entry.getValue().members().isEmpty() && entry.getValue().owner().equals(player))
+            .map(Map.Entry::getKey).sorted().limit(MAX_LEADERS).toList();
     }
 
     public List<Standing> leaderboard(FrontierSettings settings) {

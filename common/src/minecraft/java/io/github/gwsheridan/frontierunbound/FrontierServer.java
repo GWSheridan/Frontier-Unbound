@@ -1,6 +1,7 @@
 package io.github.gwsheridan.frontierunbound;
 
 import io.github.gwsheridan.frontierunbound.progression.ChunkCell;
+import io.github.gwsheridan.frontierunbound.progression.CompetitiveProgress;
 import io.github.gwsheridan.frontierunbound.progression.Difficulty;
 import io.github.gwsheridan.frontierunbound.progression.DimensionRules;
 import io.github.gwsheridan.frontierunbound.progression.FrontierSettings;
@@ -389,6 +390,7 @@ public final class FrontierServer {
             return;
         }
         dirty |= progress.teams().refreshName(player.getUUID(), player.getScoreboardName());
+        dirty |= progress.competitive().recordPlayer(player.getUUID(), player.getScoreboardName(), eligible(player));
         if (restrictedReach()) {
             lastReach.put(player.getUUID(), progress.playerReach(player.getUUID()));
             keepInside(player);
@@ -443,6 +445,11 @@ public final class FrontierServer {
         }
         if (observeBiomes && !online.isEmpty()) {
             var overview = progress == null ? null : ProgressOverview.from(progress);
+            if (progress != null && progress.competitive().format() == CompetitiveProgress.Format.PLAYERS) {
+                for (var player : online) {
+                    dirty |= progress.competitive().recordPlayer(player.getUUID(), player.getScoreboardName(), eligible(player));
+                }
+            }
             online.forEach(player -> syncDashboard(player, overview));
             if (restrictedReach()) {
                 online.forEach(this::noticeReach);
@@ -529,6 +536,10 @@ public final class FrontierServer {
         return progress != null && progress.teams().enabled();
     }
 
+    boolean teamRosterActive() {
+        return teamsEnabled() || progress != null && progress.competitive().format() == CompetitiveProgress.Format.TEAMS;
+    }
+
     public boolean restrictedReach() {
         return progress != null && progress.restrictedReach();
     }
@@ -578,6 +589,10 @@ public final class FrontierServer {
         saveMultiplayer(progress.withIndividualMode(enabled));
     }
 
+    void saveCompetition(CompetitiveProgress.Format format) throws IOException {
+        saveMultiplayer(progress.withCompetition(format));
+    }
+
     private void saveMultiplayer(WorldProgress next) throws IOException {
         var online = server.getPlayerList().getPlayers();
         if (next.restrictedReach()) {
@@ -589,6 +604,7 @@ public final class FrontierServer {
                     && reachHome(next, player) == null) {
                     throw new IllegalStateException("There is no safe landing for " + player.getScoreboardName() + ".");
                 }
+                next.competitive().recordPlayer(player.getUUID(), player.getScoreboardName(), eligible(player));
             }
         }
         ProgressFiles.writeWorld(save, next);
@@ -617,12 +633,16 @@ public final class FrontierServer {
         if (prior == null || reach <= prior) {
             return;
         }
-        var notice = progress.individual().enabled()
-            ? FrontierNotice.message(Component.translatable("frontierunbound.individual.expanded"),
-                Component.translatable("frontierunbound.individual.reach_blocks", reach, reach))
-            : FrontierNotice.message(Component.translatable("frontierunbound.team.expanded", progress.teams().membership(player.getUUID())),
-                Component.translatable("frontierunbound.team.reach", reach, reach));
-        player.sendOverlayMessage(notice);
+        if (progress.competitive().enabled()) {
+            player.sendOverlayMessage(FrontierNotice.message(Component.translatable("frontierunbound.competitive.expanded"),
+                Component.translatable("frontierunbound.competitive.reach", reach, reach)));
+        } else if (progress.individual().enabled()) {
+            player.sendOverlayMessage(FrontierNotice.message(Component.translatable("frontierunbound.individual.expanded"),
+                Component.translatable("frontierunbound.individual.reach_blocks", reach, reach)));
+        } else {
+            player.sendOverlayMessage(FrontierNotice.message(Component.translatable("frontierunbound.team.expanded",
+                progress.teams().membership(player.getUUID())), Component.translatable("frontierunbound.team.reach", reach, reach)));
+        }
     }
 
     public static boolean permitsTeleport(Entity entity, TeleportTransition transition) {
@@ -804,7 +824,8 @@ public final class FrontierServer {
             upgrades, null, progress.settings().furnaceRewards().dailyCap(),
             progress.furnaceRemaining(server.overworld().getGameTime()), progress.challenges(),
             progress.teams().view(player.getUUID(), progress.settings()),
-            progress.individual().view(player.getUUID(), progress.settings()));
+            progress.individual().view(player.getUUID(), progress.settings()),
+            progress.competitive().view(player.getUUID(), progress));
     }
 
     private void observe(ServerPlayer player) {

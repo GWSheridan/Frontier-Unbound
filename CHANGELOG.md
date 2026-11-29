@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-alpha.59
+
+- Added opt-in Competitive Progression with player and team races, separate saved FXP, and shared ranks for equal unlocked territory.
+- Added a live Race Dashboard that scores unlocked Overworld area within each competitor's reach.
+
 ## 0.1.0-alpha.58
 
 - Added opt-in Individual Progression with personal Frontier XP and server-enforced Overworld reach.
