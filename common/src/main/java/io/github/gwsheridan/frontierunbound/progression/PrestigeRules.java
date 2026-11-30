@@ -2,18 +2,23 @@ package io.github.gwsheridan.frontierunbound.progression;
 
 import io.github.gwsheridan.frontierunbound.progression.PrestigeProgress.Rank;
 
-public record PrestigeRules(Boolean enabled, Long worldExplorerXp, Long territoryMasterXp) {
-    public static final PrestigeRules DEFAULT = new PrestigeRules(null, null, null);
+public record PrestigeRules(Boolean enabled, Long worldExplorerXp, Long territoryMasterXp, Long frontierChampionXp) {
+    public static final PrestigeRules DEFAULT = new PrestigeRules(null, null, null, null);
 
     public PrestigeRules(Boolean enabled, Long worldExplorerXp) {
         this(enabled, worldExplorerXp, null);
+    }
+
+    public PrestigeRules(Boolean enabled, Long worldExplorerXp, Long territoryMasterXp) {
+        this(enabled, worldExplorerXp, territoryMasterXp, null);
     }
 
     public PrestigeRules {
         enabled = enabled == null ? true : enabled;
         worldExplorerXp = worldExplorerXp == null ? 2500L : worldExplorerXp;
         territoryMasterXp = territoryMasterXp == null ? 7500L : territoryMasterXp;
-        if (worldExplorerXp < 0 || territoryMasterXp < 0) {
+        frontierChampionXp = frontierChampionXp == null ? 15000L : frontierChampionXp;
+        if (worldExplorerXp < 0 || territoryMasterXp < 0 || frontierChampionXp < 0) {
             throw new IllegalArgumentException("Prestige ranks must require zero or more personal post-Unbound FXP");
         }
     }
@@ -22,6 +27,7 @@ public record PrestigeRules(Boolean enabled, Long worldExplorerXp, Long territor
         return switch (rank) {
             case WORLD_EXPLORER -> worldExplorerXp;
             case TERRITORY_MASTER -> territoryMasterXp;
+            case FRONTIER_CHAMPION -> frontierChampionXp;
         };
     }
 }

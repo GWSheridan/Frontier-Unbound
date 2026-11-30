@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-alpha.63
+
+- Added Frontier Champion, the third Prestige rank, with a native advancement and a configurable requirement of 15,000 cumulative personal post-Unbound FXP by default.
+- Saved World Explorer and Territory Master ranks and their Prestige FXP carry forward.
+
 ## 0.1.0-alpha.62
 
 - Added Territory Master, the second Prestige rank, with a native advancement and a configurable requirement of 7,500 cumulative personal post-Unbound FXP by default.

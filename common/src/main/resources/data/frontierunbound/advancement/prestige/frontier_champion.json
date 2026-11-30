@@ -1,0 +1,15 @@
+{
+  "parent": "frontierunbound:prestige/territory_master",
+  "display": {
+    "icon": {"id": "minecraft:shield"},
+    "title": {"translate": "frontierunbound.prestige.frontier_champion"},
+    "description": {"translate": "frontierunbound.prestige.frontier_champion_description"},
+    "frame": "challenge",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": true
+  },
+  "criteria": {
+    "rank_claimed": {"trigger": "minecraft:impossible"}
+  }
+}

@@ -81,7 +81,9 @@ class ProgressionTest {
         Path save = directory.resolve("alpha61-prestige.json");
         ProgressFiles.writeWorld(save, explorer);
         var legacy = com.google.gson.JsonParser.parseString(Files.readString(save)).getAsJsonObject();
-        legacy.getAsJsonObject("settings").getAsJsonObject("prestige").remove("territoryMasterXp");
+        var legacyRules = legacy.getAsJsonObject("settings").getAsJsonObject("prestige");
+        legacyRules.remove("territoryMasterXp");
+        legacyRules.remove("frontierChampionXp");
         Files.writeString(save, legacy.toString());
 
         var restored = ProgressFiles.readWorld(save);
@@ -111,6 +113,50 @@ class ProgressionTest {
         assertTrue(saved.hasPrestigeRank(alex, Rank.TERRITORY_MASTER));
         assertFalse(saved.hasPrestigeRank(sam, Rank.TERRITORY_MASTER));
         assertEquals(Rank.TERRITORY_MASTER, saved.prestige(alex).earnedRank());
+        assertEquals(Rank.FRONTIER_CHAMPION, saved.prestige(alex).rank());
+        assertEquals(PrestigeProgress.Status.COLLECTING, saved.prestige(alex).status());
+    }
+
+    @Test
+    void frontierChampionContinuesFromAnExistingTerritoryMasterSave() throws IOException {
+        var world = start(defaults().withDifficulty(Difficulty.NORMAL));
+        var alex = UUID.randomUUID();
+        var sam = UUID.randomUUID();
+        world.award(null, world.settings().requirement(world.settings().milestones().getLast()));
+        world.award(alex, 14999);
+        world.award(sam, 15000);
+        var master = world.withWorldExplorer(alex).withPrestigeClaim(alex, Rank.TERRITORY_MASTER)
+            .withWorldExplorer(sam);
+        Path save = directory.resolve("alpha62-prestige.json");
+        ProgressFiles.writeWorld(save, master);
+        var legacy = com.google.gson.JsonParser.parseString(Files.readString(save)).getAsJsonObject();
+        legacy.getAsJsonObject("settings").getAsJsonObject("prestige").remove("frontierChampionXp");
+        Files.writeString(save, legacy.toString());
+
+        var restored = ProgressFiles.readWorld(save);
+        var view = restored.prestige(alex);
+        assertEquals(Rank.TERRITORY_MASTER, view.earnedRank());
+        assertEquals(Rank.FRONTIER_CHAMPION, view.rank());
+        assertEquals(14999, view.earned());
+        assertEquals(15000, view.required());
+        assertEquals(PrestigeProgress.Status.COLLECTING, view.status());
+        assertThrows(IllegalStateException.class, () -> restored.withPrestigeClaim(sam, Rank.FRONTIER_CHAMPION));
+        restored.award(null, 500);
+        assertThrows(IllegalStateException.class, () -> restored.withPrestigeClaim(alex, Rank.FRONTIER_CHAMPION));
+        restored.award(alex, 1);
+        assertEquals(PrestigeProgress.Status.READY, restored.prestige(alex).status());
+        assertThrows(IllegalStateException.class, () -> restored.withPrestigeClaim(alex, Rank.TERRITORY_MASTER));
+
+        var champion = restored.withPrestigeClaim(alex, Rank.FRONTIER_CHAMPION);
+        assertEquals(restored.spendableXp(), champion.spendableXp());
+        assertEquals(restored.bounds(), champion.bounds());
+        assertThrows(IllegalStateException.class, () -> champion.withPrestigeClaim(alex, Rank.FRONTIER_CHAMPION));
+        ProgressFiles.writeWorld(save, champion);
+        var saved = ProgressFiles.readWorld(save);
+        assertTrue(saved.hasWorldExplorer(alex));
+        assertTrue(saved.hasPrestigeRank(alex, Rank.TERRITORY_MASTER));
+        assertTrue(saved.hasPrestigeRank(alex, Rank.FRONTIER_CHAMPION));
+        assertFalse(saved.hasPrestigeRank(sam, Rank.FRONTIER_CHAMPION));
         assertEquals(PrestigeProgress.Status.CLAIMED, saved.prestige(alex).status());
     }
 
@@ -119,7 +165,8 @@ class ProgressionTest {
         Path preset = directory.resolve("prestige-settings.json");
         ProgressFiles.writeSettings(preset, defaults());
         var json = com.google.gson.JsonParser.parseString(Files.readString(preset)).getAsJsonObject();
-        json.add("prestige", com.google.gson.JsonParser.parseString("{\"worldExplorerXp\":0,\"territoryMasterXp\":1}"));
+        json.add("prestige", com.google.gson.JsonParser.parseString(
+            "{\"worldExplorerXp\":0,\"territoryMasterXp\":1,\"frontierChampionXp\":10}"));
         Files.writeString(preset, json.toString());
         var settings = ProgressFiles.readSettings(preset).withDifficulty(Difficulty.NORMAL)
             .withExpansionMode(FrontierSettings.ExpansionMode.DIRECTIONAL);
@@ -134,7 +181,11 @@ class ProgressionTest {
         assertEquals(PrestigeProgress.Status.COLLECTING, explorer.prestige(id).status());
         explorer.award(id, 1);
         assertEquals(PrestigeProgress.Status.READY, explorer.prestige(id).status());
+        var master = explorer.withPrestigeClaim(id, Rank.TERRITORY_MASTER);
+        assertEquals(10, master.prestige(id).required());
+        assertEquals(PrestigeProgress.Status.COLLECTING, master.prestige(id).status());
         assertThrows(IllegalArgumentException.class, () -> new PrestigeRules(true, 0L, -1L));
+        assertThrows(IllegalArgumentException.class, () -> new PrestigeRules(true, 0L, 0L, -1L));
         json.add("prestige", com.google.gson.JsonParser.parseString("{\"enabled\":false}"));
         Files.writeString(preset, json.toString());
         var disabled = start(ProgressFiles.readSettings(preset));
