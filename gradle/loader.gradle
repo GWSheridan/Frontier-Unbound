@@ -5,7 +5,7 @@ sourceSets.main.java.srcDirs(
 sourceSets.main.resources.srcDir(rootProject.file('common/src/main/resources'))
 
 if (project.name in ['fabric', 'neoforge']) {
-    sourceSets.main.java.srcDir(rootProject.file('common/src/jei/java'))
+    sourceSets.main.java.srcDirs(rootProject.file('common/src/jei/java'), rootProject.file('common/src/jade/java'))
     repositories {
         exclusiveContent {
             forRepository {
@@ -13,9 +13,16 @@ if (project.name in ['fabric', 'neoforge']) {
             }
             filter { includeGroup 'mezz.jei' }
         }
+        exclusiveContent {
+            forRepository {
+                maven { url = 'https://api.modrinth.com/maven' }
+            }
+            filter { includeModule 'maven.modrinth', 'jade' }
+        }
     }
     dependencies {
         compileOnly("mezz.jei:jei-${minecraft_version}-${project.name}-api:${jei_version}")
+        compileOnly("maven.modrinth:jade:${jade_version}+${project.name}")
     }
 }
 

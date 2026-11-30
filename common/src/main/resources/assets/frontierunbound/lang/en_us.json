@@ -111,6 +111,8 @@
   "frontierunbound.jei.nexus.advanced": "The default tree adds combat and exploration upgrades at this tier.",
   "frontierunbound.jei.nexus.enchanted": "The default tree adds protection and dimension upgrades at this tier.",
   "frontierunbound.jei.nexus.ancient": "The default tree adds Fortune and furnace FXP upgrades at this tier.",
+  "config.jade.plugin_frontierunbound.nexus_progress": "Nexus progression",
+  "frontierunbound.jade.nexus.tier": "World Upgrades through the %s tier",
   "frontierunbound.nexus.dashboard": "World Dashboard",
   "frontierunbound.nexus.dashboard_short": "Dashboard",
   "frontierunbound.nexus.territory": "Territory Map",

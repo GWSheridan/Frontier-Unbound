@@ -58,6 +58,8 @@ Datapacks can add named difficulty presets to world setup. The [example difficul
 
 On Fabric and NeoForge, optional Just Enough Items integration adds a guide for every Frontier Nexus tier in JEI's Information tab. [JEI integration guide](https://github.com/GWSheridan/Frontier-Unbound/wiki/JEI-integration)
 
+On Fabric and NeoForge, optional Jade integration shows each placed Nexus's upgrade tier, world stage, and spendable world FXP. [Jade integration guide](https://github.com/GWSheridan/Frontier-Unbound/wiki/Jade-integration)
+
 `/frontier admin export` writes the current settings snapshot. `/frontier admin backup` creates a timestamped copy of the current progression in the world directory.
 
 ## Building

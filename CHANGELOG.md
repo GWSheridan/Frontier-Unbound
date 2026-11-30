@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-alpha.76
+
+- Added optional Jade support on Fabric and NeoForge. Looking at a placed Frontier Nexus shows its upgrade tier, the active world stage, and spendable world FXP.
+
 ## 0.1.0-alpha.75
 
 - Added optional Just Enough Items integration for Minecraft 26.3 on Fabric and NeoForge. Each Frontier Nexus tier has a guide in JEI's Information tab alongside its normal crafting recipe.
