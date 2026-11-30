@@ -292,12 +292,13 @@ public final class FrontierCommands {
         try {
             var datapacks = FrontierDatapackSettings.load(source.getServer().getResourceManager());
             var campaign = datapacks.campaign();
-            var settings = datapacks.apply(FrontierServer.readSettings());
+            var settings = datapacks.apply(FrontierServer.readSettings(), source.getServer());
             String pack = campaign.source() == null ? "" : " Campaign from " + campaign.source() + ".";
             String upgrades = datapacks.upgradeCount() == 0 ? "" : " Datapack upgrades: " + datapacks.upgradeCount() + ".";
             String challenges = datapacks.challengeCount() == 0 ? "" : " Datapack challenges: " + datapacks.challengeCount() + ".";
+            String dimensions = datapacks.dimensionCount() == 0 ? "" : " Datapack dimension rules: " + datapacks.dimensionCount() + ".";
             return say(source, "Frontier settings are valid. " + settings.milestones().size()
-                + " milestones, " + settings.rewards().size() + " reward rules." + pack + upgrades + challenges);
+                + " milestones, " + settings.rewards().size() + " reward rules." + pack + upgrades + challenges + dimensions);
         } catch (IOException e) {
             throw ERROR.create(e.getCause() == null ? e.getMessage() : e.getCause().getMessage());
         }

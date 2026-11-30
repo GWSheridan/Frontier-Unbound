@@ -26,6 +26,63 @@ class ProgressionTest {
     @TempDir Path directory;
 
     @Test
+    void datapackDimensionRulePreservesOptInAndUsesBothLinkedLedgers() throws IOException {
+        var rule = ProgressFiles.readDatapackDimension(new StringReader("""
+            {"mode":"LINKED","entryXp":24,"multiplier":1,
+             "steps":[{"xp":0,"width":32},{"xp":18,"width":48,"overworldXp":100}],
+             "rewards":[{"activity":"MINE","selector":"minecraft:nether_quartz_ore","xp":9}]}
+            """));
+        var base = defaults().withDifficulty(Difficulty.NORMAL);
+        var merged = base.dimensions().withOverrides(Map.of(DimensionRules.NETHER, rule));
+        assertFalse(merged.enabled());
+        assertNull(merged.rule(DimensionRules.NETHER));
+        assertEquals(base.dimensions().rules().get(DimensionRules.END), merged.rules().get(DimensionRules.END));
+
+        var settings = base.withDimensions(merged.withEnabled(true));
+        var world = start(settings);
+        assertFalse(world.canEnter(DimensionRules.NETHER));
+        world.award(null, 24);
+        assertTrue(world.canEnter(DimensionRules.NETHER));
+        assertTrue(world.enterDimension(DimensionRules.NETHER, new WorldProgress.Origin(3, 72, 4)));
+        assertEquals(9, settings.reward(FrontierSettings.Activity.MINE, "minecraft:nether_quartz_ore",
+            DimensionRules.NETHER, tag -> false));
+        assertEquals(18, world.awardDimension(DimensionRules.NETHER, 18));
+        assertEquals(24, world.earnedXp());
+        assertEquals(32, world.dimension(DimensionRules.NETHER).bounds(rule).width());
+        world.award(null, 76);
+        assertEquals(48, world.dimension(DimensionRules.NETHER).bounds(rule).width());
+
+        Path save = directory.resolve("datapack-dimension.json");
+        ProgressFiles.writeWorld(save, world);
+        var restored = ProgressFiles.readWorld(save);
+        assertEquals(rule, restored.settings().dimensions().rule(DimensionRules.NETHER));
+        assertEquals(18, restored.dimension(DimensionRules.NETHER).earned());
+        assertEquals(48, restored.dimension(DimensionRules.NETHER).bounds(rule).width());
+    }
+
+    @Test
+    void invalidDatapackDimensionRulesFailBeforeTheyChangeSettings() throws IOException {
+        String rule = """
+            {"mode":"LINKED","entryXp":24,"multiplier":1,
+             "steps":[{"xp":0,"width":32},{"xp":18,"width":48,"overworldXp":100}]}
+            """;
+        assertThrows(IOException.class, () -> ProgressFiles.readDatapackDimension(
+            new StringReader(rule.replace("\"entryXp\":24,", ""))));
+        assertThrows(IOException.class, () -> ProgressFiles.readDatapackDimension(
+            new StringReader(rule.replace("\"xp\":0,", ""))));
+        assertThrows(IOException.class, () -> ProgressFiles.readDatapackDimension(
+            new StringReader(rule.replace("LINKED", "INDEPENDENT"))));
+        assertThrows(IOException.class, () -> ProgressFiles.readDatapackDimension(
+            new StringReader(rule.replace("\"width\":48", "\"width\":31"))));
+        assertThrows(IOException.class, () -> ProgressFiles.readDatapackDimension(
+            new StringReader(rule.replace("overworldXp", "overworldXP"))));
+        var small = ProgressFiles.readDatapackDimension(new StringReader(rule.replace("\"width\":32", "\"width\":15")));
+        assertThrows(IllegalArgumentException.class, () -> DimensionRules.DISABLED.withOverrides(Map.of(DimensionRules.NETHER, small)));
+        assertThrows(IllegalArgumentException.class, () -> DimensionRules.DISABLED.withOverrides(Map.of(DimensionRules.END, small)));
+        assertThrows(IllegalArgumentException.class, () -> DimensionRules.DISABLED.withOverrides(Map.of(DimensionRules.OVERWORLD, small)));
+    }
+
+    @Test
     void customWorldChallengeDefinitionsAndCountersSurviveSaveAndCopies() throws IOException {
         String id = "frontier_example:calcite_collection";
         var definition = ProgressFiles.readDatapackChallenge(id, new StringReader("""

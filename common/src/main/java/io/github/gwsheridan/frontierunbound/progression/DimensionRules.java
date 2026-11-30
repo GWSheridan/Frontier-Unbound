@@ -1,6 +1,7 @@
 package io.github.gwsheridan.frontierunbound.progression;
 
 import java.math.BigDecimal;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -43,6 +44,15 @@ public record DimensionRules(boolean enabled, Map<String, Rule> rules) {
 
     public DimensionRules withEnabled(boolean value) {
         return new DimensionRules(value, rules);
+    }
+
+    public DimensionRules withOverrides(Map<String, Rule> overrides) {
+        if (overrides.isEmpty()) {
+            return this;
+        }
+        var merged = new HashMap<>(rules);
+        merged.putAll(overrides);
+        return new DimensionRules(enabled, merged);
     }
 
     public Rule rule(String id) {

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-alpha.72
+
+- Added activation-time datapack rules for registered non-Overworld dimensions. Each definition can set the FXP mode, entry gate, territory steps, and reward overrides.
+- The example pack adds a linked Nether rule. World setup and server validation check dimension IDs and portal landing widths. Active worlds keep their saved dimension rules.
+
 ## 0.1.0-alpha.71
 
 - Added datapack-defined world challenges for natural Overworld mining and player-credited Overworld kills. Custom entries appear after the bundled challenges and grant shared rewards once.

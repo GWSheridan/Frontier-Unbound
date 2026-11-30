@@ -294,7 +294,7 @@ public final class FrontierServer {
         FrontierSettings base = readSettings();
         Path setup = worldSetupFile(server.getWorldPath(LevelResource.DATA));
         var settings = Files.notExists(setup) ? base : base.applyWorldSetup(ProgressFiles.readSettings(setup));
-        return FrontierDatapackSettings.load(server.getResourceManager()).apply(settings);
+        return FrontierDatapackSettings.load(server.getResourceManager()).apply(settings, server);
     }
 
     public Path writePreset() throws IOException {

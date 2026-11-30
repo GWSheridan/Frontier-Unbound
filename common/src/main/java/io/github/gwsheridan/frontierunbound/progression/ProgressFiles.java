@@ -2,6 +2,7 @@ package io.github.gwsheridan.frontierunbound.progression;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonParseException;
 import com.google.gson.Strictness;
 import com.google.gson.TypeAdapter;
 import com.google.gson.stream.JsonReader;
@@ -9,10 +10,12 @@ import com.google.gson.stream.JsonToken;
 import com.google.gson.stream.JsonWriter;
 import io.github.gwsheridan.frontierunbound.progression.FrontierSettings.ExpansionMode;
 import io.github.gwsheridan.frontierunbound.progression.FrontierSettings.Milestone;
+import io.github.gwsheridan.frontierunbound.progression.FrontierSettings.RewardRule;
 import io.github.gwsheridan.frontierunbound.progression.UpgradeDefinition.Branch;
 import io.github.gwsheridan.frontierunbound.progression.UpgradeDefinition.Effect;
 import java.io.IOException;
 import java.io.Reader;
+import java.math.BigDecimal;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
@@ -204,6 +207,92 @@ public final class ProgressFiles {
         } catch (IOException | IllegalArgumentException | IllegalStateException | NullPointerException e) {
             throw new IOException("Invalid challenge at " + json.getPath() + ". " + e.getMessage(), e);
         }
+    }
+
+    public static DimensionRules.Rule readDatapackDimension(Reader reader) throws IOException {
+        var json = new JsonReader(reader);
+        json.setStrictness(Strictness.STRICT);
+        var fields = new HashSet<String>();
+        DimensionRules.Mode mode = null;
+        Long entryXp = null;
+        BigDecimal multiplier = null;
+        List<DimensionRules.Step> steps = null;
+        List<RewardRule> rewards = List.of();
+        try {
+            json.beginObject();
+            while (json.hasNext()) {
+                String field = json.nextName();
+                if (!fields.add(field)) {
+                    throw new IllegalArgumentException("Duplicate dimension field " + field);
+                }
+                switch (field) {
+                    case "mode" -> mode = DimensionRules.Mode.valueOf(readValue(json, JsonToken.STRING, field));
+                    case "entryXp" -> entryXp = Long.parseLong(readValue(json, JsonToken.NUMBER, field));
+                    case "multiplier" -> multiplier = new BigDecimal(readValue(json, JsonToken.NUMBER, field));
+                    case "steps" -> steps = readDimensionSteps(json);
+                    case "rewards" -> rewards = readDimensionRewards(json);
+                    default -> throw new IllegalArgumentException("Unknown dimension field " + field);
+                }
+            }
+            json.endObject();
+            if (json.peek() != JsonToken.END_DOCUMENT || mode == null || entryXp == null || multiplier == null || steps == null) {
+                throw new IllegalArgumentException("Expected one dimension rule with mode, entryXp, multiplier, and steps");
+            }
+            return new DimensionRules.Rule(mode, entryXp, multiplier, steps, rewards);
+        } catch (IOException | IllegalArgumentException | IllegalStateException | JsonParseException | NullPointerException e) {
+            throw new IOException("Invalid dimension rule at " + json.getPath() + ". " + e.getMessage(), e);
+        }
+    }
+
+    private static List<DimensionRules.Step> readDimensionSteps(JsonReader json) throws IOException {
+        var steps = new ArrayList<DimensionRules.Step>();
+        json.beginArray();
+        while (json.hasNext()) {
+            if (steps.size() >= 1000) {
+                throw new IllegalArgumentException("At most 1000 dimension steps are supported");
+            }
+            var fields = new HashSet<String>();
+            Long xp = null;
+            Integer width = null;
+            long overworldXp = 0;
+            json.beginObject();
+            while (json.hasNext()) {
+                String field = json.nextName();
+                if (!fields.add(field)) {
+                    throw new IllegalArgumentException("Duplicate dimension step field " + field);
+                }
+                switch (field) {
+                    case "xp" -> xp = Long.parseLong(readValue(json, JsonToken.NUMBER, field));
+                    case "width" -> width = Integer.parseInt(readValue(json, JsonToken.NUMBER, field));
+                    case "overworldXp" -> overworldXp = Long.parseLong(readValue(json, JsonToken.NUMBER, field));
+                    default -> throw new IllegalArgumentException("Unknown dimension step field " + field);
+                }
+            }
+            json.endObject();
+            if (xp == null || width == null) {
+                throw new IllegalArgumentException("Each dimension step needs xp and width");
+            }
+            steps.add(new DimensionRules.Step(xp, width, overworldXp));
+        }
+        json.endArray();
+        return steps;
+    }
+
+    private static List<RewardRule> readDimensionRewards(JsonReader json) throws IOException {
+        var rewards = new ArrayList<RewardRule>();
+        json.beginArray();
+        while (json.hasNext()) {
+            if (rewards.size() >= 10_000) {
+                throw new IllegalArgumentException("At most 10000 dimension reward rules are supported");
+            }
+            RewardRule reward = JSON.fromJson(json, RewardRule.class);
+            if (reward == null) {
+                throw new IllegalArgumentException("Expected a dimension reward rule");
+            }
+            rewards.add(reward);
+        }
+        json.endArray();
+        return rewards;
     }
 
     public static void writeSettings(Path path, FrontierSettings settings) throws IOException {

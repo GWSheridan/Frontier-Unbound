@@ -23,9 +23,11 @@ import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
 import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Util;
 import org.slf4j.LoggerFactory;
@@ -72,7 +74,7 @@ public final class WorldSetupScreen extends Screen {
         Component error = null;
         try {
             settings = FrontierServer.readSettings();
-            setDraft(datapacks.apply(previous == null ? settings : settings.applyWorldSetup(previous)));
+            setDraft(applyDatapacks(previous == null ? settings : settings.applyWorldSetup(previous)));
         } catch (IOException e) {
             error = settings == null ? message("config_error") : message("datapack_error", e.getMessage());
             settings = null;
@@ -274,13 +276,19 @@ public final class WorldSetupScreen extends Screen {
 
     private void importPreset(Path file) {
         try {
-            setDraft(datapacks.apply(packSettings.applyWorldSetup(ProgressFiles.readSettings(file))));
+            setDraft(applyDatapacks(packSettings.applyWorldSetup(ProgressFiles.readSettings(file))));
             presetMessage = message("imported");
             presetError = false;
         } catch (IOException | SecurityException e) {
             presetMessage = message("import_error");
             presetError = true;
         }
+    }
+
+    private FrontierSettings applyDatapacks(FrontierSettings settings) throws IOException {
+        var world = parent.getUiState().getSettings();
+        return datapacks.apply(settings, id -> world.datapackDimensions().containsKey(id)
+            || world.selectedDimensions().dimensions().containsKey(ResourceKey.create(Registries.LEVEL_STEM, id)));
     }
 
     void finishAdvancementEditor(FrontierSettings settings, boolean export) {

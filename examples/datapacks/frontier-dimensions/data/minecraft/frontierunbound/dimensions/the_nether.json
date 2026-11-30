@@ -1,0 +1,15 @@
+{
+  "mode": "LINKED",
+  "entryXp": 24,
+  "multiplier": 1,
+  "steps": [
+    {"xp": 0, "width": 32},
+    {"xp": 18, "width": 48, "overworldXp": 100},
+    {"xp": 48, "width": 80, "overworldXp": 180}
+  ],
+  "rewards": [
+    {"activity": "MINE", "selector": "minecraft:nether_quartz_ore", "xp": 9},
+    {"activity": "DIMENSION", "selector": "minecraft:the_nether", "xp": 0},
+    {"activity": "BIOME", "selector": "*", "xp": 0}
+  ]
+}

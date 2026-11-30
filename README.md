@@ -50,6 +50,8 @@ Datapacks can add Nexus upgrades that use Frontier's existing effects and purcha
 
 Datapacks can add shared world challenges for natural Overworld mining and player-credited mob kills. Enable the [example challenges pack](examples/datapacks/frontier-challenges) before activating a world. [World challenge datapacks guide](https://github.com/GWSheridan/Frontier-Unbound/wiki/World-challenge-datapacks)
 
+Datapacks can supply entry gates, FXP modes, and territory steps for registered dimensions. Enable the [example dimension rules](examples/datapacks/frontier-dimensions) and turn on Dimension progression before activating a world. [Dimension rule datapacks guide](https://github.com/GWSheridan/Frontier-Unbound/wiki/Dimension-rule-datapacks)
+
 `/frontier admin export` writes the current settings snapshot. `/frontier admin backup` creates a timestamped copy of the current progression in the world directory.
 
 ## Building
