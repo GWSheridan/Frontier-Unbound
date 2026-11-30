@@ -1,0 +1,15 @@
+{
+  "parent": "frontierunbound:progression/origins",
+  "display": {
+    "icon": {"id": "minecraft:recovery_compass"},
+    "title": {"translate": "frontierunbound.prestige.world_explorer"},
+    "description": {"translate": "frontierunbound.prestige.description"},
+    "frame": "challenge",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": true
+  },
+  "criteria": {
+    "rank_claimed": {"trigger": "minecraft:impossible"}
+  }
+}

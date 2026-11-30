@@ -104,13 +104,13 @@ public final class ProgressFiles {
                             int upgradeCatalogVersion, WorldProgress.FurnaceBudget furnaceBudget,
                             DifficultyHistory difficultyHistory, Map<String, Integer> challengeCounts, long siegeReadyAt,
                             TeamLedger teams, IndividualProgress individual, CompetitiveProgress competitive,
-                            HybridProgress hybrid) {
+                            HybridProgress hybrid, PrestigeProgress prestige) {
         WorldProgress toWorld() {
             var worldSettings = upgradeCatalogVersion < WorldProgress.CURRENT_UPGRADE_CATALOG
                 ? settings.migrateUpgradeCatalog(upgradeCatalogVersion) : settings;
             return new WorldProgress(version, worldSettings, origin, earnedXp, spendableXp, milestone, contributions,
                 claims, placedBlocks, bounds, chunks, dimensions, upgrades, furnaceBudget, difficultyHistory, challengeCounts,
-                siegeReadyAt, teams, individual, competitive, hybrid);
+                siegeReadyAt, teams, individual, competitive, hybrid, prestige);
         }
     }
 }

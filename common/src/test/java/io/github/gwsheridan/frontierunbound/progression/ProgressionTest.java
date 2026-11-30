@@ -25,6 +25,74 @@ class ProgressionTest {
     @TempDir Path directory;
 
     @Test
+    void worldExplorerIsPersonalAndPreservesWorldStateAcrossClaimAndReload() throws IOException {
+        var world = start(defaults().withDifficulty(Difficulty.NORMAL).withExpansionMode(FrontierSettings.ExpansionMode.CHUNK));
+        var alex = UUID.randomUUID();
+        var sam = UUID.randomUUID();
+        long finish = world.settings().requirement(world.settings().milestones().getLast());
+        world.award(alex, finish - 1);
+        world = world.claimedCopy(world.originChunk(), 2)
+            .purchasedUpgradeCopy(SurveyUpgrade.ID, 12, NexusTier.BASIC).withHybridMode(true);
+        Path save = directory.resolve("prestige.json");
+        ProgressFiles.writeWorld(save, world);
+        var legacy = com.google.gson.JsonParser.parseString(Files.readString(save)).getAsJsonObject();
+        legacy.remove("prestige");
+        legacy.getAsJsonObject("settings").remove("prestige");
+        Files.writeString(save, legacy.toString());
+        var before = ProgressFiles.readWorld(save);
+        assertEquals(PrestigeProgress.Status.NEEDS_UNBOUND, before.prestige(alex).status());
+        assertThrows(IllegalStateException.class, () -> before.withWorldExplorer(alex));
+        before.award(alex, 1);
+        assertEquals(0, before.prestige(alex).earned());
+        before.award(null, 10000);
+        before.award(sam, 100);
+        before.award(alex, 2500);
+        assertEquals(PrestigeProgress.Status.READY, before.prestige(alex).status());
+        assertEquals(PrestigeProgress.Status.COLLECTING, before.prestige(sam).status());
+        var claimed = before.withWorldExplorer(alex);
+        assertFalse(before.hasWorldExplorer(alex));
+        assertThrows(IllegalStateException.class, () -> claimed.withWorldExplorer(alex));
+        assertEquals(before.earnedXp(), claimed.earnedXp());
+        assertEquals(before.spendableXp(), claimed.spendableXp());
+        assertEquals(before.milestone(), claimed.milestone());
+        assertEquals(before.chunkMap(), claimed.chunkMap());
+        assertEquals(before.contribution(alex), claimed.contribution(alex));
+        assertEquals(before.hybrid().view(alex), claimed.hybrid().view(alex));
+        assertTrue(claimed.ownsUpgrade(SurveyUpgrade.ID));
+
+        ProgressFiles.writeWorld(save, claimed.withHybridMode(false));
+        var restored = ProgressFiles.readWorld(save);
+        assertTrue(restored.hasWorldExplorer(alex));
+        assertFalse(restored.hasWorldExplorer(sam));
+        restored.award(alex, 12);
+        assertEquals(2512, restored.prestige(alex).earned());
+    }
+
+    @Test
+    void prestigeRequirementsLoadFromPresetsAndSurviveSettingsCopies() throws IOException {
+        Path preset = directory.resolve("prestige-settings.json");
+        ProgressFiles.writeSettings(preset, defaults());
+        var json = com.google.gson.JsonParser.parseString(Files.readString(preset)).getAsJsonObject();
+        json.add("prestige", com.google.gson.JsonParser.parseString("{\"worldExplorerXp\":0}"));
+        Files.writeString(preset, json.toString());
+        var settings = ProgressFiles.readSettings(preset).withDifficulty(Difficulty.NORMAL)
+            .withExpansionMode(FrontierSettings.ExpansionMode.DIRECTIONAL);
+        var id = UUID.randomUUID();
+        var world = start(settings);
+        assertEquals(PrestigeProgress.Status.NEEDS_UNBOUND, world.prestige(id).status());
+        world.award(null, settings.requirement(settings.milestones().getLast()));
+        assertEquals(PrestigeProgress.Status.READY, world.prestige(id).status());
+        assertTrue(world.withWorldExplorer(id).hasWorldExplorer(id));
+        json.add("prestige", com.google.gson.JsonParser.parseString("{\"enabled\":false}"));
+        Files.writeString(preset, json.toString());
+        var disabled = start(ProgressFiles.readSettings(preset));
+        disabled.award(id, 310000);
+        assertEquals(PrestigeProgress.Status.DISABLED, disabled.prestige(id).status());
+        assertEquals(2500, disabled.prestige(id).required());
+        assertThrows(IllegalStateException.class, () -> disabled.withWorldExplorer(id));
+    }
+
+    @Test
     void hybridSharesWorldGrowthAndSavesOnlyTheClaimingPlayersRewards() throws IOException {
         var world = start(defaults().withDifficulty(Difficulty.NORMAL));
         var alex = UUID.randomUUID();
@@ -1089,7 +1157,7 @@ class ProgressionTest {
             new SurveyUpgrade(9, 18), null);
         var world = new WorldProgress(WorldProgress.SURVEY_VERSION, legacy, new WorldProgress.Origin(0, 64, 0), 100, 89, 0,
             Map.of(), Set.of(), Map.of(), null, ChunkTerritory.BOOTSTRAP.with(new ChunkCell(0, 0)), null,
-            Set.of(SurveyUpgrade.ID), null, null, null, 0, null, null, null, null);
+            Set.of(SurveyUpgrade.ID), null, null, null, 0, null, null, null, null, null);
         Path save = directory.resolve("alpha-9-survey.json");
         ProgressFiles.writeWorld(save, world);
         var json = com.google.gson.JsonParser.parseString(Files.readString(save)).getAsJsonObject();

@@ -45,6 +45,7 @@ public final class FrontierCommands {
             .then(FrontierIndividualCommands.root())
             .then(FrontierCompetitiveCommands.root())
             .then(FrontierHybridCommands.root())
+            .then(FrontierPrestigeCommands.root())
             .then(literal("return").executes(context -> returnToOverworld(context.getSource())))
             .then(literal("upgrade").requires(FrontierCommands::canExpand)
                 .then(argument("upgrade", StringArgumentType.string()).suggests((context, builder) -> {
@@ -244,6 +245,7 @@ public final class FrontierCommands {
         say(source, "/frontier individual status");
         say(source, "/frontier competitive status, leaderboard");
         say(source, "/frontier hybrid status, claim <reward>");
+        say(source, "/frontier prestige status, claim");
         if (canExpand(source)) {
             say(source, "/frontier siege open, start, stop");
             say(source, "/frontier guardian open, start, stop");

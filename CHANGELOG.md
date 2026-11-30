@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-alpha.61
+
+- Added the first Prestige rank, World Explorer, with a Frontier Nexus panel and a native advancement.
+- World Explorer uses configurable personal FXP earned after the final world stage, and saves the rank alongside existing world and player progress.
+
 ## 0.1.0-alpha.60
 
 - Added opt-in Hybrid Progression with one shared world territory, personal Hybrid FXP, and contribution statistics.

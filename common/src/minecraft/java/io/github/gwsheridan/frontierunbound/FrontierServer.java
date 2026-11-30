@@ -609,6 +609,18 @@ public final class FrontierServer {
             Component.translatableWithFallback("frontierunbound.hybrid." + reward.id() + ".name", reward.id())));
     }
 
+    void claimWorldExplorer(ServerPlayer player) throws IOException {
+        if (!eligible(player) || !player.isAlive()) {
+            throw new IllegalStateException("You must be alive in Survival or Adventure to claim World Explorer.");
+        }
+        storeProgress(progress.withWorldExplorer(player.getUUID()));
+        syncPrestigeAdvancement(player);
+        syncDashboard(player, ProgressOverview.from(progress));
+        player.sendOverlayMessage(FrontierNotice.message(
+            Component.translatableWithFallback("frontierunbound.prestige.claimed_notice", "Prestige rank earned"),
+            Component.translatableWithFallback("frontierunbound.prestige.world_explorer", "World Explorer")));
+    }
+
     private void saveMultiplayer(WorldProgress next) throws IOException {
         var online = server.getPlayerList().getPlayers();
         if (next.restrictedReach()) {
@@ -838,7 +850,8 @@ public final class FrontierServer {
             progress.furnaceRemaining(server.overworld().getGameTime()), progress.challenges(),
             progress.teams().view(player.getUUID(), progress.settings()),
             progress.individual().view(player.getUUID(), progress.settings()),
-            progress.competitive().view(player.getUUID(), progress), progress.hybrid().view(player.getUUID()));
+            progress.competitive().view(player.getUUID(), progress), progress.hybrid().view(player.getUUID()),
+            progress.prestige(player.getUUID()));
     }
 
     private void observe(ServerPlayer player) {
@@ -1752,6 +1765,13 @@ public final class FrontierServer {
         }
         for (String id : completed) {
             grantAdvancement(player, id, "frontier_goal");
+        }
+        syncPrestigeAdvancement(player);
+    }
+
+    private void syncPrestigeAdvancement(ServerPlayer player) {
+        if (progress.hasWorldExplorer(player.getUUID())) {
+            grantAdvancement(player, "prestige/world_explorer", "rank_claimed");
         }
     }
 

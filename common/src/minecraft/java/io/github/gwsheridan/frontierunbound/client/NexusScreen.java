@@ -22,6 +22,7 @@ public final class NexusScreen extends Screen {
     private int panelWidth;
     private Button territory;
     private Button upgrades;
+    private Button prestige;
 
     NexusScreen(NexusTier tier) {
         super(Component.translatable("block.frontierunbound.nexus_" + tier.id()));
@@ -45,7 +46,10 @@ public final class NexusScreen extends Screen {
             .bounds(left + half + 6, firstButton, panelWidth - half - 6, buttonHeight).build());
         upgrades = addRenderableWidget(Button.builder(label("upgrades"), button ->
             minecraft.gui.setScreen(new UpgradeTreeScreen(this, tier)))
-            .bounds(left, firstButton + gap, panelWidth, buttonHeight).build());
+            .bounds(left, firstButton + gap, half, buttonHeight).build());
+        prestige = addRenderableWidget(Button.builder(label("prestige"), button ->
+            minecraft.gui.setScreen(new PrestigeScreen(this)))
+            .bounds(left + half + 6, firstButton + gap, panelWidth - half - 6, buttonHeight).build());
         addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, button -> onClose())
             .bounds(left, firstButton + gap * 2, panelWidth, buttonHeight).build());
         tick();
@@ -56,6 +60,7 @@ public final class NexusScreen extends Screen {
         var overview = FrontierDashboardClient.overview();
         territory.active = overview != null && (overview.bounds() != null || overview.chunkMap() != null);
         upgrades.active = overview != null;
+        prestige.active = overview != null;
     }
 
     private void openTerritory() {
