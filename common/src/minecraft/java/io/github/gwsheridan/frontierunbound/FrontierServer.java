@@ -113,6 +113,7 @@ public final class FrontierServer {
     private static final int SPAWN_SEARCH_RADIUS = 12;
     private final MinecraftServer server;
     private final FrontierExtensions extensions = new FrontierExtensions();
+    private final DatapackBlockRewards datapackBlockRewards = new DatapackBlockRewards();
     private final FrontierDimensionTravel travel;
     private final FrontierSiege siege;
     private final GuardianEncounter guardian;
@@ -176,6 +177,7 @@ public final class FrontierServer {
 
     public static void started(MinecraftServer server) {
         FrontierServer frontier = SESSIONS.computeIfAbsent(server, FrontierServer::new);
+        frontier.datapackBlockRewards.refresh(server.getResourceManager());
         if (frontier.progress != null) {
             frontier.applyBorder(false);
             frontier.travel.applyBorders(frontier.progress);
@@ -421,6 +423,7 @@ public final class FrontierServer {
     }
 
     public void tick() {
+        datapackBlockRewards.refresh(server.getResourceManager());
         int tick = server.getTickCount();
         boolean observeBiomes = tick % 20 == 0;
         var online = server.getPlayerList().getPlayers();
@@ -917,10 +920,15 @@ public final class FrontierServer {
     }
 
     public void placed(ServerLevel level, BlockPos pos, BlockState state) {
-        if (progress != null && ((level == server.overworld() && (state.is(CHALLENGE_ORES) || state.is(Blocks.CLAY)))
+        if (progress == null) {
+            return;
+        }
+        datapackBlockRewards.refresh(server.getResourceManager());
+        boolean tracked = (level == server.overworld() && (state.is(CHALLENGE_ORES) || state.is(Blocks.CLAY)))
             || (level.dimension() == Level.NETHER && (state.is(CHALLENGE_NETHER_ORES) || state.is(Blocks.GLOWSTONE)))
-            || blockReward(Activity.MINE, level, state) > 0)
-            && progress.trackPlacement(level.dimension().identifier().toString(), pos.asLong())) {
+            || datapackBlockRewards.reward(state.getBlock()) != null
+            || savedBlockReward(Activity.MINE, level, state) > 0;
+        if (tracked && progress.trackPlacement(level.dimension().identifier().toString(), pos.asLong())) {
             dirty = true;
         }
     }
@@ -1424,9 +1432,25 @@ public final class FrontierServer {
     }
 
     private long blockReward(Activity activity, ServerLevel level, BlockState state) {
+        if (activity == Activity.MINE) {
+            datapackBlockRewards.refresh(server.getResourceManager());
+            Long reward = datapackBlockRewards.reward(state.getBlock());
+            if (reward != null) {
+                return reward;
+            }
+        }
+        return savedBlockReward(activity, level, state);
+    }
+
+    private long savedBlockReward(Activity activity, ServerLevel level, BlockState state) {
         return progress.settings().reward(activity, BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString(),
             level.dimension().identifier().toString(),
             tag -> state.is(TagKey.create(Registries.BLOCK, Identifier.parse(tag))));
+    }
+
+    String datapackBlockRewardStatus() {
+        datapackBlockRewards.refresh(server.getResourceManager());
+        return datapackBlockRewards.status();
     }
 
     public void killed(LivingEntity entity, DamageSource source) {

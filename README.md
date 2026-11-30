@@ -42,6 +42,8 @@ Use `dimensions.enabled` to opt in before activation. Set `dimensions.rules` by 
 
 Reward rules match in file order. A selector can be an exact registry ID, `#namespace:tag`, `namespace:*` or `*`. Set an optional `dimension` to scope the rule. The first matching rule supplies the FXP, so a specific zero-value rule can exclude an entry before a broader rule.
 
+Datapacks can set base mining FXP for exact block IDs. Install the [example block reward pack](examples/datapacks/frontier-block-rewards), use `/reload`, then check `/frontier admin rewards`. [Block reward datapacks guide](https://github.com/GWSheridan/Frontier-Unbound/wiki/Block-reward-datapacks)
+
 `/frontier admin export` writes the current settings snapshot. `/frontier admin backup` creates a timestamped copy of the current progression in the world directory.
 
 ## Building

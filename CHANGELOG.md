@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-alpha.68
+
+- Added datapack-defined base mining FXP for exact vanilla and modded block IDs, with an example pack and `/frontier admin rewards` for checking the active rules.
+- Frontier applies the complete set of block reward rules after a successful reload. An invalid definition leaves the previous rules active.
+
 ## 0.1.0-alpha.67
 
 - Completed the seven-rank Prestige ladder with Eternal Pioneer and its native advancement. The final rank defaults to 100,000 cumulative personal post-Unbound FXP and can be configured.

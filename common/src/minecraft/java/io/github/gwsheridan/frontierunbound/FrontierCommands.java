@@ -85,6 +85,8 @@ public final class FrontierCommands {
                     .executes(context -> say(context.getSource(), "Activation restricts Overworld access. Review the starting width and gather online players at world spawn before running /frontier admin activate confirm."))
                     .then(literal("confirm").executes(context -> activate(context.getSource()))))
                 .then(literal("validate").executes(context -> validate(context.getSource())))
+                .then(literal("rewards").executes(context ->
+                    say(context.getSource(), session(context.getSource()).datapackBlockRewardStatus())))
                 .then(literal("backup").executes(context -> backup(context.getSource())))
                 .then(literal("export").executes(context -> export(context.getSource())))
                 .then(literal("dimensionxp").then(argument("dimension", DimensionArgument.dimension())
@@ -255,7 +257,7 @@ public final class FrontierCommands {
             say(source, "/frontier hybrid enable confirm, disable");
         }
         if (source.permissions().hasPermission(Permissions.COMMANDS_ADMIN)) {
-            say(source, "/frontier admin activate, validate, backup, export, addxp, difficulty");
+            say(source, "/frontier admin activate, validate, rewards, backup, export, addxp, difficulty");
         }
         return 1;
     }
