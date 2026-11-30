@@ -56,6 +56,8 @@ Datapacks can set one-time Frontier XP rewards for native Minecraft advancements
 
 Datapacks can add named difficulty presets to world setup. The [example difficulty pack](examples/datapacks/frontier-difficulty) adds Trailblazer with 1.5× FXP thresholds. [Difficulty preset datapacks guide](https://github.com/GWSheridan/Frontier-Unbound/wiki/Difficulty-preset-datapacks)
 
+On Fabric and NeoForge, optional Just Enough Items integration adds a guide for every Frontier Nexus tier in JEI's Information tab. [JEI integration guide](https://github.com/GWSheridan/Frontier-Unbound/wiki/JEI-integration)
+
 `/frontier admin export` writes the current settings snapshot. `/frontier admin backup` creates a timestamped copy of the current progression in the world directory.
 
 ## Building

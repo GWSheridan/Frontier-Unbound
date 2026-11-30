@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-alpha.75
+
+- Added optional Just Enough Items integration for Minecraft 26.3 on Fabric and NeoForge. Each Frontier Nexus tier has a guide in JEI's Information tab alongside its normal crafting recipe.
+
 ## 0.1.0-alpha.74
 
 - Added named difficulty presets from datapacks. The setup screen shows each preset's multiplier and estimate, and the Dashboard shows the active preset's name.

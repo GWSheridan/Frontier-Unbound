@@ -4,6 +4,21 @@ sourceSets.main.java.srcDirs(
 )
 sourceSets.main.resources.srcDir(rootProject.file('common/src/main/resources'))
 
+if (project.name in ['fabric', 'neoforge']) {
+    sourceSets.main.java.srcDir(rootProject.file('common/src/jei/java'))
+    repositories {
+        exclusiveContent {
+            forRepository {
+                maven { url = 'https://maven.blamejared.com/' }
+            }
+            filter { includeGroup 'mezz.jei' }
+        }
+    }
+    dependencies {
+        compileOnly("mezz.jei:jei-${minecraft_version}-${project.name}-api:${jei_version}")
+    }
+}
+
 def releaseMetadata = [
     mod_version: mod_version, minecraft_version: minecraft_version,
     neo_version: neo_version, forge_version: forge_version,

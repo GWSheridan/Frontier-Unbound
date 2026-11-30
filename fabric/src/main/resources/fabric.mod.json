@@ -9,7 +9,8 @@
   "environment": "*",
   "entrypoints": {
     "main": ["io.github.gwsheridan.frontierunbound.fabric.FabricEntrypoint"],
-    "client": ["io.github.gwsheridan.frontierunbound.fabric.FabricClientEntrypoint"]
+    "client": ["io.github.gwsheridan.frontierunbound.fabric.FabricClientEntrypoint"],
+    "jei_mod_plugin": ["io.github.gwsheridan.frontierunbound.compat.FrontierJeiPlugin"]
   },
   "mixins": ["frontierunbound.mixins.json"],
   "depends": {
