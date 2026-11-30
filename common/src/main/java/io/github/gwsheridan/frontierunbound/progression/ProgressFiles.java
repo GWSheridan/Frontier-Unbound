@@ -5,8 +5,10 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.Strictness;
 import com.google.gson.TypeAdapter;
 import com.google.gson.stream.JsonReader;
+import com.google.gson.stream.JsonToken;
 import com.google.gson.stream.JsonWriter;
 import io.github.gwsheridan.frontierunbound.progression.FrontierSettings.ExpansionMode;
+import io.github.gwsheridan.frontierunbound.progression.FrontierSettings.Milestone;
 import java.io.IOException;
 import java.io.Reader;
 import java.nio.ByteBuffer;
@@ -16,6 +18,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -49,6 +54,62 @@ public final class ProgressFiles {
 
     public static FrontierSettings readSettings(Reader reader) throws IOException {
         return read(reader, FrontierSettings.class);
+    }
+
+    public static List<Milestone> readCampaign(Reader reader) throws IOException {
+        var json = new JsonReader(reader);
+        json.setStrictness(Strictness.STRICT);
+        var milestones = new ArrayList<Milestone>();
+        try {
+            json.beginArray();
+            while (json.hasNext()) {
+                if (milestones.size() >= 1000) {
+                    throw new IllegalArgumentException("Expected at most 1000 milestones");
+                }
+                milestones.add(readCampaignMilestone(json));
+            }
+            json.endArray();
+            if (json.peek() != JsonToken.END_DOCUMENT) {
+                throw new IllegalArgumentException("Expected one array of milestones");
+            }
+            return FrontierSettings.validatedMilestones(milestones);
+        } catch (IOException | IllegalArgumentException | IllegalStateException e) {
+            throw new IOException("Invalid campaign at " + json.getPath() + ". " + e.getMessage(), e);
+        }
+    }
+
+    private static Milestone readCampaignMilestone(JsonReader json) throws IOException {
+        Long xp = null;
+        Integer width = null;
+        String stage = null;
+        String name = null;
+        var fields = new HashSet<String>();
+        json.beginObject();
+        while (json.hasNext()) {
+            String field = json.nextName();
+            if (!fields.add(field)) {
+                throw new IllegalArgumentException("Duplicate campaign field " + field);
+            }
+            switch (field) {
+                case "xp" -> xp = Long.parseLong(readCampaignValue(json, JsonToken.NUMBER, field));
+                case "width" -> width = Integer.parseInt(readCampaignValue(json, JsonToken.NUMBER, field));
+                case "stage" -> stage = readCampaignValue(json, JsonToken.STRING, field);
+                case "name" -> name = readCampaignValue(json, JsonToken.STRING, field);
+                default -> throw new IllegalArgumentException("Unknown campaign field " + field);
+            }
+        }
+        json.endObject();
+        if (xp == null || width == null) {
+            throw new IllegalArgumentException("Each milestone needs xp and width");
+        }
+        return new Milestone(xp, width, stage, name);
+    }
+
+    private static String readCampaignValue(JsonReader json, JsonToken type, String field) throws IOException {
+        if (json.peek() != type) {
+            throw new IllegalArgumentException("Invalid value for " + field);
+        }
+        return json.nextString();
     }
 
     public static void writeSettings(Path path, FrontierSettings settings) throws IOException {

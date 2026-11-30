@@ -1,0 +1,6 @@
+[
+  {"xp": 0, "width": 1, "stage": "trailhead", "name": "Trailhead"},
+  {"xp": 4, "width": 3},
+  {"xp": 24, "width": 11, "stage": "waystation", "name": "Waystation"},
+  {"xp": 96, "width": 48, "stage": "high_frontier", "name": "High Frontier"}
+]

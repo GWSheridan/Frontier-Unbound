@@ -44,6 +44,8 @@ Reward rules match in file order. A selector can be an exact registry ID, `#name
 
 Datapacks can set base mining FXP for exact block IDs. Install the [example block reward pack](examples/datapacks/frontier-block-rewards), use `/reload`, then check `/frontier admin rewards`. [Block reward datapacks guide](https://github.com/GWSheridan/Frontier-Unbound/wiki/Block-reward-datapacks)
 
+Datapacks can define the stages and expansion milestones saved when a world activates Frontier. Enable the [example campaign](examples/datapacks/frontier-campaign) during world creation or before activating an existing world. [Campaign datapacks guide](https://github.com/GWSheridan/Frontier-Unbound/wiki/Campaign-datapacks)
+
 `/frontier admin export` writes the current settings snapshot. `/frontier admin backup` creates a timestamped copy of the current progression in the world directory.
 
 ## Building

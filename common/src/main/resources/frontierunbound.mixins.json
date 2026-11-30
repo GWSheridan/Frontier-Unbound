@@ -27,6 +27,7 @@
     "PlayerSpawnFinderMixin",
     "PortalForcerMixin",
     "RecipeCraftedTriggerMixin",
+    "ReloadableServerResourcesMixin",
     "ServerPlayerDamageMixin",
     "ServerPlayerGameModeMixin",
     "ServerPlayerTeleportMixin",

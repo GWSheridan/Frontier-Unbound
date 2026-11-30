@@ -290,9 +290,11 @@ public final class FrontierCommands {
 
     private static int validate(CommandSourceStack source) throws CommandSyntaxException {
         try {
-            var settings = FrontierServer.readSettings();
+            var campaign = CampaignDatapack.load(source.getServer().getResourceManager());
+            var settings = campaign.apply(FrontierServer.readSettings());
+            String pack = campaign.source() == null ? "" : " Campaign from " + campaign.source() + ".";
             return say(source, "Frontier settings are valid. " + settings.milestones().size()
-                + " milestones, " + settings.rewards().size() + " reward rules.");
+                + " milestones, " + settings.rewards().size() + " reward rules." + pack);
         } catch (IOException e) {
             throw ERROR.create(e.getCause() == null ? e.getMessage() : e.getCause().getMessage());
         }

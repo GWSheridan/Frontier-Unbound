@@ -26,6 +26,65 @@ class ProgressionTest {
     @TempDir Path directory;
 
     @Test
+    void datapackCampaignStagesCarryThroughActivationSaveAndPrestige() throws IOException {
+        var stages = ProgressFiles.readCampaign(new StringReader("""
+            [
+              {"xp":0,"width":1,"stage":"trailhead","name":"Trailhead"},
+              {"xp":4,"width":3},
+              {"xp":24,"width":11,"stage":"waystation","name":"Waystation"},
+              {"xp":96,"width":48,"stage":"high_frontier","name":"High Frontier"}
+            ]
+            """));
+        var preset = defaults().withDifficulty(Difficulty.NORMAL);
+        var settings = preset.withMilestones(stages);
+        assertEquals(preset.rewards(), settings.rewards());
+        assertEquals(preset.prestige(), settings.prestige());
+        var world = start(settings);
+        var player = UUID.randomUUID();
+        assertEquals("Trailhead", world.stage().name());
+        world.award(player, 4);
+        assertEquals("Trailhead", world.stage().name());
+        assertEquals(3, world.width());
+        world.award(player, 20);
+        assertEquals("Waystation", world.stage().name());
+        assertEquals(11, world.width());
+        assertEquals(PrestigeProgress.Status.NEEDS_UNBOUND, world.prestige(player).status());
+
+        Path save = directory.resolve("campaign.json");
+        ProgressFiles.writeWorld(save, world);
+        var restored = ProgressFiles.readWorld(save);
+        assertEquals(stages, restored.settings().milestones());
+        assertEquals("Waystation", restored.stage().name());
+        restored.award(player, 72);
+        assertEquals("High Frontier", restored.stage().name());
+        assertEquals(48, restored.width());
+        assertTrue(restored.completed());
+        restored.award(player, 1);
+        assertEquals(1, restored.prestige(player).earned());
+    }
+
+    @Test
+    void invalidCampaignsFailBeforeSettingsAreApplied() {
+        String first = "{\"xp\":0,\"width\":1,\"stage\":\"start\",\"name\":\"Start\"}";
+        String last = "{\"xp\":10,\"width\":3,\"stage\":\"end\",\"name\":\"End\"}";
+        assertThrows(IOException.class, () -> ProgressFiles.readCampaign(new StringReader("[]")));
+        assertThrows(IOException.class, () -> ProgressFiles.readCampaign(new StringReader(
+            "[" + first.replace("\"xp\":0,", "") + "," + last + "]")));
+        assertThrows(IOException.class, () -> ProgressFiles.readCampaign(new StringReader(
+            "[" + first + "," + last.replace("\"xp\":10", "\"xp\":\"10\"") + "]")));
+        assertThrows(IOException.class, () -> ProgressFiles.readCampaign(new StringReader(
+            "[" + first + "," + last.replace("\"xp\":10", "\"xp\":0") + "]")));
+        assertThrows(IOException.class, () -> ProgressFiles.readCampaign(new StringReader(
+            "[" + first + "," + last.replace("\"width\":3", "\"width\":1") + "]")));
+        assertThrows(IOException.class, () -> ProgressFiles.readCampaign(new StringReader(
+            "[" + first + "," + last.replace("\"end\"", "\"start\"") + "]")));
+        assertThrows(IOException.class, () -> ProgressFiles.readCampaign(new StringReader(
+            "[" + first + ",{\"xp\":10,\"width\":3}]")));
+        assertThrows(IOException.class, () -> ProgressFiles.readCampaign(new StringReader(
+            "[" + first + "," + last.replace("\"width\":3", "\"width\":3,\"width\":4") + "]")));
+    }
+
+    @Test
     void worldExplorerIsPersonalAndPreservesWorldStateAcrossClaimAndReload() throws IOException {
         var world = start(defaults().withDifficulty(Difficulty.NORMAL).withExpansionMode(FrontierSettings.ExpansionMode.CHUNK));
         var alex = UUID.randomUUID();

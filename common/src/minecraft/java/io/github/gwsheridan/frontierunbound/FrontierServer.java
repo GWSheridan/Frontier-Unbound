@@ -292,7 +292,8 @@ public final class FrontierServer {
     private FrontierSettings readActivationSettings() throws IOException {
         FrontierSettings base = readSettings();
         Path setup = worldSetupFile(server.getWorldPath(LevelResource.DATA));
-        return Files.notExists(setup) ? base : base.applyWorldSetup(ProgressFiles.readSettings(setup));
+        var settings = Files.notExists(setup) ? base : base.applyWorldSetup(ProgressFiles.readSettings(setup));
+        return CampaignDatapack.load(server.getResourceManager()).apply(settings);
     }
 
     public Path writePreset() throws IOException {
@@ -300,7 +301,7 @@ public final class FrontierServer {
             throw new IOException(loadError);
         }
         Path output = save.resolveSibling("exported-settings.json");
-        ProgressFiles.writeSettings(output, progress == null ? readSettings() : progress.settings());
+        ProgressFiles.writeSettings(output, progress == null ? readActivationSettings() : progress.settings());
         return server.getWorldPath(LevelResource.ROOT).relativize(output);
     }
 

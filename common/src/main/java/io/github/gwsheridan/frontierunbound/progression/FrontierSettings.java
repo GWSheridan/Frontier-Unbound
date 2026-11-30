@@ -45,10 +45,17 @@ public record FrontierSettings(int version, Difficulty difficulty, BigDecimal cu
             || animationTicks < 0 || animationTicks > 1200) {
             throw new IllegalArgumentException("Invalid border widths or animation duration");
         }
-        milestones = List.copyOf(Objects.requireNonNull(milestones, "milestones"));
+        milestones = validatedMilestones(milestones);
         rewards = List.copyOf(Objects.requireNonNull(rewards, "rewards"));
-        if (milestones.size() < 2 || milestones.size() > 1000 || rewards.size() > 10000) {
-            throw new IllegalArgumentException("Expected 2–1000 milestones and at most 10000 reward rules");
+        if (rewards.size() > 10000) {
+            throw new IllegalArgumentException("Expected at most 10000 reward rules");
+        }
+    }
+
+    static List<Milestone> validatedMilestones(List<Milestone> milestones) {
+        milestones = List.copyOf(Objects.requireNonNull(milestones, "milestones"));
+        if (milestones.size() < 2 || milestones.size() > 1000) {
+            throw new IllegalArgumentException("Expected 2–1000 milestones");
         }
         Milestone origin = milestones.getFirst();
         if (origin.xp != 0 || origin.width != 1 || origin.stage == null || milestones.getLast().stage == null) {
@@ -65,6 +72,7 @@ public record FrontierSettings(int version, Difficulty difficulty, BigDecimal cu
             xp = milestone.xp;
             width = milestone.width;
         }
+        return milestones;
     }
 
     public FrontierSettings(int version, Difficulty difficulty, BigDecimal customMultiplier, LockMode difficultyLock,
@@ -129,6 +137,15 @@ public record FrontierSettings(int version, Difficulty difficulty, BigDecimal cu
     public FrontierSettings withDifficulty(Difficulty selected) {
         return new FrontierSettings(version, selected, customMultiplier, difficultyLock, startingWidth,
             maximumWidth, animationTicks, starterKit, milestones, rewards, expansionMode, chunkRules, dimensions,
+            surveyUpgrade, upgrades, furnaceRewards, advancementRewards, worldChallenges, siege, prestige);
+    }
+
+    public FrontierSettings withMilestones(List<Milestone> value) {
+        if (milestones.equals(value)) {
+            return this;
+        }
+        return new FrontierSettings(version, difficulty, customMultiplier, difficultyLock, startingWidth,
+            maximumWidth, animationTicks, starterKit, value, rewards, expansionMode, chunkRules, dimensions,
             surveyUpgrade, upgrades, furnaceRewards, advancementRewards, worldChallenges, siege, prestige);
     }
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-alpha.69
+
+- Added datapack campaigns for named stages and territory milestones. World setup previews the datapack goal, and activation saves the campaign alongside the world's settings.
+- Invalid campaign definitions block new activation with a validation message. Active worlds continue using their saved milestones through pack changes and reloads.
+
 ## 0.1.0-alpha.68
 
 - Added datapack-defined base mining FXP for exact vanilla and modded block IDs, with an example pack and `/frontier admin rewards` for checking the active rules.
