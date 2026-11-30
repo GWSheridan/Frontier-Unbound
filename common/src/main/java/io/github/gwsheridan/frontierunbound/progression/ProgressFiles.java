@@ -169,6 +169,43 @@ public final class ProgressFiles {
         return requires;
     }
 
+    public static CustomWorldChallenge readDatapackChallenge(String id, Reader reader) throws IOException {
+        var json = new JsonReader(reader);
+        json.setStrictness(Strictness.STRICT);
+        var fields = new HashSet<String>();
+        String name = null;
+        String description = null;
+        CustomWorldChallenge.Trigger trigger = null;
+        String entry = null;
+        Integer target = null;
+        Integer xp = null;
+        try {
+            json.beginObject();
+            while (json.hasNext()) {
+                String field = json.nextName();
+                if (!fields.add(field)) {
+                    throw new IllegalArgumentException("Duplicate challenge field " + field);
+                }
+                switch (field) {
+                    case "name" -> name = readValue(json, JsonToken.STRING, field);
+                    case "description" -> description = readValue(json, JsonToken.STRING, field);
+                    case "trigger" -> trigger = CustomWorldChallenge.Trigger.valueOf(readValue(json, JsonToken.STRING, field));
+                    case "entry" -> entry = readValue(json, JsonToken.STRING, field);
+                    case "target" -> target = Integer.parseInt(readValue(json, JsonToken.NUMBER, field));
+                    case "xp" -> xp = Integer.parseInt(readValue(json, JsonToken.NUMBER, field));
+                    default -> throw new IllegalArgumentException("Unknown challenge field " + field);
+                }
+            }
+            json.endObject();
+            if (json.peek() != JsonToken.END_DOCUMENT || target == null || xp == null) {
+                throw new IllegalArgumentException("Expected one challenge object with target and xp");
+            }
+            return new CustomWorldChallenge(id, name, description, trigger, entry, new WorldChallenge.Rule(target, xp));
+        } catch (IOException | IllegalArgumentException | IllegalStateException | NullPointerException e) {
+            throw new IOException("Invalid challenge at " + json.getPath() + ". " + e.getMessage(), e);
+        }
+    }
+
     public static void writeSettings(Path path, FrontierSettings settings) throws IOException {
         write(path, settings);
     }

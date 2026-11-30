@@ -48,6 +48,8 @@ Datapacks can define the stages and expansion milestones saved when a world acti
 
 Datapacks can add Nexus upgrades that use Frontier's existing effects and purchase rules. Enable the [example Nexus upgrade](examples/datapacks/frontier-upgrades) before activating a world. [Nexus upgrade datapacks guide](https://github.com/GWSheridan/Frontier-Unbound/wiki/Nexus-upgrade-datapacks)
 
+Datapacks can add shared world challenges for natural Overworld mining and player-credited mob kills. Enable the [example challenges pack](examples/datapacks/frontier-challenges) before activating a world. [World challenge datapacks guide](https://github.com/GWSheridan/Frontier-Unbound/wiki/World-challenge-datapacks)
+
 `/frontier admin export` writes the current settings snapshot. `/frontier admin backup` creates a timestamped copy of the current progression in the world directory.
 
 ## Building

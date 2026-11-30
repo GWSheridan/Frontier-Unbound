@@ -1,0 +1,8 @@
+{
+  "name": "Calcite Collection",
+  "description": "Mine 4 natural Overworld calcite blocks.",
+  "trigger": "MINE_BLOCK",
+  "entry": "minecraft:calcite",
+  "target": 4,
+  "xp": 35
+}

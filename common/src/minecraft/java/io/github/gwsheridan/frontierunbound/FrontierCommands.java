@@ -295,8 +295,9 @@ public final class FrontierCommands {
             var settings = datapacks.apply(FrontierServer.readSettings());
             String pack = campaign.source() == null ? "" : " Campaign from " + campaign.source() + ".";
             String upgrades = datapacks.upgradeCount() == 0 ? "" : " Datapack upgrades: " + datapacks.upgradeCount() + ".";
+            String challenges = datapacks.challengeCount() == 0 ? "" : " Datapack challenges: " + datapacks.challengeCount() + ".";
             return say(source, "Frontier settings are valid. " + settings.milestones().size()
-                + " milestones, " + settings.rewards().size() + " reward rules." + pack + upgrades);
+                + " milestones, " + settings.rewards().size() + " reward rules." + pack + upgrades + challenges);
         } catch (IOException e) {
             throw ERROR.create(e.getCause() == null ? e.getMessage() : e.getCause().getMessage());
         }

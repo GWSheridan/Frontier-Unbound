@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-alpha.71
+
+- Added datapack-defined world challenges for natural Overworld mining and player-credited Overworld kills. Custom entries appear after the bundled challenges and grant shared rewards once.
+- Definitions and counters are saved with the world. The example pack adds Calcite Collection and Night Watch.
+
 ## 0.1.0-alpha.70
 
 - Added datapack-defined Nexus upgrades that use Frontier's existing effects, prices, tier requirements, and prerequisites. The example pack adds Quarry Charter to the Mining branch.

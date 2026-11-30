@@ -19,9 +19,13 @@ public final class FrontierNotice {
     }
 
     public static Component challengeCompleted(WorldChallenge challenge, long reward) {
+        return challengeCompleted(Component.translatable("frontierunbound.challenge." + challenge.id() + ".title"), reward);
+    }
+
+    public static Component challengeCompleted(Component title, long reward) {
         return message(reward > 0 ? Component.translatable("frontierunbound.challenge.notice_reward", reward)
                 : Component.translatable("frontierunbound.challenge.notice_complete"),
-            Component.translatable("frontierunbound.challenge." + challenge.id() + ".title"));
+            title);
     }
 
     public static Component dimensionExpanded(String dimension, int width) {

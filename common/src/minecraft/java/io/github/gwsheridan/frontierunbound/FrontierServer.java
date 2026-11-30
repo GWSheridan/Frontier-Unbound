@@ -2,6 +2,7 @@ package io.github.gwsheridan.frontierunbound;
 
 import io.github.gwsheridan.frontierunbound.progression.ChunkCell;
 import io.github.gwsheridan.frontierunbound.progression.CompetitiveProgress;
+import io.github.gwsheridan.frontierunbound.progression.CustomWorldChallenge.Trigger;
 import io.github.gwsheridan.frontierunbound.progression.HybridProgress.Reward;
 import io.github.gwsheridan.frontierunbound.progression.Difficulty;
 import io.github.gwsheridan.frontierunbound.progression.DimensionRules;
@@ -853,7 +854,7 @@ public final class FrontierServer {
             .toList();
         return new FrontierDashboardPayload(overview, progress.contribution(player.getUUID()), travel.overview(progress),
             upgrades, null, progress.settings().furnaceRewards().dailyCap(),
-            progress.furnaceRemaining(server.overworld().getGameTime()), progress.challenges(),
+            progress.furnaceRemaining(server.overworld().getGameTime()), progress.challenges(), progress.customChallenges(),
             progress.teams().view(player.getUUID(), progress.settings()),
             progress.individual().view(player.getUUID(), progress.settings()),
             progress.competitive().view(player.getUUID(), progress), progress.hybrid().view(player.getUUID()),
@@ -925,13 +926,28 @@ public final class FrontierServer {
             return;
         }
         datapackBlockRewards.refresh(server.getResourceManager());
-        boolean tracked = (level == server.overworld() && (state.is(CHALLENGE_ORES) || state.is(Blocks.CLAY)))
+        boolean tracked = (level == server.overworld() && (state.is(CHALLENGE_ORES) || state.is(Blocks.CLAY)
+            || tracksChallengePlacement(state)))
             || (level.dimension() == Level.NETHER && (state.is(CHALLENGE_NETHER_ORES) || state.is(Blocks.GLOWSTONE)))
             || datapackBlockRewards.reward(state.getBlock()) != null
             || savedBlockReward(Activity.MINE, level, state) > 0;
         if (tracked && progress.trackPlacement(level.dimension().identifier().toString(), pos.asLong())) {
             dirty = true;
         }
+    }
+
+    private boolean tracksChallengePlacement(BlockState state) {
+        if (progress.settings().customChallenges().isEmpty()) {
+            return false;
+        }
+        String entry = BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString();
+        for (var definition : progress.settings().customChallenges()) {
+            if (definition.trigger() == Trigger.MINE_BLOCK && definition.entry().equals(entry)
+                && progress.challengeCount(definition.id()) < definition.rule().target()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public void built(ServerPlayer player, BlockPos pos, BlockState state, Item item) {
@@ -1240,6 +1256,11 @@ public final class FrontierServer {
             }
         }
         if (level == server.overworld()) {
+            if (!progress.settings().customChallenges().isEmpty() && !harvested && !placed && snapshot.correctTool()
+                && permitsInteraction(player, level, pos)
+                && permitsReach(progress, player, player.getX(), player.getZ())) {
+                recordCustomChallenges(Trigger.MINE_BLOCK, BuiltInRegistries.BLOCK.getKey(oldState.getBlock()).toString());
+            }
             if (harvested) {
                 recordChallenge(WorldChallenge.CROPS);
             } else if (oldState.is(Blocks.COCOA) && oldState.getValue(CocoaBlock.AGE) == CocoaBlock.MAX_AGE) {
@@ -1280,14 +1301,28 @@ public final class FrontierServer {
     }
 
     private void challengeRecorded(WorldChallenge challenge) {
+        challengeRecorded(progress.challengeCount(challenge), challenge.rule(progress.settings()),
+            Component.translatable("frontierunbound.challenge." + challenge.id() + ".title"));
+    }
+
+    private void recordCustomChallenges(Trigger trigger, String entry) {
+        for (var definition : progress.settings().customChallenges()) {
+            if (definition.trigger() == trigger && definition.entry().equals(entry)
+                && progress.recordCustomChallenge(definition.id())) {
+                challengeRecorded(progress.challengeCount(definition.id()), definition.rule(),
+                    Component.translatableWithFallback("frontierunbound.challenge.custom_title", "%s", definition.name()));
+            }
+        }
+    }
+
+    private void challengeRecorded(int count, WorldChallenge.Rule rule, Component title) {
         dirty = true;
-        var rule = challenge.rule(progress.settings());
-        if (progress.challengeCount(challenge) != rule.target()) {
+        if (count != rule.target()) {
             return;
         }
         long credited = rule.xp() > 0 ? awardWorld(() -> progress.award(null, rule.xp())) : 0;
         flush();
-        var message = FrontierNotice.challengeCompleted(challenge, credited);
+        var message = FrontierNotice.challengeCompleted(title, credited);
         server.getPlayerList().getPlayers().forEach(player -> player.sendOverlayMessage(message));
     }
 
@@ -1487,6 +1522,11 @@ public final class FrontierServer {
         boolean sameLevel = entity.level() == player.level();
         long upgraded = sameLevel ? upgradedReward(player.level(), Activity.KILL, xp) : xp;
         award(player, upgraded);
+        if (!progress.settings().customChallenges().isEmpty() && sameLevel && entity.level() == server.overworld()
+            && permitsInteraction(player, player.level(), entity.blockPosition())
+            && permitsReach(progress, player, player.getX(), player.getZ())) {
+            recordCustomChallenges(Trigger.KILL_ENTITY, BuiltInRegistries.ENTITY_TYPE.getKey(type).toString());
+        }
         if (sameLevel && entity.level() == server.overworld() && entity instanceof Enemy) {
             recordChallenge(WorldChallenge.HOSTILES);
             if (type == EntityTypes.WITHER) {

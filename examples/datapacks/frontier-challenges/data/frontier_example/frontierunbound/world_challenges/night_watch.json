@@ -1,0 +1,8 @@
+{
+  "name": "Night Watch",
+  "description": "Defeat 3 Overworld zombies.",
+  "trigger": "KILL_ENTITY",
+  "entry": "minecraft:zombie",
+  "target": 3,
+  "xp": 45
+}

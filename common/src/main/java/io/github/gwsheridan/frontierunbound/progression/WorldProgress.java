@@ -141,7 +141,7 @@ public final class WorldProgress {
         this.challengeCounts = new HashMap<>();
         if (challengeCounts != null) {
             challengeCounts.forEach((id, count) -> {
-                var rule = settings.worldChallenges().get(id);
+                var rule = settings.challengeRule(id);
                 if (rule == null || count == null || count <= 0 || count > rule.target()) {
                     throw new IllegalArgumentException("Invalid saved world challenge " + id);
                 }
@@ -748,13 +748,23 @@ public final class WorldProgress {
     }
 
     public int challengeCount(WorldChallenge challenge) {
-        return challengeCounts.getOrDefault(challenge.id(), 0);
+        return challengeCount(challenge.id());
+    }
+
+    public int challengeCount(String id) {
+        return challengeCounts.getOrDefault(id, 0);
     }
 
     public List<WorldChallenge.Status> challenges() {
         return WorldChallenge.CATALOG.stream()
             .filter(challenge -> challenge.rule(settings).target() > 0)
             .map(challenge -> new WorldChallenge.Status(challenge, challengeCount(challenge), challenge.rule(settings)))
+            .toList();
+    }
+
+    public List<CustomWorldChallenge.Status> customChallenges() {
+        return settings.customChallenges().stream()
+            .map(challenge -> new CustomWorldChallenge.Status(challenge, challengeCount(challenge.id())))
             .toList();
     }
 
@@ -803,11 +813,23 @@ public final class WorldProgress {
     }
 
     private boolean incrementChallenge(WorldChallenge challenge) {
-        int count = challengeCount(challenge);
-        if (count >= challenge.rule(settings).target()) {
+        return incrementChallenge(challenge.id(), challenge.rule(settings));
+    }
+
+    public boolean recordCustomChallenge(String id) {
+        var rule = id == null || id.indexOf(':') < 0 ? null : settings.challengeRule(id);
+        if (rule == null) {
+            throw new IllegalArgumentException("Unknown custom world challenge " + id);
+        }
+        return incrementChallenge(id, rule);
+    }
+
+    private boolean incrementChallenge(String id, WorldChallenge.Rule rule) {
+        int count = challengeCount(id);
+        if (count >= rule.target()) {
             return false;
         }
-        challengeCounts.put(challenge.id(), count + 1);
+        challengeCounts.put(id, count + 1);
         return true;
     }
 

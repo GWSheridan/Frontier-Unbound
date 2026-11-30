@@ -26,6 +26,56 @@ class ProgressionTest {
     @TempDir Path directory;
 
     @Test
+    void customWorldChallengeDefinitionsAndCountersSurviveSaveAndCopies() throws IOException {
+        String id = "frontier_example:calcite_collection";
+        var definition = ProgressFiles.readDatapackChallenge(id, new StringReader("""
+            {"name":"Calcite Collection","description":"Mine natural calcite.","trigger":"MINE_BLOCK",
+             "entry":"minecraft:calcite","target":2,"xp":35}
+            """));
+        var settings = defaults().withAdditionalChallenges(List.of(definition))
+            .withDifficulty(Difficulty.NORMAL).withExpansionMode(FrontierSettings.ExpansionMode.CLASSIC);
+        assertEquals(settings, settings.withAdditionalChallenges(List.of(definition)));
+        var world = start(settings);
+        assertEquals(50, world.challenges().size());
+        assertEquals(List.of(new CustomWorldChallenge.Status(definition, 0)), world.customChallenges());
+        assertTrue(world.recordChallenge(WorldChallenge.CROPS));
+        assertTrue(world.recordCustomChallenge(id));
+        world = world.withHybridMode(true);
+        assertEquals(1, world.challengeCount(WorldChallenge.CROPS));
+        assertEquals(1, world.challengeCount(id));
+
+        Path save = directory.resolve("custom-challenge.json");
+        ProgressFiles.writeWorld(save, world);
+        var restored = ProgressFiles.readWorld(save);
+        assertEquals(definition, restored.settings().customChallenges().getFirst());
+        assertTrue(restored.recordCustomChallenge(id));
+        assertFalse(restored.recordCustomChallenge(id));
+        assertEquals(List.of(new CustomWorldChallenge.Status(definition, 2)), restored.customChallenges());
+        assertThrows(IllegalArgumentException.class, () -> restored.recordCustomChallenge(WorldChallenge.CROPS.id()));
+    }
+
+    @Test
+    void invalidCustomChallengesFailBeforeSettingsAreChanged() throws IOException {
+        String id = "frontier_example:night_watch";
+        String rule = """
+            {"name":"Night Watch","description":"Defeat zombies.","trigger":"KILL_ENTITY",
+             "entry":"minecraft:zombie","target":3,"xp":45}
+            """;
+        assertThrows(IOException.class, () -> ProgressFiles.readDatapackChallenge(id,
+            new StringReader(rule.replace("\"target\":3", "\"target\":0"))));
+        assertThrows(IOException.class, () -> ProgressFiles.readDatapackChallenge(id,
+            new StringReader(rule.replace("\"xp\":45", "\"xp\":\"45\""))));
+        assertThrows(IOException.class, () -> ProgressFiles.readDatapackChallenge(id,
+            new StringReader(rule.replace("minecraft:zombie", "#minecraft:zombie"))));
+        assertThrows(IOException.class, () -> ProgressFiles.readDatapackChallenge(id,
+            new StringReader(rule.replace("KILL_ENTITY", "UNKNOWN_TRIGGER"))));
+        var definition = ProgressFiles.readDatapackChallenge(id, new StringReader(rule));
+        var conflict = ProgressFiles.readDatapackChallenge(id, new StringReader(rule.replace("45", "60")));
+        assertThrows(IllegalArgumentException.class,
+            () -> defaults().withAdditionalChallenges(List.of(definition, conflict)));
+    }
+
+    @Test
     void datapackUpgradeUsesTheNormalPurchaseRulesAndSurvivesSaveReload() throws IOException {
         String id = "frontier_example:quarry_charter";
         var upgrade = ProgressFiles.readDatapackUpgrade(id, new StringReader("""

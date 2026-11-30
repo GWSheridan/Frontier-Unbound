@@ -17,6 +17,7 @@ import io.github.gwsheridan.frontierunbound.progression.IndividualProgress;
 import io.github.gwsheridan.frontierunbound.progression.HybridProgress;
 import io.github.gwsheridan.frontierunbound.progression.PrestigeProgress;
 import io.github.gwsheridan.frontierunbound.progression.UpgradeDefinition;
+import io.github.gwsheridan.frontierunbound.progression.CustomWorldChallenge;
 import io.github.gwsheridan.frontierunbound.progression.WorldChallenge;
 import io.netty.handler.codec.DecoderException;
 import java.util.HashSet;
@@ -29,20 +30,22 @@ import net.minecraft.resources.Identifier;
 
 public record FrontierDashboardPayload(ProgressOverview overview, long contribution, List<DimensionOverview> dimensions,
                                        List<UpgradeOption> upgrades, NexusTier openNexus, int furnaceCap, int furnaceRemaining,
-                                       List<WorldChallenge.Status> challenges, TeamLedger.View team,
+                                       List<WorldChallenge.Status> challenges, List<CustomWorldChallenge.Status> customChallenges,
+                                       TeamLedger.View team,
                                        IndividualProgress.View individual, CompetitiveProgress.View competition,
                                        HybridProgress.View hybrid, PrestigeProgress.View prestige)
     implements CustomPacketPayload {
     public static final Type<FrontierDashboardPayload> TYPE =
-        new Type<>(Identifier.fromNamespaceAndPath(FrontierServer.MOD_ID, "dashboard_v31"));
+        new Type<>(Identifier.fromNamespaceAndPath(FrontierServer.MOD_ID, "dashboard_v32"));
     public static final StreamCodec<RegistryFriendlyByteBuf, FrontierDashboardPayload> CODEC =
         StreamCodec.of((buffer, value) -> value.write(buffer), FrontierDashboardPayload::read);
     public static final FrontierDashboardPayload INACTIVE =
-        new FrontierDashboardPayload(null, 0, List.of(), List.of(), null, 0, 0, List.of(), null, null, null, null, null);
+        new FrontierDashboardPayload(null, 0, List.of(), List.of(), null, 0, 0, List.of(), List.of(),
+            null, null, null, null, null);
 
     public FrontierDashboardPayload openingNexus(NexusTier tier) {
         return new FrontierDashboardPayload(overview, contribution, dimensions, upgrades, tier, furnaceCap,
-            furnaceRemaining, challenges, team, individual, competition, hybrid, prestige);
+            furnaceRemaining, challenges, customChallenges, team, individual, competition, hybrid, prestige);
     }
 
     @Override
@@ -136,6 +139,18 @@ public record FrontierDashboardPayload(ProgressOverview overview, long contribut
             buffer.writeVarInt(status.count());
             buffer.writeVarInt(status.rule().target());
             buffer.writeVarInt(status.rule().xp());
+        }
+        buffer.writeVarInt(customChallenges.size());
+        for (var status : customChallenges) {
+            var definition = status.definition();
+            buffer.writeUtf(definition.id(), CustomWorldChallenge.MAX_ID);
+            buffer.writeUtf(definition.name(), CustomWorldChallenge.MAX_NAME);
+            buffer.writeUtf(definition.description(), CustomWorldChallenge.MAX_DESCRIPTION);
+            buffer.writeEnum(definition.trigger());
+            buffer.writeUtf(definition.entry(), CustomWorldChallenge.MAX_ENTRY);
+            buffer.writeVarInt(definition.rule().target());
+            buffer.writeVarInt(definition.rule().xp());
+            buffer.writeVarInt(status.count());
         }
         buffer.writeBoolean(team != null);
         if (team != null) {
@@ -276,6 +291,7 @@ public record FrontierDashboardPayload(ProgressOverview overview, long contribut
             var rule = new WorldChallenge.Rule(buffer.readVarInt(), buffer.readVarInt());
             challenges.add(new WorldChallenge.Status(challenge, progress, rule));
         }
+        var customChallenges = readCustomChallenges(buffer);
         TeamLedger.View team = buffer.readBoolean() ? readTeam(buffer) : null;
         IndividualProgress.View individual = buffer.readBoolean() ? readIndividual(buffer) : null;
         CompetitiveProgress.View competition = buffer.readBoolean() ? readCompetition(buffer) : null;
@@ -287,7 +303,31 @@ public record FrontierDashboardPayload(ProgressOverview overview, long contribut
             throw new DecoderException("Multiple active Frontier multiplayer modes");
         }
         return new FrontierDashboardPayload(overview, contribution, List.copyOf(dimensions), List.copyOf(upgrades),
-            openNexus, furnaceCap, furnaceRemaining, List.copyOf(challenges), team, individual, competition, hybrid, prestige);
+            openNexus, furnaceCap, furnaceRemaining, List.copyOf(challenges), customChallenges,
+            team, individual, competition, hybrid, prestige);
+    }
+
+    private static List<CustomWorldChallenge.Status> readCustomChallenges(RegistryFriendlyByteBuf buffer) {
+        int size = buffer.readVarInt();
+        if (size < 0 || size > CustomWorldChallenge.MAX_CHALLENGES) {
+            throw new DecoderException("Invalid custom world challenge count");
+        }
+        var challenges = new ArrayList<CustomWorldChallenge.Status>(size);
+        var ids = new HashSet<String>();
+        for (int i = 0; i < size; i++) {
+            String id = buffer.readUtf(CustomWorldChallenge.MAX_ID);
+            if (!ids.add(id)) {
+                throw new DecoderException("Duplicate custom world challenge ID");
+            }
+            String name = buffer.readUtf(CustomWorldChallenge.MAX_NAME);
+            String description = buffer.readUtf(CustomWorldChallenge.MAX_DESCRIPTION);
+            var trigger = buffer.readEnum(CustomWorldChallenge.Trigger.class);
+            String entry = buffer.readUtf(CustomWorldChallenge.MAX_ENTRY);
+            var rule = new WorldChallenge.Rule(buffer.readVarInt(), buffer.readVarInt());
+            var definition = new CustomWorldChallenge(id, name, description, trigger, entry, rule);
+            challenges.add(new CustomWorldChallenge.Status(definition, buffer.readVarInt()));
+        }
+        return List.copyOf(challenges);
     }
 
     private static PrestigeProgress.View readPrestige(RegistryFriendlyByteBuf buffer, long contribution) {

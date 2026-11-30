@@ -1,5 +1,6 @@
 package io.github.gwsheridan.frontierunbound.client;
 
+import io.github.gwsheridan.frontierunbound.progression.CustomWorldChallenge;
 import io.github.gwsheridan.frontierunbound.progression.WorldChallenge;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -57,7 +58,8 @@ final class WorldChallengesScreen extends Screen {
     }
 
     private void updatePager() {
-        int pages = pageCount(challenges().size());
+        var payload = FrontierDashboardClient.latest();
+        int pages = pageCount(payload == null ? 0 : payload.challenges().size() + payload.customChallenges().size());
         page = Math.clamp(page, 0, pages - 1);
         previous.visible = next.visible = pages > 1;
         previous.active = page > 0;
@@ -66,11 +68,6 @@ final class WorldChallengesScreen extends Screen {
 
     private static int pageCount(int size) {
         return Math.max(1, (size + PAGE_SIZE - 1) / PAGE_SIZE);
-    }
-
-    private static List<WorldChallenge.Status> challenges() {
-        var payload = FrontierDashboardClient.latest();
-        return payload == null ? List.of() : payload.challenges();
     }
 
     @Override
@@ -92,34 +89,36 @@ final class WorldChallengesScreen extends Screen {
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float tickDelta) {
         graphics.centeredText(font, title, width / 2, top + 2, GOLD);
         graphics.centeredText(font, label("shared"), width / 2, top + 15, MUTED);
-        var challenges = challenges();
-        if (challenges.isEmpty()) {
+        var payload = FrontierDashboardClient.latest();
+        var challenges = payload == null ? List.<WorldChallenge.Status>of() : payload.challenges();
+        var custom = payload == null ? List.<CustomWorldChallenge.Status>of() : payload.customChallenges();
+        int size = challenges.size() + custom.size();
+        if (size == 0) {
             graphics.centeredText(font, label("empty"), width / 2, top + 90, TEXT);
         } else {
-            int pages = pageCount(challenges.size());
+            int pages = pageCount(size);
             if (pages > 1) {
                 var number = label("page", page + 1, pages);
                 graphics.text(font, number, left + panelWidth - font.width(number), top + 15, MUTED);
             }
             int start = page * PAGE_SIZE;
-            for (int i = start; i < Math.min(start + PAGE_SIZE, challenges.size()); i++) {
+            for (int i = start; i < Math.min(start + PAGE_SIZE, size); i++) {
                 int y = top + 28 + (i - start) * ROW_HEIGHT;
-                var status = challenges.get(i);
-                drawChallenge(graphics, y, status);
-                if (mouseX >= left && mouseX < left + panelWidth && mouseY >= y && mouseY < y + ROW_HEIGHT - 3) {
-                    if (status.challenge() == WorldChallenge.WORKSHOPS) {
-                        var workstations = WorldChallenge.WORKSTATION_IDS.stream()
-                            .<Component>map(id -> Component.translatable("block." + id.replace(':', '.')))
-                            .toList();
-                        graphics.setComponentTooltipForNextFrame(font, workstations, mouseX, mouseY);
-                    } else if (status.challenge() == WorldChallenge.WAYSTONES) {
-                        graphics.setTooltipForNextFrame(label("waystone_network.hint"), mouseX, mouseY);
-                    } else if (status.challenge() == WorldChallenge.LAMPS) {
-                        graphics.setTooltipForNextFrame(label("lamp_network.hint"), mouseX, mouseY);
-                    } else if (status.challenge() == WorldChallenge.BRIDGES) {
-                        graphics.setTooltipForNextFrame(label("bridge_crew.hint"), mouseX, mouseY);
-                    } else if (status.challenge() == WorldChallenge.COPPER_SEAL) {
-                        graphics.setTooltipForNextFrame(label("copper_seal.hint"), mouseX, mouseY);
+                boolean hovered = mouseX >= left && mouseX < left + panelWidth && mouseY >= y && mouseY < y + ROW_HEIGHT - 3;
+                if (i < challenges.size()) {
+                    var status = challenges.get(i);
+                    String key = status.challenge().id();
+                    drawChallenge(graphics, y, label(key + ".title"), label(key + ".description"), status.count(), status.rule());
+                    if (hovered) {
+                        drawHint(graphics, status.challenge(), mouseX, mouseY);
+                    }
+                } else {
+                    var status = custom.get(i - challenges.size());
+                    var definition = status.definition();
+                    var description = Component.literal(definition.description());
+                    drawChallenge(graphics, y, Component.literal(definition.name()), description, status.count(), definition.rule());
+                    if (hovered) {
+                        graphics.setTooltipForNextFrame(description, mouseX, mouseY);
                     }
                 }
             }
@@ -127,21 +126,52 @@ final class WorldChallengesScreen extends Screen {
         super.extractRenderState(graphics, mouseX, mouseY, tickDelta);
     }
 
-    private void drawChallenge(GuiGraphicsExtractor graphics, int y, WorldChallenge.Status status) {
-        var key = status.challenge().id();
+    private void drawHint(GuiGraphicsExtractor graphics, WorldChallenge challenge, int x, int y) {
+        switch (challenge) {
+            case WORKSHOPS -> {
+                var workstations = WorldChallenge.WORKSTATION_IDS.stream()
+                    .<Component>map(id -> Component.translatable("block." + id.replace(':', '.')))
+                    .toList();
+                graphics.setComponentTooltipForNextFrame(font, workstations, x, y);
+            }
+            case WAYSTONES, LAMPS, BRIDGES, COPPER_SEAL ->
+                graphics.setTooltipForNextFrame(label(challenge.id() + ".hint"), x, y);
+            default -> {
+            }
+        }
+    }
+
+    private void drawChallenge(GuiGraphicsExtractor graphics, int y, Component title, Component description,
+                               int progress, WorldChallenge.Rule rule) {
         int x = left + 8;
         int right = left + panelWidth - 8;
-        int color = status.complete() ? COMPLETE : GOLD;
+        boolean complete = progress == rule.target();
+        int color = complete ? COMPLETE : GOLD;
         graphics.fill(left, y, left + panelWidth, y + ROW_HEIGHT - 3, 0xff23362e);
-        graphics.text(font, label(key + ".title"), x, y + 4, color);
-        var count = label("progress", format(status.count()), format(status.rule().target()));
+        var count = label("progress", format(progress), format(rule.target()));
+        drawFitted(graphics, title, x, y + 4, right - x - font.width(count) - 6, color);
         graphics.text(font, count, right - font.width(count), y + 4, color);
-        graphics.text(font, label(key + ".description"), x, y + 15, TEXT);
-        var reward = status.complete()
-            ? (status.rule().xp() > 0 ? label("earned", format(status.rule().xp())) : label("complete"))
-            : (status.rule().xp() > 0 ? label("reward", format(status.rule().xp())) : CommonComponents.EMPTY);
-        graphics.text(font, reward, right - font.width(reward), y + 15, status.complete() ? COMPLETE : MUTED);
-        FrontierProgressHud.bar(graphics, x, y + 26, right - x, (double) status.count() / status.rule().target());
+        var reward = complete
+            ? (rule.xp() > 0 ? label("earned", format(rule.xp())) : label("complete"))
+            : (rule.xp() > 0 ? label("reward", format(rule.xp())) : CommonComponents.EMPTY);
+        drawFitted(graphics, description, x, y + 15, right - x - font.width(reward) - 6, TEXT);
+        graphics.text(font, reward, right - font.width(reward), y + 15, complete ? COMPLETE : MUTED);
+        FrontierProgressHud.bar(graphics, x, y + 26, right - x, (double) progress / rule.target());
+    }
+
+    private void drawFitted(GuiGraphicsExtractor graphics, Component label, int x, int y, int space, int color) {
+        if (space <= 0) {
+            return;
+        }
+        if (font.width(label) <= space) {
+            graphics.text(font, label, x, y, color);
+            return;
+        }
+        int available = space - font.width("…");
+        if (available >= 0) {
+            String clipped = font.plainSubstrByWidth(label.getString(), available) + "…";
+            graphics.text(font, Component.literal(clipped), x, y, color);
+        }
     }
 
     private static Component label(String key, Object... arguments) {
