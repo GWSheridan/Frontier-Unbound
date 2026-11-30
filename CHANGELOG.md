@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-alpha.60
+
+- Added opt-in Hybrid Progression with one shared world territory, personal Hybrid FXP, and contribution statistics.
+- Added three claimable Overworld perks and a Hybrid Dashboard. Reward claims and Hybrid FXP persist across restarts and mode changes.
+
 ## 0.1.0-alpha.59
 
 - Added opt-in Competitive Progression with player and team races, separate saved FXP, and shared ranks for equal unlocked territory.

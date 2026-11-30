@@ -25,6 +25,67 @@ class ProgressionTest {
     @TempDir Path directory;
 
     @Test
+    void hybridSharesWorldGrowthAndSavesOnlyTheClaimingPlayersRewards() throws IOException {
+        var world = start(defaults().withDifficulty(Difficulty.NORMAL));
+        var alex = UUID.randomUUID();
+        var sam = UUID.randomUUID();
+        world.award(alex, 120);
+        world = world.withCompetition(CompetitiveProgress.Format.PLAYERS);
+        world.award(sam, 32);
+        Path save = directory.resolve("hybrid.json");
+        ProgressFiles.writeWorld(save, world);
+        var legacy = com.google.gson.JsonParser.parseString(Files.readString(save)).getAsJsonObject();
+        legacy.remove("hybrid");
+        Files.writeString(save, legacy.toString());
+        world = ProgressFiles.readWorld(save);
+        assertFalse(world.hybrid().enabled());
+        world = world.withHybridMode(true);
+        assertFalse(world.restrictedReach());
+        assertFalse(world.competitive().enabled());
+        assertEquals(0, world.hybrid().view(alex).earned());
+
+        world.award(alex, 250);
+        world.award(sam, 40);
+        world.award(null, 100);
+        assertEquals(542, world.earnedXp());
+        assertEquals(22, world.width());
+        assertEquals(370, world.contribution(alex));
+        assertEquals(72, world.contribution(sam));
+        assertEquals(250, world.hybrid().view(alex).earned());
+        assertEquals(40, world.hybrid().view(sam).earned());
+        var before = world;
+        var footing = HybridProgress.Reward.SURE_FOOTING;
+        var grit = HybridProgress.Reward.FRONTIER_GRIT;
+        assertThrows(IllegalStateException.class, () -> before.withHybridReward(sam, footing));
+        world = world.withHybridReward(alex, footing).withHybridReward(alex, grit);
+        assertFalse(before.hybrid().activeReward(alex, footing));
+        assertFalse(world.hybrid().activeReward(sam, footing));
+        assertEquals(before.spendableXp(), world.spendableXp());
+        assertEquals(before.earnedXp(), world.earnedXp());
+        assertEquals(250, world.hybrid().view(alex).earned());
+        var claimed = world;
+        assertThrows(IllegalStateException.class, () -> claimed.withHybridReward(alex, footing));
+
+        world = world.withIndividualMode(true);
+        assertFalse(world.hybrid().activeReward(alex, footing));
+        world.award(alex, 35);
+        world = world.withHybridMode(true);
+        ProgressFiles.writeWorld(save, world);
+        var loaded = ProgressFiles.readWorld(save);
+        assertEquals(250, loaded.hybrid().view(alex).earned());
+        assertTrue(loaded.hybrid().activeReward(alex, footing));
+        assertTrue(loaded.hybrid().activeReward(alex, grit));
+        assertFalse(loaded.hybrid().activeReward(alex, HybridProgress.Reward.TRAIL_ENDURANCE));
+        assertEquals(40, loaded.hybrid().view(sam).earned());
+        assertEquals(405, loaded.contribution(alex));
+        var resumedRace = loaded.withCompetition(CompetitiveProgress.Format.PLAYERS);
+        assertFalse(resumedRace.hybrid().enabled());
+        assertEquals(32, resumedRace.competitive().view(sam, resumedRace).earned());
+        var resumedIndividual = resumedRace.withIndividualMode(true);
+        assertEquals(35, resumedIndividual.individual().view(alex, resumedIndividual.settings()).earned());
+    }
+
+    @Test
     void raceFormatsSaveSeparateTerritoryRanksAndTeamCreditStaysWithItsEntrant() throws IOException {
         var world = start(defaults().withDifficulty(Difficulty.NORMAL));
         var alex = UUID.randomUUID();
@@ -1028,7 +1089,7 @@ class ProgressionTest {
             new SurveyUpgrade(9, 18), null);
         var world = new WorldProgress(WorldProgress.SURVEY_VERSION, legacy, new WorldProgress.Origin(0, 64, 0), 100, 89, 0,
             Map.of(), Set.of(), Map.of(), null, ChunkTerritory.BOOTSTRAP.with(new ChunkCell(0, 0)), null,
-            Set.of(SurveyUpgrade.ID), null, null, null, 0, null, null, null);
+            Set.of(SurveyUpgrade.ID), null, null, null, 0, null, null, null, null);
         Path save = directory.resolve("alpha-9-survey.json");
         ProgressFiles.writeWorld(save, world);
         var json = com.google.gson.JsonParser.parseString(Files.readString(save)).getAsJsonObject();

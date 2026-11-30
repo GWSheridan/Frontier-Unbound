@@ -43,7 +43,9 @@ abstract class ServerPlayerDamageMixin {
         if (frontier != null) {
             DamageSource source = args.get(1);
             float damage = args.get(2);
-            args.set(2, frontier.protectedDamage((ServerPlayer) (Object) this, level, source, damage));
+            var player = (ServerPlayer) (Object) this;
+            float wardDamage = frontier.protectedDamage(player, level, source, damage);
+            args.set(2, frontier.hybridDamage(player, level, source, wardDamage));
         }
     }
 

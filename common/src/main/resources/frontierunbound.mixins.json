@@ -23,6 +23,7 @@
     "PistonBaseBlockMixin",
     "PlayerAdvancementsMixin",
     "PlayerAnimalInteractionMixin",
+    "PlayerExhaustionMixin",
     "PlayerSpawnFinderMixin",
     "PortalForcerMixin",
     "RecipeCraftedTriggerMixin",

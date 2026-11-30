@@ -14,6 +14,7 @@ import io.github.gwsheridan.frontierunbound.progression.TerritoryBounds;
 import io.github.gwsheridan.frontierunbound.progression.TeamLedger;
 import io.github.gwsheridan.frontierunbound.progression.FrontierSettings;
 import io.github.gwsheridan.frontierunbound.progression.IndividualProgress;
+import io.github.gwsheridan.frontierunbound.progression.HybridProgress;
 import io.github.gwsheridan.frontierunbound.progression.UpgradeDefinition;
 import io.github.gwsheridan.frontierunbound.progression.WorldChallenge;
 import io.netty.handler.codec.DecoderException;
@@ -28,18 +29,19 @@ import net.minecraft.resources.Identifier;
 public record FrontierDashboardPayload(ProgressOverview overview, long contribution, List<DimensionOverview> dimensions,
                                        List<UpgradeOption> upgrades, NexusTier openNexus, int furnaceCap, int furnaceRemaining,
                                        List<WorldChallenge.Status> challenges, TeamLedger.View team,
-                                       IndividualProgress.View individual, CompetitiveProgress.View competition)
+                                       IndividualProgress.View individual, CompetitiveProgress.View competition,
+                                       HybridProgress.View hybrid)
     implements CustomPacketPayload {
     public static final Type<FrontierDashboardPayload> TYPE =
-        new Type<>(Identifier.fromNamespaceAndPath(FrontierServer.MOD_ID, "dashboard_v22"));
+        new Type<>(Identifier.fromNamespaceAndPath(FrontierServer.MOD_ID, "dashboard_v23"));
     public static final StreamCodec<RegistryFriendlyByteBuf, FrontierDashboardPayload> CODEC =
         StreamCodec.of((buffer, value) -> value.write(buffer), FrontierDashboardPayload::read);
     public static final FrontierDashboardPayload INACTIVE =
-        new FrontierDashboardPayload(null, 0, List.of(), List.of(), null, 0, 0, List.of(), null, null, null);
+        new FrontierDashboardPayload(null, 0, List.of(), List.of(), null, 0, 0, List.of(), null, null, null, null);
 
     public FrontierDashboardPayload openingNexus(NexusTier tier) {
         return new FrontierDashboardPayload(overview, contribution, dimensions, upgrades, tier, furnaceCap,
-            furnaceRemaining, challenges, team, individual, competition);
+            furnaceRemaining, challenges, team, individual, competition, hybrid);
     }
 
     @Override
@@ -180,6 +182,11 @@ public record FrontierDashboardPayload(ProgressOverview overview, long contribut
                 buffer.writeVarLong(row.earned());
             }
         }
+        buffer.writeBoolean(hybrid != null);
+        if (hybrid != null) {
+            buffer.writeVarLong(hybrid.earned());
+            buffer.writeVarInt(hybrid.claimMask());
+        }
     }
 
     private static FrontierDashboardPayload read(RegistryFriendlyByteBuf buffer) {
@@ -267,11 +274,25 @@ public record FrontierDashboardPayload(ProgressOverview overview, long contribut
         TeamLedger.View team = buffer.readBoolean() ? readTeam(buffer) : null;
         IndividualProgress.View individual = buffer.readBoolean() ? readIndividual(buffer) : null;
         CompetitiveProgress.View competition = buffer.readBoolean() ? readCompetition(buffer) : null;
-        if (team != null && (individual != null || competition != null) || individual != null && competition != null) {
+        HybridProgress.View hybrid = buffer.readBoolean() ? readHybrid(buffer, contribution) : null;
+        int modes = (team != null ? 1 : 0) + (individual != null ? 1 : 0) + (competition != null ? 1 : 0)
+            + (hybrid != null ? 1 : 0);
+        if (modes > 1) {
             throw new DecoderException("Multiple active Frontier multiplayer modes");
         }
         return new FrontierDashboardPayload(overview, contribution, List.copyOf(dimensions), List.copyOf(upgrades),
-            openNexus, furnaceCap, furnaceRemaining, List.copyOf(challenges), team, individual, competition);
+            openNexus, furnaceCap, furnaceRemaining, List.copyOf(challenges), team, individual, competition, hybrid);
+    }
+
+    private static HybridProgress.View readHybrid(RegistryFriendlyByteBuf buffer, long contribution) {
+        long earned = buffer.readVarLong();
+        int claimed = buffer.readVarInt();
+        var view = new HybridProgress.View(earned, claimed);
+        if (earned < 0 || earned > contribution || (claimed & ~HybridProgress.Reward.ALL_BITS) != 0
+            || HybridProgress.Reward.ALL.stream().anyMatch(reward -> view.claimed(reward) && earned < reward.requirement())) {
+            throw new DecoderException("Invalid Frontier Hybrid contribution or reward");
+        }
+        return view;
     }
 
     private static CompetitiveProgress.View readCompetition(RegistryFriendlyByteBuf buffer) {

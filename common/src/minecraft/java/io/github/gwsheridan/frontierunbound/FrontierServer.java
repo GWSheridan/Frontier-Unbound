@@ -2,6 +2,7 @@ package io.github.gwsheridan.frontierunbound;
 
 import io.github.gwsheridan.frontierunbound.progression.ChunkCell;
 import io.github.gwsheridan.frontierunbound.progression.CompetitiveProgress;
+import io.github.gwsheridan.frontierunbound.progression.HybridProgress.Reward;
 import io.github.gwsheridan.frontierunbound.progression.Difficulty;
 import io.github.gwsheridan.frontierunbound.progression.DimensionRules;
 import io.github.gwsheridan.frontierunbound.progression.FrontierSettings;
@@ -593,6 +594,21 @@ public final class FrontierServer {
         saveMultiplayer(progress.withCompetition(format));
     }
 
+    void saveHybridMode(boolean enabled) throws IOException {
+        saveMultiplayer(progress.withHybridMode(enabled));
+    }
+
+    void claimHybridReward(ServerPlayer player, Reward reward) throws IOException {
+        if (!eligible(player)) {
+            throw new IllegalStateException("Switch to Survival or Adventure to claim a Hybrid reward.");
+        }
+        storeProgress(progress.withHybridReward(player.getUUID(), reward));
+        syncDashboard(player, ProgressOverview.from(progress));
+        player.sendOverlayMessage(FrontierNotice.message(
+            Component.translatableWithFallback("frontierunbound.hybrid.claimed_notice", "Hybrid reward claimed"),
+            Component.translatableWithFallback("frontierunbound.hybrid." + reward.id() + ".name", reward.id())));
+    }
+
     private void saveMultiplayer(WorldProgress next) throws IOException {
         var online = server.getPlayerList().getPlayers();
         if (next.restrictedReach()) {
@@ -607,10 +623,7 @@ public final class FrontierServer {
                 next.competitive().recordPlayer(player.getUUID(), player.getScoreboardName(), eligible(player));
             }
         }
-        ProgressFiles.writeWorld(save, next);
-        progress = next;
-        dirty = false;
-        saveFailed = false;
+        storeProgress(next);
         lastReach.clear();
         var overview = ProgressOverview.from(progress);
         for (var player : online) {
@@ -825,7 +838,7 @@ public final class FrontierServer {
             progress.furnaceRemaining(server.overworld().getGameTime()), progress.challenges(),
             progress.teams().view(player.getUUID(), progress.settings()),
             progress.individual().view(player.getUUID(), progress.settings()),
-            progress.competitive().view(player.getUUID(), progress));
+            progress.competitive().view(player.getUUID(), progress), progress.hybrid().view(player.getUUID()));
     }
 
     private void observe(ServerPlayer player) {
@@ -1373,6 +1386,28 @@ public final class FrontierServer {
         }
     }
 
+    public float hybridDamage(ServerPlayer player, ServerLevel level, DamageSource source, float damage) {
+        if (source.is(DamageTypes.FALL) && hybridRewardApplies(player, level, Reward.SURE_FOOTING)) {
+            return Reward.SURE_FOOTING.apply(damage);
+        }
+        if (source.getEntity() instanceof Enemy && source.getEntity().level() == level
+            && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
+            && hybridRewardApplies(player, level, Reward.FRONTIER_GRIT)) {
+            return Reward.FRONTIER_GRIT.apply(damage);
+        }
+        return damage;
+    }
+
+    public float hybridExhaustion(ServerPlayer player, float exhaustion) {
+        return hybridRewardApplies(player, player.level(), Reward.TRAIL_ENDURANCE)
+            ? Reward.TRAIL_ENDURANCE.apply(exhaustion) : exhaustion;
+    }
+
+    private boolean hybridRewardApplies(ServerPlayer player, ServerLevel level, Reward reward) {
+        return progress != null && level == server.overworld() && eligible(player)
+            && progress.hybrid().activeReward(player.getUUID(), reward) && inTerritory(level, player.blockPosition());
+    }
+
     private long blockReward(Activity activity, ServerLevel level, BlockState state) {
         return progress.settings().reward(activity, BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString(),
             level.dimension().identifier().toString(),
@@ -1647,10 +1682,7 @@ public final class FrontierServer {
 
     private void saveTerritoryChange(WorldProgress expanded, Component message) throws IOException {
         var previousNether = progress.dimension(DimensionRules.NETHER);
-        ProgressFiles.writeWorld(save, expanded);
-        progress = expanded;
-        dirty = false;
-        saveFailed = false;
+        storeProgress(expanded);
         applyBorder(false);
         if (!Objects.equals(previousNether, progress.dimension(DimensionRules.NETHER))) {
             travel.applyBorders(progress);
@@ -1661,6 +1693,13 @@ public final class FrontierServer {
             player.sendOverlayMessage(message);
         }
         syncWorldAdvancements();
+    }
+
+    private void storeProgress(WorldProgress next) throws IOException {
+        ProgressFiles.writeWorld(save, next);
+        progress = next;
+        dirty = false;
+        saveFailed = false;
     }
 
     private boolean expansionReady() {

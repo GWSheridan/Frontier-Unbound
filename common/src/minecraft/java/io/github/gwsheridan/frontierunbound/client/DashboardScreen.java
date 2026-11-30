@@ -40,7 +40,8 @@ public final class DashboardScreen extends Screen {
         boolean teams = payload != null && payload.team() != null;
         boolean individual = payload != null && payload.individual() != null;
         boolean race = payload != null && payload.competition() != null;
-        int extras = (dimensions ? 1 : 0) + (challenges ? 1 : 0) + (teams || individual || race ? 1 : 0);
+        boolean hybrid = payload != null && payload.hybrid() != null;
+        int extras = (dimensions ? 1 : 0) + (challenges ? 1 : 0) + (teams || individual || race || hybrid ? 1 : 0);
         boolean extraRow = extras > 0;
         top = Math.max(extraRow ? 4 : 8, (height - (extraRow ? 240 : 216)) / 2);
         int half = (panelWidth - 8) / 2;
@@ -83,6 +84,9 @@ public final class DashboardScreen extends Screen {
                 .bounds(extraLeft, top + 214, extraWidth, 20).build());
         } else if (race) {
             addRenderableWidget(Button.builder(label("race"), button -> minecraft.gui.setScreen(new RaceDashboardScreen(this)))
+                .bounds(extraLeft, top + 214, extraWidth, 20).build());
+        } else if (hybrid) {
+            addRenderableWidget(Button.builder(label("hybrid"), button -> minecraft.gui.setScreen(new HybridDashboardScreen(this)))
                 .bounds(extraLeft, top + 214, extraWidth, 20).build());
         }
     }
