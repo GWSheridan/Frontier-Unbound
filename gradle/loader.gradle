@@ -4,6 +4,24 @@ sourceSets.main.java.srcDirs(
 )
 sourceSets.main.resources.srcDir(rootProject.file('common/src/main/resources'))
 
+sourceSets.main.java.srcDir(rootProject.file('common/src/emi/java'))
+repositories {
+    exclusiveContent {
+        forRepository {
+            maven { url = 'https://api.modrinth.com/maven' }
+        }
+        filter {
+            includeModule 'maven.modrinth', 'pf-emi'
+            if (project.name in ['fabric', 'neoforge']) {
+                includeModule 'maven.modrinth', 'jade'
+            }
+        }
+    }
+}
+dependencies {
+    compileOnly("maven.modrinth:pf-emi:${emi_version}+${minecraft_version}+${project.name}")
+}
+
 if (project.name in ['fabric', 'neoforge']) {
     sourceSets.main.java.srcDirs(
         rootProject.file('common/src/jei/java'),
@@ -16,12 +34,6 @@ if (project.name in ['fabric', 'neoforge']) {
                 maven { url = 'https://maven.blamejared.com/' }
             }
             filter { includeGroup 'mezz.jei' }
-        }
-        exclusiveContent {
-            forRepository {
-                maven { url = 'https://api.modrinth.com/maven' }
-            }
-            filter { includeModule 'maven.modrinth', 'jade' }
         }
         exclusiveContent {
             forRepository {

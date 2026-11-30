@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-alpha.78
+
+- Added optional EMI Port Forward integration for Minecraft 26.3 on Fabric, Forge, and NeoForge. Each Frontier Nexus tier has an Information page alongside its existing crafting recipe.
+
 ## 0.1.0-alpha.77
 
 - Added optional Roughly Enough Items integration on Fabric and NeoForge. Each Frontier Nexus has an Information page with the same upgrade guidance as JEI.

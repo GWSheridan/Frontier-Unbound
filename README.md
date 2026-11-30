@@ -62,6 +62,8 @@ On Fabric and NeoForge, optional Jade integration shows each placed Nexus's upgr
 
 On Fabric and NeoForge, optional Roughly Enough Items integration adds a guide for each Nexus tier alongside the built-in crafting recipe. [REI integration guide](https://github.com/GWSheridan/Frontier-Unbound/wiki/REI-integration)
 
+On Fabric, Forge, and NeoForge, optional EMI Port Forward integration adds an Information page for each Nexus tier alongside its crafting recipe. [EMI Port Forward integration guide](https://github.com/GWSheridan/Frontier-Unbound/wiki/EMI-Port-Forward-integration)
+
 `/frontier admin export` writes the current settings snapshot. `/frontier admin backup` creates a timestamped copy of the current progression in the world directory.
 
 ## Building

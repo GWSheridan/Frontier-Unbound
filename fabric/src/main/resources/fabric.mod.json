@@ -12,7 +12,8 @@
     "client": ["io.github.gwsheridan.frontierunbound.fabric.FabricClientEntrypoint"],
     "jei_mod_plugin": ["io.github.gwsheridan.frontierunbound.compat.FrontierJeiPlugin"],
     "jade": ["io.github.gwsheridan.frontierunbound.client.FrontierJadePlugin"],
-    "rei_client": ["io.github.gwsheridan.frontierunbound.compat.FrontierReiPlugin"]
+    "rei_client": ["io.github.gwsheridan.frontierunbound.compat.FrontierReiPlugin"],
+    "emi": ["io.github.gwsheridan.frontierunbound.compat.FrontierEmiPlugin"]
   },
   "mixins": ["frontierunbound.mixins.json"],
   "depends": {
