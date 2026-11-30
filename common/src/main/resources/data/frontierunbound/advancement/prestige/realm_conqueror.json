@@ -1,0 +1,15 @@
+{
+  "parent": "frontierunbound:prestige/frontier_champion",
+  "display": {
+    "icon": {"id": "minecraft:ender_eye"},
+    "title": {"translate": "frontierunbound.prestige.realm_conqueror"},
+    "description": {"translate": "frontierunbound.prestige.realm_conqueror_description"},
+    "frame": "challenge",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": true
+  },
+  "criteria": {
+    "rank_claimed": {"trigger": "minecraft:impossible"}
+  }
+}

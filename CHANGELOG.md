@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-alpha.64
+
+- Added Realm Conqueror, the fourth Prestige rank, with a native advancement and a configurable requirement of 30,000 cumulative personal post-Unbound FXP by default.
+- Existing Prestige ranks and their FXP carry forward.
+
 ## 0.1.0-alpha.63
 
 - Added Frontier Champion, the third Prestige rank, with a native advancement and a configurable requirement of 15,000 cumulative personal post-Unbound FXP by default.

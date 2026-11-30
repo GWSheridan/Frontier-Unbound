@@ -87,7 +87,8 @@ public final class PrestigeProgress {
     public enum Rank {
         WORLD_EXPLORER("world_explorer", "World Explorer"),
         TERRITORY_MASTER("territory_master", "Territory Master"),
-        FRONTIER_CHAMPION("frontier_champion", "Frontier Champion");
+        FRONTIER_CHAMPION("frontier_champion", "Frontier Champion"),
+        REALM_CONQUEROR("realm_conqueror", "Realm Conqueror");
 
         private static final Rank[] ORDER = values();
         private final String id;
