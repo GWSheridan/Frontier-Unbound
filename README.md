@@ -60,6 +60,8 @@ On Fabric and NeoForge, optional Just Enough Items integration adds a guide for 
 
 On Fabric and NeoForge, optional Jade integration shows each placed Nexus's upgrade tier, world stage, and spendable world FXP. [Jade integration guide](https://github.com/GWSheridan/Frontier-Unbound/wiki/Jade-integration)
 
+On Fabric and NeoForge, optional Roughly Enough Items integration adds a guide for each Nexus tier alongside the built-in crafting recipe. [REI integration guide](https://github.com/GWSheridan/Frontier-Unbound/wiki/REI-integration)
+
 `/frontier admin export` writes the current settings snapshot. `/frontier admin backup` creates a timestamped copy of the current progression in the world directory.
 
 ## Building

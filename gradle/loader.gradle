@@ -5,7 +5,11 @@ sourceSets.main.java.srcDirs(
 sourceSets.main.resources.srcDir(rootProject.file('common/src/main/resources'))
 
 if (project.name in ['fabric', 'neoforge']) {
-    sourceSets.main.java.srcDirs(rootProject.file('common/src/jei/java'), rootProject.file('common/src/jade/java'))
+    sourceSets.main.java.srcDirs(
+        rootProject.file('common/src/jei/java'),
+        rootProject.file('common/src/jade/java'),
+        rootProject.file('common/src/rei/java')
+    )
     repositories {
         exclusiveContent {
             forRepository {
@@ -19,10 +23,22 @@ if (project.name in ['fabric', 'neoforge']) {
             }
             filter { includeModule 'maven.modrinth', 'jade' }
         }
+        exclusiveContent {
+            forRepository {
+                maven { url = 'https://maven.shedaniel.me/' }
+            }
+            filter {
+                includeModuleByRegex 'me[.]shedaniel', 'RoughlyEnoughItems-.+'
+                includeGroup 'me.shedaniel.cloth'
+                includeModuleByRegex 'dev[.]architectury', 'architectury-(fabric|neoforge)'
+            }
+        }
     }
     dependencies {
         compileOnly("mezz.jei:jei-${minecraft_version}-${project.name}-api:${jei_version}")
         compileOnly("maven.modrinth:jade:${jade_version}+${project.name}")
+        compileOnly("me.shedaniel:RoughlyEnoughItems-api-${project.name}:${rei_version}")
+        compileOnly("me.shedaniel:RoughlyEnoughItems-default-plugin-${project.name}:${rei_version}")
     }
 }
 

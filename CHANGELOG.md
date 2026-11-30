@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-alpha.77
+
+- Added optional Roughly Enough Items integration on Fabric and NeoForge. Each Frontier Nexus has an Information page with the same upgrade guidance as JEI.
+
 ## 0.1.0-alpha.76
 
 - Added optional Jade support on Fabric and NeoForge. Looking at a placed Frontier Nexus shows its upgrade tier, the active world stage, and spendable world FXP.
