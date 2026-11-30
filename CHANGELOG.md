@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-alpha.70
+
+- Added datapack-defined Nexus upgrades that use Frontier's existing effects, prices, tier requirements, and prerequisites. The example pack adds Quarry Charter to the Mining branch.
+- World setup and `/frontier admin validate` check the combined catalogue before activation. Active worlds keep their saved definitions and purchases through pack edits and removal.
+
 ## 0.1.0-alpha.69
 
 - Added datapack campaigns for named stages and territory milestones. World setup previews the datapack goal, and activation saves the campaign alongside the world's settings.

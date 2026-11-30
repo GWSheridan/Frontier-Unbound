@@ -1,6 +1,6 @@
 package io.github.gwsheridan.frontierunbound.client;
 
-import io.github.gwsheridan.frontierunbound.CampaignDatapack;
+import io.github.gwsheridan.frontierunbound.FrontierDatapackSettings;
 import io.github.gwsheridan.frontierunbound.FrontierServer;
 import io.github.gwsheridan.frontierunbound.progression.Difficulty;
 import io.github.gwsheridan.frontierunbound.progression.FrontierSettings;
@@ -41,7 +41,7 @@ public final class WorldSetupScreen extends Screen {
     private final CreateWorldScreen parent;
     private final Consumer<FrontierSettings> create;
     private final FrontierSettings packSettings;
-    private final CampaignDatapack campaign;
+    private final FrontierDatapackSettings datapacks;
     private final Component setupError;
     private FrontierSettings draft;
     private Page page = Page.CHOOSER;
@@ -67,14 +67,14 @@ public final class WorldSetupScreen extends Screen {
         super(message("title"));
         this.parent = parent;
         this.create = create;
-        campaign = CampaignDatapack.from(parent.getUiState().getSettings().dataPackResources());
+        datapacks = FrontierDatapackSettings.from(parent.getUiState().getSettings().dataPackResources());
         FrontierSettings settings = null;
         Component error = null;
         try {
             settings = FrontierServer.readSettings();
-            setDraft(campaign.apply(previous == null ? settings : settings.applyWorldSetup(previous)));
+            setDraft(datapacks.apply(previous == null ? settings : settings.applyWorldSetup(previous)));
         } catch (IOException e) {
-            error = settings == null ? message("config_error") : message("campaign_error", e.getMessage());
+            error = settings == null ? message("config_error") : message("datapack_error", e.getMessage());
             settings = null;
             LoggerFactory.getLogger(FrontierServer.MOD_ID).warn("Could not load Frontier world setup", e);
         }
@@ -274,7 +274,7 @@ public final class WorldSetupScreen extends Screen {
 
     private void importPreset(Path file) {
         try {
-            setDraft(campaign.apply(packSettings.applyWorldSetup(ProgressFiles.readSettings(file))));
+            setDraft(datapacks.apply(packSettings.applyWorldSetup(ProgressFiles.readSettings(file))));
             presetMessage = message("imported");
             presetError = false;
         } catch (IOException | SecurityException e) {
@@ -405,7 +405,7 @@ public final class WorldSetupScreen extends Screen {
             dimensionsLabel(draft.dimensions().enabled()),
             draft.starterKit() && width >= 16 ? message("starter_kit_wide") : kit(draft.starterKit()),
             message("review_lock", lockName(draft.difficultyLock())),
-            message(campaign.source() == null ? "review_goal" : "review_campaign_goal",
+            message(datapacks.campaign().source() == null ? "review_goal" : "review_campaign_goal",
                 draft.requirement(draft.milestones().getLast()))
         };
         for (int row = 0; row < rows.length; row++) {

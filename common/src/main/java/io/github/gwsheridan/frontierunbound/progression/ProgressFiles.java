@@ -9,6 +9,8 @@ import com.google.gson.stream.JsonToken;
 import com.google.gson.stream.JsonWriter;
 import io.github.gwsheridan.frontierunbound.progression.FrontierSettings.ExpansionMode;
 import io.github.gwsheridan.frontierunbound.progression.FrontierSettings.Milestone;
+import io.github.gwsheridan.frontierunbound.progression.UpgradeDefinition.Branch;
+import io.github.gwsheridan.frontierunbound.progression.UpgradeDefinition.Effect;
 import java.io.IOException;
 import java.io.Reader;
 import java.nio.ByteBuffer;
@@ -91,10 +93,10 @@ public final class ProgressFiles {
                 throw new IllegalArgumentException("Duplicate campaign field " + field);
             }
             switch (field) {
-                case "xp" -> xp = Long.parseLong(readCampaignValue(json, JsonToken.NUMBER, field));
-                case "width" -> width = Integer.parseInt(readCampaignValue(json, JsonToken.NUMBER, field));
-                case "stage" -> stage = readCampaignValue(json, JsonToken.STRING, field);
-                case "name" -> name = readCampaignValue(json, JsonToken.STRING, field);
+                case "xp" -> xp = Long.parseLong(readValue(json, JsonToken.NUMBER, field));
+                case "width" -> width = Integer.parseInt(readValue(json, JsonToken.NUMBER, field));
+                case "stage" -> stage = readValue(json, JsonToken.STRING, field);
+                case "name" -> name = readValue(json, JsonToken.STRING, field);
                 default -> throw new IllegalArgumentException("Unknown campaign field " + field);
             }
         }
@@ -105,11 +107,66 @@ public final class ProgressFiles {
         return new Milestone(xp, width, stage, name);
     }
 
-    private static String readCampaignValue(JsonReader json, JsonToken type, String field) throws IOException {
+    private static String readValue(JsonReader json, JsonToken type, String field) throws IOException {
         if (json.peek() != type) {
             throw new IllegalArgumentException("Invalid value for " + field);
         }
         return json.nextString();
+    }
+
+    public static UpgradeDefinition readDatapackUpgrade(String id, Reader reader) throws IOException {
+        var json = new JsonReader(reader);
+        json.setStrictness(Strictness.STRICT);
+        var fields = new HashSet<String>();
+        String name = null;
+        Branch branch = null;
+        NexusTier tier = null;
+        long price = 0;
+        Effect effect = null;
+        int value = 0;
+        List<String> requires = List.of();
+        try {
+            json.beginObject();
+            while (json.hasNext()) {
+                String field = json.nextName();
+                if (!fields.add(field)) {
+                    throw new IllegalArgumentException("Duplicate upgrade field " + field);
+                }
+                switch (field) {
+                    case "name" -> name = readValue(json, JsonToken.STRING, field);
+                    case "branch" -> branch = Branch.valueOf(readValue(json, JsonToken.STRING, field));
+                    case "tier" -> tier = NexusTier.valueOf(readValue(json, JsonToken.STRING, field));
+                    case "price" -> price = Long.parseLong(readValue(json, JsonToken.NUMBER, field));
+                    case "effect" -> effect = Effect.valueOf(readValue(json, JsonToken.STRING, field));
+                    case "value" -> value = Integer.parseInt(readValue(json, JsonToken.NUMBER, field));
+                    case "requires" -> requires = readUpgradeRequirements(json);
+                    default -> throw new IllegalArgumentException("Unknown upgrade field " + field);
+                }
+            }
+            json.endObject();
+            if (json.peek() != JsonToken.END_DOCUMENT) {
+                throw new IllegalArgumentException("Expected one upgrade object");
+            }
+            if (effect == Effect.ADDON_ABILITY) {
+                throw new IllegalArgumentException("ADDON_ABILITY requires a Java Developer API registration");
+            }
+            return new UpgradeDefinition(id, name, branch, tier, price, effect, value, requires);
+        } catch (IOException | IllegalArgumentException | IllegalStateException | NullPointerException e) {
+            throw new IOException("Invalid upgrade at " + json.getPath() + ". " + e.getMessage(), e);
+        }
+    }
+
+    private static List<String> readUpgradeRequirements(JsonReader json) throws IOException {
+        var requires = new ArrayList<String>();
+        json.beginArray();
+        while (json.hasNext()) {
+            if (requires.size() >= UpgradeDefinition.MAX_REQUIREMENTS) {
+                throw new IllegalArgumentException("Too many upgrade prerequisites");
+            }
+            requires.add(readValue(json, JsonToken.STRING, "requires"));
+        }
+        json.endArray();
+        return requires;
     }
 
     public static void writeSettings(Path path, FrontierSettings settings) throws IOException {

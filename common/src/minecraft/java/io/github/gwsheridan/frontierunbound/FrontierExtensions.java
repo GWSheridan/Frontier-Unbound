@@ -52,6 +52,10 @@ public final class FrontierExtensions {
         register(UPGRADES, id, new Upgrade(definition, Objects.requireNonNull(ability)));
     }
 
+    static synchronized boolean hasRegisteredUpgrade(Identifier id) {
+        return UPGRADES.containsKey(id);
+    }
+
     public static synchronized void registerSurfaceBehavior(Identifier id, Identifier block, FrontierApi.SurfaceBehavior callback) {
         register(SURFACES, id, new Surface(Objects.requireNonNull(block), Objects.requireNonNull(callback)));
     }
@@ -154,7 +158,8 @@ public final class FrontierExtensions {
             }
         }
         for (var entry : UPGRADES.entrySet()) {
-            if (progress.ownsUpgrade(entry.getValue().definition().id())) {
+            String id = entry.getValue().definition().id();
+            if (progress.ownsUpgrade(id) && progress.upgrade(id).effect() == UpgradeDefinition.Effect.ADDON_ABILITY) {
                 sources.putIfAbsent(entry.getValue().ability(), entry.getKey());
             }
         }

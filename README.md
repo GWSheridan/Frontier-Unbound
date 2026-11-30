@@ -46,6 +46,8 @@ Datapacks can set base mining FXP for exact block IDs. Install the [example bloc
 
 Datapacks can define the stages and expansion milestones saved when a world activates Frontier. Enable the [example campaign](examples/datapacks/frontier-campaign) during world creation or before activating an existing world. [Campaign datapacks guide](https://github.com/GWSheridan/Frontier-Unbound/wiki/Campaign-datapacks)
 
+Datapacks can add Nexus upgrades that use Frontier's existing effects and purchase rules. Enable the [example Nexus upgrade](examples/datapacks/frontier-upgrades) before activating a world. [Nexus upgrade datapacks guide](https://github.com/GWSheridan/Frontier-Unbound/wiki/Nexus-upgrade-datapacks)
+
 `/frontier admin export` writes the current settings snapshot. `/frontier admin backup` creates a timestamped copy of the current progression in the world directory.
 
 ## Building

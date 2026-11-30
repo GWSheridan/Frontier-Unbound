@@ -26,6 +26,61 @@ class ProgressionTest {
     @TempDir Path directory;
 
     @Test
+    void datapackUpgradeUsesTheNormalPurchaseRulesAndSurvivesSaveReload() throws IOException {
+        String id = "frontier_example:quarry_charter";
+        var upgrade = ProgressFiles.readDatapackUpgrade(id, new StringReader("""
+            {"name":"Quarry Charter","branch":"MINING","tier":"ADVANCED","price":70,
+             "effect":"MINING_BONUS","value":4,"requires":["deep_survey"]}
+            """));
+        var base = defaults().withDifficulty(Difficulty.NORMAL);
+        var settings = base.withAdditionalUpgrades(List.of(upgrade));
+        assertEquals(base.upgrades().size() + 1, settings.upgrades().size());
+        assertEquals(settings, settings.withAdditionalUpgrades(List.of(upgrade)));
+        var world = start(settings);
+        world.award(null, 200);
+        assertEquals(UpgradeDefinition.Status.PREREQUISITE, world.upgradeStatus(upgrade));
+        assertThrows(IllegalStateException.class, () -> world.purchasedUpgradeCopy(id, 70, NexusTier.ADVANCED));
+        var prepared = world.purchasedUpgradeCopy("prospectors_ledger", 20, NexusTier.BASIC)
+            .purchasedUpgradeCopy("deep_survey", 45, NexusTier.REINFORCED);
+        assertThrows(IllegalStateException.class, () -> prepared.purchasedUpgradeCopy(id, 70, NexusTier.REINFORCED));
+        assertThrows(IllegalStateException.class, () -> prepared.purchasedUpgradeCopy(id, 69, NexusTier.ADVANCED));
+        var purchased = prepared.purchasedUpgradeCopy(id, 70, NexusTier.ADVANCED);
+        assertEquals(65, purchased.spendableXp());
+        assertEquals(7, purchased.improvedReward(FrontierSettings.Activity.MINE, 3));
+        assertThrows(IllegalStateException.class, () -> purchased.purchasedUpgradeCopy(id, 70, NexusTier.ADVANCED));
+
+        Path save = directory.resolve("datapack-upgrades.json");
+        ProgressFiles.writeWorld(save, purchased);
+        var restored = ProgressFiles.readWorld(save);
+        assertEquals(upgrade, restored.upgrade(id));
+        assertTrue(restored.ownsUpgrade(id));
+        assertEquals(7, restored.improvedReward(FrontierSettings.Activity.MINE, 3));
+    }
+
+    @Test
+    void invalidDatapackUpgradesFailBeforeChangingTheCatalogue() throws IOException {
+        String id = "frontier_example:quarry_charter";
+        String valid = """
+            {"name":"Quarry Charter","branch":"MINING","tier":"ADVANCED","price":70,
+             "effect":"MINING_BONUS","value":4,"requires":["deep_survey"]}
+            """;
+        assertThrows(IOException.class, () -> ProgressFiles.readDatapackUpgrade(id,
+            new StringReader(valid.replace("MINING_BONUS", "ADDON_ABILITY").replace("\"value\":4", "\"value\":1"))));
+        assertThrows(IOException.class, () -> ProgressFiles.readDatapackUpgrade(id,
+            new StringReader(valid.replace("\"price\":70", "\"price\":\"70\""))));
+        assertThrows(IOException.class, () -> ProgressFiles.readDatapackUpgrade(id,
+            new StringReader(valid.replace("\"price\":70", "\"price\":70,\"price\":80"))));
+        var base = defaults();
+        var missing = ProgressFiles.readDatapackUpgrade(id, new StringReader(valid.replace("deep_survey", "missing")));
+        assertThrows(IllegalArgumentException.class, () -> base.withAdditionalUpgrades(List.of(missing)));
+        var circular = ProgressFiles.readDatapackUpgrade(id, new StringReader(valid.replace("deep_survey", id)));
+        assertThrows(IllegalArgumentException.class, () -> base.withAdditionalUpgrades(List.of(circular)));
+        var upgrade = ProgressFiles.readDatapackUpgrade(id, new StringReader(valid));
+        var conflict = ProgressFiles.readDatapackUpgrade(id, new StringReader(valid.replace("70", "90")));
+        assertThrows(IllegalArgumentException.class, () -> base.withAdditionalUpgrades(List.of(upgrade, conflict)));
+    }
+
+    @Test
     void datapackCampaignStagesCarryThroughActivationSaveAndPrestige() throws IOException {
         var stages = ProgressFiles.readCampaign(new StringReader("""
             [

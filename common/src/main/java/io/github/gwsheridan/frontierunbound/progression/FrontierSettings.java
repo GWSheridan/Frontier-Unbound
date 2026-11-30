@@ -2,6 +2,7 @@ package io.github.gwsheridan.frontierunbound.progression;
 
 import java.math.BigDecimal;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -183,6 +184,21 @@ public record FrontierSettings(int version, Difficulty difficulty, BigDecimal cu
         return new FrontierSettings(version, difficulty, customMultiplier, difficultyLock, startingWidth,
             maximumWidth, animationTicks, starterKit, milestones, rewards, expansionMode, chunkRules,
             dimensions, surveyUpgrade, value, furnaceRewards, advancementRewards, worldChallenges, siege, prestige);
+    }
+
+    public FrontierSettings withAdditionalUpgrades(List<UpgradeDefinition> additional) {
+        if (additional.isEmpty()) {
+            return this;
+        }
+        var catalogue = new LinkedHashMap<String, UpgradeDefinition>();
+        upgrades.forEach(upgrade -> catalogue.put(upgrade.id(), upgrade));
+        for (var upgrade : additional) {
+            var previous = catalogue.putIfAbsent(upgrade.id(), upgrade);
+            if (previous != null && !previous.equals(upgrade)) {
+                throw new IllegalArgumentException("Conflicting world upgrade " + upgrade.id());
+            }
+        }
+        return catalogue.size() == upgrades.size() ? this : withUpgrades(List.copyOf(catalogue.values()));
     }
 
     FrontierSettings migrateUpgradeCatalog(int previousVersion) {

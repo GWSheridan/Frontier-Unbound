@@ -1,0 +1,9 @@
+{
+  "name": "Quarry Charter",
+  "branch": "MINING",
+  "tier": "ADVANCED",
+  "price": 70,
+  "effect": "MINING_BONUS",
+  "value": 4,
+  "requires": ["deep_survey"]
+}

@@ -819,7 +819,7 @@
   "frontierunbound.setup.lock_help.permanent": "Difficulty changes are disabled for this world. Review before creating.",
   "frontierunbound.setup.pack_locked": "The installed preset controls difficulty and progression.",
   "frontierunbound.setup.config_error": "Could not read config/frontierunbound.json. Check the file before creating a Frontier world.",
-  "frontierunbound.setup.campaign_error": "Fix or disable the campaign datapack before creating this world. %s",
+  "frontierunbound.setup.datapack_error": "Fix or disable the Frontier datapack before creating this world. %s",
   "frontierunbound.setup.preset_path": "Enter a path or drop a Frontier preset JSON file here.",
   "frontierunbound.setup.preset_location": "Exports are saved to config/frontierunbound-presets.",
   "frontierunbound.setup.import": "Import",

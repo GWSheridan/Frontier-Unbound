@@ -38,7 +38,7 @@ public final class CampaignDatapack {
     }
 
     public static CampaignDatapack from(ReloadableServerResources resources) {
-        return ((Access) resources).frontier$campaign();
+        return FrontierDatapackSettings.from(resources).campaign();
     }
 
     public String source() {
@@ -50,11 +50,5 @@ public final class CampaignDatapack {
             throw new IOException(error);
         }
         return source == null ? settings : settings.withMilestones(milestones);
-    }
-
-    public interface Access {
-        CampaignDatapack frontier$campaign();
-
-        void frontier$setCampaign(CampaignDatapack campaign);
     }
 }

@@ -1,6 +1,6 @@
 package io.github.gwsheridan.frontierunbound.mixin;
 
-import io.github.gwsheridan.frontierunbound.CampaignDatapack;
+import io.github.gwsheridan.frontierunbound.FrontierDatapackSettings;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
@@ -19,28 +19,28 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(ReloadableServerResources.class)
-abstract class ReloadableServerResourcesMixin implements CampaignDatapack.Access {
-    @Unique private CampaignDatapack frontier$campaign = CampaignDatapack.EMPTY;
+abstract class ReloadableServerResourcesMixin implements FrontierDatapackSettings.Access {
+    @Unique private FrontierDatapackSettings frontier$settings = FrontierDatapackSettings.EMPTY;
 
     @Inject(method = "loadResources", at = @At("RETURN"), cancellable = true)
-    private static void frontierCaptureCampaign(ResourceManager manager, LayeredRegistryAccess<RegistryLayer> registries,
+    private static void frontierCaptureSettings(ResourceManager manager, LayeredRegistryAccess<RegistryLayer> registries,
                                                 List<Registry.PendingTags<?>> tags, FeatureFlagSet features,
                                                 Commands.CommandSelection selection, PermissionSet permissions,
                                                 Executor background, Executor apply,
                                                 CallbackInfoReturnable<CompletableFuture<ReloadableServerResources>> result) {
         result.setReturnValue(result.getReturnValue().thenApply(resources -> {
-            ((CampaignDatapack.Access) resources).frontier$setCampaign(CampaignDatapack.load(manager));
+            ((FrontierDatapackSettings.Access) resources).frontier$setSettings(FrontierDatapackSettings.load(manager));
             return resources;
         }));
     }
 
     @Override
-    public CampaignDatapack frontier$campaign() {
-        return frontier$campaign;
+    public FrontierDatapackSettings frontier$settings() {
+        return frontier$settings;
     }
 
     @Override
-    public void frontier$setCampaign(CampaignDatapack campaign) {
-        frontier$campaign = campaign;
+    public void frontier$setSettings(FrontierDatapackSettings settings) {
+        frontier$settings = settings;
     }
 }

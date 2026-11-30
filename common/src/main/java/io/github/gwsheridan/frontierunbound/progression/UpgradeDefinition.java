@@ -25,7 +25,7 @@ public record UpgradeDefinition(String id, String name, Branch branch, NexusTier
         Objects.requireNonNull(tier, "Upgrade tier is required");
         Objects.requireNonNull(effect, "Upgrade effect is required");
         requires = requires == null ? List.of() : List.copyOf(requires);
-        if (!(effect == Effect.ADDON_ABILITY ? namespaced(id) : BUILTIN_ID.matcher(id).matches())
+        if (!(namespaced(id) || (effect != Effect.ADDON_ABILITY && BUILTIN_ID.matcher(id).matches()))
             || name.isBlank() || name.length() > MAX_NAME
             || name.codePoints().anyMatch(Character::isISOControl) || price <= 0 || value <= 0
             || value > effect.maximum || requires.size() > MAX_REQUIREMENTS
