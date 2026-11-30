@@ -781,6 +781,7 @@
   "frontierunbound.setup.developer": "Modpack Developer",
   "frontierunbound.setup.developer_description": "Import, validate and export a Frontier preset.",
   "frontierunbound.setup.difficulty_step": "Choose a Frontier difficulty",
+  "frontierunbound.setup.preset_multiplier": "Preset FXP multiplier · %s×",
   "frontierunbound.setup.difficulty": "Frontier difficulty",
   "frontierunbound.setup.dimensions": "Dimension progression · %s",
   "frontierunbound.setup.dimensions_help": "Use Frontier territory, travel gates, and safe portal returns in configured dimensions.",

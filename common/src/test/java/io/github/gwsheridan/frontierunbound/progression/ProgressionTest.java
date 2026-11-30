@@ -26,6 +26,54 @@ class ProgressionTest {
     @TempDir Path directory;
 
     @Test
+    void namedDifficultyUsesSavedThresholdsAndWorldLocksWithoutGrantingPresetMastery() throws IOException {
+        String id = "frontier_example:trailblazer";
+        var definition = ProgressFiles.readDatapackDifficulty(id, new StringReader("""
+            {"name": "Trailblazer", "multiplier": 1.5}
+            """));
+        var initial = defaults().withDifficultyPresets(DifficultyPresets.EMPTY.withDefinitions(Map.of(id, definition)));
+        var selected = initial.withDifficultyChoice(id);
+        var settings = selected.withWorldOptions(selected.difficulty(), selected.customMultiplier(), FrontierSettings.LockMode.SOFT,
+            selected.startingWidth(), selected.starterKit());
+        assertEquals(Difficulty.CUSTOM, settings.difficulty());
+        assertEquals(id, settings.difficultyChoice());
+        assertEquals(BigDecimal.ONE, settings.customMultiplier());
+        assertEquals(new BigDecimal("1.5"), settings.progressionMultiplier());
+        assertEquals(3, settings.requirement(settings.milestones().get(1)));
+        var expanded = start(settings);
+        expanded.award(null, 2);
+        assertEquals(1, expanded.width());
+        expanded.award(null, 1);
+        assertEquals(3, expanded.width());
+
+        var file = directory.resolve("named-difficulty.json");
+        ProgressFiles.writeWorld(file, expanded);
+        var restored = ProgressFiles.readWorld(file);
+        assertEquals(settings.difficultyPresets(), restored.settings().difficultyPresets());
+        assertEquals("Trailblazer", ProgressOverview.from(restored).difficultyPresetName());
+        assertThrows(IllegalStateException.class, () -> restored.changeDifficulty(Difficulty.LEGENDARY, false));
+        restored.changeDifficulty(Difficulty.LEGENDARY, true);
+        assertEquals(3, restored.width());
+        restored.changeDifficulty(id, true);
+        restored.award(null, Long.MAX_VALUE);
+        assertTrue(restored.completed());
+        assertNull(restored.masteredDifficulty());
+    }
+
+    @Test
+    void invalidNamedDifficultyPresetsRejectBadFieldsAndUnresolvedSelections() throws IOException {
+        String id = "frontier_example:trailblazer";
+        for (String invalid : List.of("{\"multiplier\":1}", "{\"name\":\" \",\"multiplier\":1}",
+            "{\"name\":\"Test\",\"multiplier\":\"1\"}", "{\"name\":\"Test\",\"multiplier\":0}",
+            "{\"name\":\"Test\",\"multiplier\":1.1234567}", "{\"name\":\"Test\",\"multiplier\":1,\"extra\":0}",
+            "{\"name\":\"Test\",\"multiplier\":1,\"multiplier\":2}")) {
+            assertThrows(IOException.class, () -> ProgressFiles.readDatapackDifficulty(id, new StringReader(invalid)));
+        }
+        var unresolved = defaults().withDifficultyPresets(new DifficultyPresets(id, Map.of()));
+        assertThrows(IllegalArgumentException.class, () -> start(unresolved));
+    }
+
+    @Test
     void datapackAdvancementRewardRequiresAnEligibleIdAndExactRule() throws IOException {
         String id = "frontier_example:trail_kit";
         String valid = "{\"xp\":36,\"scope\":\"WORLD\"}";

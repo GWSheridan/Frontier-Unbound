@@ -160,7 +160,9 @@ public final class DashboardScreen extends Screen {
         int span = panelWidth - 142;
         graphics.fill(x, top + 43, x + span, top + 121, 0xff23362e);
         line(graphics, label("stage", overview.stage()), x + 7, top + 29, span - 7, GOLD);
-        var difficulty = Component.translatable("frontierunbound.setup.difficulty." + overview.difficulty().id());
+        var difficulty = overview.difficultyPresetName() == null
+            ? Component.translatable("frontierunbound.setup.difficulty." + overview.difficulty().id())
+            : Component.literal(overview.difficultyPresetName());
         line(graphics, label("difficulty", difficulty), x + 7, top + 49, span - 14, TEXT);
         line(graphics, label("earned", format(overview.earned())), x + 7, top + 63, span - 14, TEXT);
         line(graphics, label("spendable", format(overview.spendable())), x + 7, top + 76, span - 14, TEXT);

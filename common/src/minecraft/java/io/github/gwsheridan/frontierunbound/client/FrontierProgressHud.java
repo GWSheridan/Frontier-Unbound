@@ -12,7 +12,7 @@ public final class FrontierProgressHud {
     private static final int CARD_HEIGHT = 46;
     private static final ProgressOverview PREVIEW =
         new ProgressOverview("Origins", Difficulty.NORMAL, 3, 0, 0, 2, 2, 5, 6, "Survival", 120,
-            3, null, 3, false, null);
+            3, null, 3, false, null, null);
 
     private FrontierProgressHud() {
     }

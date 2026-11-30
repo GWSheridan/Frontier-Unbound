@@ -4,7 +4,6 @@ import io.github.gwsheridan.frontierunbound.progression.ChunkCell;
 import io.github.gwsheridan.frontierunbound.progression.CompetitiveProgress;
 import io.github.gwsheridan.frontierunbound.progression.CustomWorldChallenge.Trigger;
 import io.github.gwsheridan.frontierunbound.progression.HybridProgress.Reward;
-import io.github.gwsheridan.frontierunbound.progression.Difficulty;
 import io.github.gwsheridan.frontierunbound.progression.DimensionRules;
 import io.github.gwsheridan.frontierunbound.progression.FrontierSettings;
 import io.github.gwsheridan.frontierunbound.progression.FrontierSettings.Activity;
@@ -273,7 +272,7 @@ public final class FrontierServer {
         applyBorder(false);
         server.getPlayerList().getPlayers().forEach(this::onJoin);
         LOG.info("Frontier activated at {} with {} difficulty and width {}", pos.toShortString(),
-            settings.difficulty().id(), progress.width());
+            settings.difficultyChoice(), progress.width());
     }
 
     public static FrontierSettings readSettings() throws IOException {
@@ -1713,12 +1712,12 @@ public final class FrontierServer {
         return credited;
     }
 
-    public void changeDifficulty(Difficulty selected, boolean confirmed) {
+    public void changeDifficulty(String choice, boolean confirmed) {
         int previousWidth = progress.width();
         String previousStage = progress.stage().stage();
         boolean expansionReady = expansionReady();
         int dimensionGoals = WorldAdvancements.dimensionGoalCount(progress);
-        progress.changeDifficulty(selected, confirmed);
+        progress.changeDifficulty(choice, confirmed);
         dirty = true;
         travel.applyBorders(progress);
         updateTerritory(previousWidth, previousStage, expansionReady, dimensionGoals);

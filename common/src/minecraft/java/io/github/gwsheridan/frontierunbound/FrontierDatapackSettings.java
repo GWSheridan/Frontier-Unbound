@@ -15,26 +15,30 @@ import net.minecraft.server.packs.resources.ResourceManager;
 public final class FrontierDatapackSettings {
     public static final FrontierDatapackSettings EMPTY =
         new FrontierDatapackSettings(CampaignDatapack.EMPTY, UpgradeDatapack.EMPTY, ChallengeDatapack.EMPTY,
-            DimensionDatapack.EMPTY, AdvancementRewardDatapack.EMPTY);
+            DimensionDatapack.EMPTY, AdvancementRewardDatapack.EMPTY, DifficultyDatapack.EMPTY);
 
     private final CampaignDatapack campaign;
     private final UpgradeDatapack upgrades;
     private final ChallengeDatapack challenges;
     private final DimensionDatapack dimensions;
     private final AdvancementRewardDatapack advancementRewards;
+    private final DifficultyDatapack difficulties;
 
     private FrontierDatapackSettings(CampaignDatapack campaign, UpgradeDatapack upgrades, ChallengeDatapack challenges,
-                                     DimensionDatapack dimensions, AdvancementRewardDatapack advancementRewards) {
+                                     DimensionDatapack dimensions, AdvancementRewardDatapack advancementRewards,
+                                     DifficultyDatapack difficulties) {
         this.campaign = campaign;
         this.upgrades = upgrades;
         this.challenges = challenges;
         this.dimensions = dimensions;
         this.advancementRewards = advancementRewards;
+        this.difficulties = difficulties;
     }
 
     public static FrontierDatapackSettings load(ResourceManager manager) {
         return new FrontierDatapackSettings(CampaignDatapack.load(manager), UpgradeDatapack.load(manager),
-            ChallengeDatapack.load(manager), DimensionDatapack.load(manager), AdvancementRewardDatapack.load(manager));
+            ChallengeDatapack.load(manager), DimensionDatapack.load(manager), AdvancementRewardDatapack.load(manager),
+            DifficultyDatapack.load(manager));
     }
 
     public static FrontierDatapackSettings from(ReloadableServerResources resources) {
@@ -61,6 +65,10 @@ public final class FrontierDatapackSettings {
         return advancementRewards.rewards().keySet();
     }
 
+    public int difficultyCount() {
+        return difficulties.definitions().size();
+    }
+
     public FrontierSettings apply(FrontierSettings settings, MinecraftServer server) throws IOException {
         return apply(settings, id -> server.levelKeys().contains(ResourceKey.create(Registries.DIMENSION, id)),
             server.getAdvancements());
@@ -69,7 +77,7 @@ public final class FrontierDatapackSettings {
     public FrontierSettings apply(FrontierSettings settings, Predicate<Identifier> dimensionExists,
                                   ServerAdvancementManager advancements) throws IOException {
         var configured = dimensions.apply(challenges.apply(upgrades.apply(campaign.apply(settings))), dimensionExists);
-        return advancementRewards.apply(configured, advancements);
+        return difficulties.apply(advancementRewards.apply(configured, advancements));
     }
 
     public interface Access {

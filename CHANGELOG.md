@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-alpha.74
+
+- Added named difficulty presets from datapacks. The setup screen shows each preset's multiplier and estimate, and the Dashboard shows the active preset's name.
+- Worlds save their available presets at activation. Existing difficulty locks and mastery rules apply to changes using the saved catalogue.
+
 ## 0.1.0-alpha.73
 
 - Added activation-time FXP rewards for displayed advancements from vanilla or datapacks. The reward editor identifies pack-controlled entries, and validation checks the advancement IDs before activation.

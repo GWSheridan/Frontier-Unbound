@@ -1,13 +1,16 @@
 package io.github.gwsheridan.frontierunbound.progression;
 
 import java.math.BigDecimal;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 public record FrontierSettings(int version, Difficulty difficulty, BigDecimal customMultiplier,
                                LockMode difficultyLock, int startingWidth, int maximumWidth,
@@ -16,7 +19,7 @@ public record FrontierSettings(int version, Difficulty difficulty, BigDecimal cu
                                DimensionRules dimensions, SurveyUpgrade surveyUpgrade, List<UpgradeDefinition> upgrades,
                                FurnaceRewards furnaceRewards, Map<String, AdvancementReward> advancementRewards,
                                Map<String, WorldChallenge.Rule> worldChallenges, SiegeRules siege, PrestigeRules prestige,
-                               List<CustomWorldChallenge> customChallenges) {
+                               List<CustomWorldChallenge> customChallenges, DifficultyPresets difficultyPresets) {
     public static final int VERSION = 1;
     public static final int VANILLA_WIDTH = 59_999_968;
     private static final Pattern RESOURCE_ID = Pattern.compile("[a-z0-9_.-]+:[a-z0-9_./-]+");
@@ -30,6 +33,10 @@ public record FrontierSettings(int version, Difficulty difficulty, BigDecimal cu
         }
         Objects.requireNonNull(difficulty, "difficulty");
         Objects.requireNonNull(difficultyLock, "difficultyLock");
+        difficultyPresets = difficultyPresets == null ? DifficultyPresets.EMPTY : difficultyPresets;
+        if (difficultyPresets.selected() != null) {
+            difficulty = Difficulty.CUSTOM;
+        }
         expansionMode = expansionMode == null ? ExpansionMode.CLASSIC : expansionMode;
         chunkRules = chunkRules == null ? ChunkRules.DEFAULT : chunkRules;
         dimensions = dimensions == null ? DimensionRules.DISABLED : dimensions;
@@ -149,10 +156,56 @@ public record FrontierSettings(int version, Difficulty difficulty, BigDecimal cu
             advancementRewards, worldChallenges, siege, prestige, null);
     }
 
+    public FrontierSettings(int version, Difficulty difficulty, BigDecimal customMultiplier, LockMode difficultyLock,
+                            int startingWidth, int maximumWidth, int animationTicks, boolean starterKit,
+                            List<Milestone> milestones, List<RewardRule> rewards, ExpansionMode expansionMode,
+                            ChunkRules chunkRules, DimensionRules dimensions, SurveyUpgrade surveyUpgrade,
+                            List<UpgradeDefinition> upgrades, FurnaceRewards furnaceRewards,
+                            Map<String, AdvancementReward> advancementRewards, Map<String, WorldChallenge.Rule> worldChallenges,
+                            SiegeRules siege, PrestigeRules prestige, List<CustomWorldChallenge> customChallenges) {
+        this(version, difficulty, customMultiplier, difficultyLock, startingWidth, maximumWidth, animationTicks, starterKit,
+            milestones, rewards, expansionMode, chunkRules, dimensions, surveyUpgrade, upgrades, furnaceRewards,
+            advancementRewards, worldChallenges, siege, prestige, customChallenges, null);
+    }
+
     public FrontierSettings withDifficulty(Difficulty selected) {
+        return withDifficulty(selected, difficultyPresets.withSelected(null));
+    }
+
+    public FrontierSettings withDifficultyChoice(String choice) {
+        if (DifficultyPresets.validId(choice)) {
+            difficultyPresets.definition(choice);
+            return withDifficulty(Difficulty.CUSTOM, difficultyPresets.withSelected(choice));
+        }
+        try {
+            return withDifficulty(Difficulty.valueOf(choice.toUpperCase(Locale.ROOT)));
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("Unknown Frontier difficulty preset " + choice);
+        }
+    }
+
+    public FrontierSettings withDifficultyPresets(DifficultyPresets presets) {
+        return withDifficulty(difficulty, presets);
+    }
+
+    private FrontierSettings withDifficulty(Difficulty selected, DifficultyPresets presets) {
         return new FrontierSettings(version, selected, customMultiplier, difficultyLock, startingWidth,
             maximumWidth, animationTicks, starterKit, milestones, rewards, expansionMode, chunkRules, dimensions,
-            surveyUpgrade, upgrades, furnaceRewards, advancementRewards, worldChallenges, siege, prestige, customChallenges);
+            surveyUpgrade, upgrades, furnaceRewards, advancementRewards, worldChallenges, siege, prestige, customChallenges, presets);
+    }
+
+    public String difficultyChoice() {
+        return difficultyPresets.selected() == null ? difficulty.id() : difficultyPresets.selected();
+    }
+
+    public List<String> difficultyChoices() {
+        return Stream.concat(Arrays.stream(Difficulty.values()).map(Difficulty::id),
+            difficultyPresets.definitions().keySet().stream().sorted()).toList();
+    }
+
+    public BigDecimal progressionMultiplier() {
+        var preset = difficultyPresets.selectedDefinition();
+        return preset == null ? customMultiplier : preset.multiplier();
     }
 
     public FrontierSettings withMilestones(List<Milestone> value) {
@@ -161,7 +214,7 @@ public record FrontierSettings(int version, Difficulty difficulty, BigDecimal cu
         }
         return new FrontierSettings(version, difficulty, customMultiplier, difficultyLock, startingWidth,
             maximumWidth, animationTicks, starterKit, value, rewards, expansionMode, chunkRules, dimensions,
-            surveyUpgrade, upgrades, furnaceRewards, advancementRewards, worldChallenges, siege, prestige, customChallenges);
+            surveyUpgrade, upgrades, furnaceRewards, advancementRewards, worldChallenges, siege, prestige, customChallenges, difficultyPresets);
     }
 
     public static boolean isValidCustomMultiplier(BigDecimal value) {
@@ -173,33 +226,34 @@ public record FrontierSettings(int version, Difficulty difficulty, BigDecimal cu
                                              int width, boolean includeStarterKit) {
         return new FrontierSettings(version, selected, multiplier, lock, width,
             maximumWidth, animationTicks, includeStarterKit, milestones, rewards, expansionMode, chunkRules, dimensions,
-            surveyUpgrade, upgrades, furnaceRewards, advancementRewards, worldChallenges, siege, prestige, customChallenges);
+            surveyUpgrade, upgrades, furnaceRewards, advancementRewards, worldChallenges, siege, prestige, customChallenges,
+            selected == Difficulty.CUSTOM ? difficultyPresets : difficultyPresets.withSelected(null));
     }
 
     public FrontierSettings withExpansionMode(ExpansionMode mode) {
         return new FrontierSettings(version, difficulty, customMultiplier, difficultyLock, startingWidth,
             maximumWidth, animationTicks, starterKit, milestones, rewards, Objects.requireNonNull(mode), chunkRules,
             dimensions, surveyUpgrade, upgrades, furnaceRewards, advancementRewards, worldChallenges, siege, prestige,
-            customChallenges);
+            customChallenges, difficultyPresets);
     }
 
     public FrontierSettings withDimensions(DimensionRules value) {
         return new FrontierSettings(version, difficulty, customMultiplier, difficultyLock, startingWidth,
             maximumWidth, animationTicks, starterKit, milestones, rewards, expansionMode, chunkRules, value,
-            surveyUpgrade, upgrades, furnaceRewards, advancementRewards, worldChallenges, siege, prestige, customChallenges);
+            surveyUpgrade, upgrades, furnaceRewards, advancementRewards, worldChallenges, siege, prestige, customChallenges, difficultyPresets);
     }
 
     public FrontierSettings withAdvancementRewards(Map<String, AdvancementReward> value) {
         return new FrontierSettings(version, difficulty, customMultiplier, difficultyLock, startingWidth,
             maximumWidth, animationTicks, starterKit, milestones, rewards, expansionMode, chunkRules,
-            dimensions, surveyUpgrade, upgrades, furnaceRewards, value, worldChallenges, siege, prestige, customChallenges);
+            dimensions, surveyUpgrade, upgrades, furnaceRewards, value, worldChallenges, siege, prestige, customChallenges, difficultyPresets);
     }
 
     FrontierSettings withUpgrades(List<UpgradeDefinition> value) {
         return new FrontierSettings(version, difficulty, customMultiplier, difficultyLock, startingWidth,
             maximumWidth, animationTicks, starterKit, milestones, rewards, expansionMode, chunkRules,
             dimensions, surveyUpgrade, value, furnaceRewards, advancementRewards, worldChallenges, siege, prestige,
-            customChallenges);
+            customChallenges, difficultyPresets);
     }
 
     public FrontierSettings withAdditionalUpgrades(List<UpgradeDefinition> additional) {
@@ -235,7 +289,7 @@ public record FrontierSettings(int version, Difficulty difficulty, BigDecimal cu
         return new FrontierSettings(version, difficulty, customMultiplier, difficultyLock, startingWidth,
             maximumWidth, animationTicks, starterKit, milestones, rewards, expansionMode, chunkRules,
             dimensions, surveyUpgrade, upgrades, furnaceRewards, advancementRewards, worldChallenges, siege, prestige,
-            List.copyOf(catalogue.values()));
+            List.copyOf(catalogue.values()), difficultyPresets);
     }
 
     WorldChallenge.Rule challengeRule(String id) {
@@ -260,7 +314,7 @@ public record FrontierSettings(int version, Difficulty difficulty, BigDecimal cu
         }
         return new FrontierSettings(version, difficulty, customMultiplier, difficultyLock, startingWidth, maximumWidth,
             animationTicks, starterKit, milestones, rewards, expansionMode, chunkRules, dimensions, surveyUpgrade, null,
-            furnaceRewards, advancementRewards, worldChallenges, siege, prestige, customChallenges);
+            furnaceRewards, advancementRewards, worldChallenges, siege, prestige, customChallenges, difficultyPresets);
     }
 
     public FrontierSettings applyWorldSetup(FrontierSettings setup) {
@@ -272,7 +326,7 @@ public record FrontierSettings(int version, Difficulty difficulty, BigDecimal cu
     }
 
     public long requirement(Milestone milestone) {
-        return difficulty.requirement(milestone.xp, customMultiplier);
+        return difficulty.requirement(milestone.xp, progressionMultiplier());
     }
 
     public int width(Milestone milestone) {

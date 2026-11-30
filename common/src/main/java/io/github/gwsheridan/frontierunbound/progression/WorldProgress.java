@@ -55,6 +55,7 @@ public final class WorldProgress {
                   PrestigeProgress prestige) {
         this.version = version;
         this.settings = Objects.requireNonNull(settings, "settings");
+        settings.difficultyPresets().selectedDefinition();
         this.origin = Objects.requireNonNull(origin, "origin");
         this.upgrades = upgrades == null || upgrades.isEmpty() ? null : Set.copyOf(upgrades);
         boolean legacySurvey = version == SURVEY_VERSION && Set.of(SurveyUpgrade.ID).equals(this.upgrades)
@@ -886,7 +887,12 @@ public final class WorldProgress {
     }
 
     public void changeDifficulty(Difficulty selected, boolean confirmed) {
-        if (settings.difficulty() == selected) {
+        changeDifficulty(selected.id(), confirmed);
+    }
+
+    public void changeDifficulty(String choice, boolean confirmed) {
+        var selected = settings.withDifficultyChoice(choice);
+        if (settings.difficultyChoice().equals(selected.difficultyChoice())) {
             return;
         }
         if (settings.difficultyLock() == FrontierSettings.LockMode.PERMANENT
@@ -894,9 +900,9 @@ public final class WorldProgress {
             throw new IllegalStateException("The saved world difficulty is locked");
         }
         if (!completed()) {
-            difficultyHistory = difficultyHistory.withPreset(selected);
+            difficultyHistory = difficultyHistory.withPreset(selected.difficulty());
         }
-        settings = settings.withDifficulty(selected);
+        settings = selected;
         teams.updateDifficulty(settings);
         individual.updateDifficulty(settings);
         competitive.updateDifficulty(settings);

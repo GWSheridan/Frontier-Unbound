@@ -30,6 +30,12 @@ public enum Difficulty {
         return estimatedHours;
     }
 
+    public int estimatedHours(BigDecimal customMultiplier) {
+        return this == CUSTOM
+            ? Math.max(1, customMultiplier.multiply(BigDecimal.valueOf(estimatedHours)).setScale(0, RoundingMode.HALF_UP).intValueExact())
+            : estimatedHours;
+    }
+
     public int encounterTier(BigDecimal customMultiplier) {
         long scale = requirement(1000, customMultiplier);
         return scale <= 500 ? 0 : scale <= 1000 ? 1 : scale <= 2000 ? 2

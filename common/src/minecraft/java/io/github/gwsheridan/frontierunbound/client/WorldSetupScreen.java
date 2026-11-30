@@ -9,7 +9,6 @@ import io.github.gwsheridan.frontierunbound.progression.FrontierSettings.LockMod
 import io.github.gwsheridan.frontierunbound.progression.ProgressFiles;
 import java.io.IOException;
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
@@ -48,7 +47,7 @@ public final class WorldSetupScreen extends Screen {
     private FrontierSettings draft;
     private Page page = Page.CHOOSER;
     private Page reviewBack = Page.TERRITORY;
-    private Difficulty difficulty;
+    private String difficulty;
     private LockMode lock;
     private ExpansionMode expansionMode;
     private boolean dimensionProgression;
@@ -110,8 +109,8 @@ public final class WorldSetupScreen extends Screen {
     }
 
     private void difficultyOptions() {
-        var difficultyButton = CycleButton.builder(WorldSetupScreen::difficultyName, difficulty)
-            .withValues(Difficulty.values()).create(left, top + 49, panelWidth, 20, message("difficulty"),
+        var difficultyButton = CycleButton.builder(this::difficultyName, difficulty)
+            .withValues(draft.difficultyChoices()).create(left, top + 49, panelWidth, 20, message("difficulty"),
                 (widget, value) -> {
                     difficulty = value;
                     updateDifficulty();
@@ -134,7 +133,7 @@ public final class WorldSetupScreen extends Screen {
     }
 
     private void updateDifficulty() {
-        boolean custom = difficulty == Difficulty.CUSTOM;
+        boolean custom = difficulty.equals(Difficulty.CUSTOM.id());
         multiplierBox.visible = custom;
         multiplierBox.active = custom && difficultyEditable();
         advance.active = multiplier() != null;
@@ -166,7 +165,8 @@ public final class WorldSetupScreen extends Screen {
             var startingWidth = startingWidth();
             if (multiplier != null && startingWidth != null) {
                 int presetWidth = expansionMode == ExpansionMode.CHUNK ? draft.startingWidth() : startingWidth;
-                setDraft(draft.withWorldOptions(difficulty, multiplier, lock, presetWidth, starterKit)
+                var chosen = draft.withDifficultyChoice(difficulty);
+                setDraft(chosen.withWorldOptions(chosen.difficulty(), multiplier, lock, presetWidth, starterKit)
                     .withExpansionMode(expansionMode).withDimensions(draft.dimensions().withEnabled(dimensionProgression)));
                 openReview(Page.TERRITORY);
             }
@@ -234,7 +234,7 @@ public final class WorldSetupScreen extends Screen {
 
     private void setDraft(FrontierSettings settings) {
         draft = settings;
-        difficulty = settings.difficulty();
+        difficulty = settings.difficultyChoice();
         lock = settings.difficultyLock();
         expansionMode = settings.expansionMode();
         dimensionProgression = settings.dimensions().enabled();
@@ -252,7 +252,7 @@ public final class WorldSetupScreen extends Screen {
     }
 
     private BigDecimal multiplier() {
-        if (difficulty != Difficulty.CUSTOM) {
+        if (!difficulty.equals(Difficulty.CUSTOM.id())) {
             return draft.customMultiplier();
         }
         try {
@@ -363,17 +363,18 @@ public final class WorldSetupScreen extends Screen {
     }
 
     private void drawDifficulty(GuiGraphicsExtractor graphics) {
-        if (difficulty == Difficulty.CUSTOM) {
+        var preset = draft.difficultyPresets().definitions().get(difficulty);
+        if (preset != null) {
+            graphics.text(font, message("preset_multiplier", preset.multiplier().toPlainString()), left, top + 86, PARCHMENT);
+        } else if (difficulty.equals(Difficulty.CUSTOM.id())) {
             graphics.text(font, message("multiplier"), left, top + 74, PARCHMENT);
         }
         var multiplier = multiplier();
         if (multiplier == null) {
             drawLines(graphics, message("invalid_multiplier"), left, top + 134, panelWidth, ERROR, 2, false);
         } else {
-            int hours = difficulty.estimatedHours();
-            if (difficulty == Difficulty.CUSTOM) {
-                hours = Math.max(1, multiplier.multiply(BigDecimal.valueOf(hours)).setScale(0, RoundingMode.HALF_UP).intValueExact());
-            }
+            int hours = preset == null ? Difficulty.valueOf(difficulty.toUpperCase(Locale.ROOT)).estimatedHours(multiplier)
+                : Difficulty.CUSTOM.estimatedHours(preset.multiplier());
             drawLines(graphics, message("estimate", hours), left, top + 134, panelWidth, SECONDARY, 2, false);
             if (!difficultyEditable()) {
                 drawLines(graphics, message("pack_locked"), left, top + 157, panelWidth, ACCENT, 1, false);
@@ -407,9 +408,9 @@ public final class WorldSetupScreen extends Screen {
         boolean chunkMode = draft.expansionMode() == ExpansionMode.CHUNK;
         int width = chunkMode ? 1 : draft.startingWidth();
         Component[] rows = {
-            draft.difficulty() == Difficulty.CUSTOM
+            draft.difficultyChoice().equals(Difficulty.CUSTOM.id())
                 ? message("review_custom", draft.customMultiplier().toPlainString())
-                : message("review_difficulty", difficultyName(draft.difficulty())),
+                : message("review_difficulty", difficultyName(draft.difficultyChoice())),
             message("review_width", width, width),
             message("review_expansion", expansionName(draft.expansionMode())),
             dimensionsLabel(draft.dimensions().enabled()),
@@ -448,8 +449,9 @@ public final class WorldSetupScreen extends Screen {
         return message("dimensions", enabled ? CommonComponents.OPTION_ON : CommonComponents.OPTION_OFF);
     }
 
-    private static Component difficultyName(Difficulty value) {
-        return message("difficulty." + value.id());
+    private Component difficultyName(String id) {
+        var preset = draft.difficultyPresets().definitions().get(id);
+        return preset == null ? message("difficulty." + id) : Component.literal(preset.name());
     }
 
     private static Component lockName(LockMode value) {

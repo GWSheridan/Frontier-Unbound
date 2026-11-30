@@ -331,6 +331,38 @@ public final class ProgressFiles {
         write(path, settings);
     }
 
+    public static DifficultyPresets.Definition readDatapackDifficulty(String id, Reader reader) throws IOException {
+        if (!DifficultyPresets.validId(id)) {
+            throw new IOException("Expected a namespaced difficulty preset ID of at most 128 characters");
+        }
+        var json = new JsonReader(reader);
+        json.setStrictness(Strictness.STRICT);
+        var fields = new HashSet<String>();
+        String name = null;
+        BigDecimal multiplier = null;
+        try {
+            json.beginObject();
+            while (json.hasNext()) {
+                String field = json.nextName();
+                if (!fields.add(field)) {
+                    throw new IllegalArgumentException("Duplicate difficulty preset field " + field);
+                }
+                switch (field) {
+                    case "name" -> name = readValue(json, JsonToken.STRING, field);
+                    case "multiplier" -> multiplier = new BigDecimal(readValue(json, JsonToken.NUMBER, field));
+                    default -> throw new IllegalArgumentException("Unknown difficulty preset field " + field);
+                }
+            }
+            json.endObject();
+            if (json.peek() != JsonToken.END_DOCUMENT) {
+                throw new IllegalArgumentException("Expected one difficulty preset object");
+            }
+            return new DifficultyPresets.Definition(name, multiplier);
+        } catch (IOException | IllegalArgumentException | IllegalStateException e) {
+            throw new IOException("Invalid difficulty preset at " + json.getPath() + ". " + e.getMessage(), e);
+        }
+    }
+
     public static WorldProgress readWorld(Path path) throws IOException {
         try (Reader reader = Files.newBufferedReader(path)) {
             return read(reader, Snapshot.class).toWorld();

@@ -14,6 +14,8 @@ import io.github.gwsheridan.frontierunbound.progression.Difficulty;
 import io.github.gwsheridan.frontierunbound.progression.ChunkCell;
 import io.github.gwsheridan.frontierunbound.progression.TerritoryBounds;
 import java.io.IOException;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Locale;
 import java.util.function.Function;
 import net.minecraft.commands.CommandSourceStack;
@@ -98,11 +100,16 @@ public final class FrontierCommands {
                     .then(argument("player", EntityArgument.player())
                         .executes(context -> addXp(context.getSource(), EntityArgument.getPlayer(context, "player").getUUID(),
                             LongArgumentType.getLong(context, "amount"))))))
-                .then(literal("difficulty").then(argument("preset", StringArgumentType.word())
+                .then(literal("difficulty").then(argument("preset", StringArgumentType.string())
                     .suggests((context, builder) -> {
-                        for (Difficulty value : Difficulty.values()) {
-                            if (value.id().startsWith(builder.getRemainingLowerCase())) {
-                                builder.suggest(value.id());
+                        var frontier = FrontierServer.get(context.getSource().getServer());
+                        var progress = frontier == null ? null : frontier.progress();
+                        List<String> choices = progress == null
+                            ? Arrays.stream(Difficulty.values()).map(Difficulty::id).toList() : progress.settings().difficultyChoices();
+                        for (String value : choices) {
+                            String argument = StringArgumentType.escapeIfRequired(value);
+                            if (argument.startsWith(builder.getRemainingLowerCase()) || value.startsWith(builder.getRemainingLowerCase())) {
+                                builder.suggest(argument);
                             }
                         }
                         return builder.buildFuture();
@@ -181,7 +188,7 @@ public final class FrontierCommands {
                 : map.size() + " unlocked chunks";
             String next = map.full() ? "Chunk limit reached." : "Next unlock costs " + map.cost() + " FXP.";
             return say(source, "%s · %s · %s · %d FXP earned · %d spendable. %s".formatted(
-                progress.stage().name(), settings.difficulty().id(), territory, progress.earnedXp(), progress.spendableXp(), next));
+                progress.stage().name(), settings.difficultyChoice(), territory, progress.earnedXp(), progress.spendableXp(), next));
         }
         var milestones = settings.milestones();
         int next = progress.bounds() == null ? progress.milestone() + 1 : progress.nextDirectionalMilestone();
@@ -189,7 +196,7 @@ public final class FrontierCommands {
             : next <= progress.milestone() ? "Expansion available in the Frontier Dashboard."
             : "Next milestone at " + settings.requirement(milestones.get(next)) + " FXP.";
         return say(source, "%s · %s · %d × %d blocks · %d FXP earned · %d spendable. %s".formatted(
-            progress.stage().name(), settings.difficulty().id(), progress.width(), progress.depth(),
+            progress.stage().name(), settings.difficultyChoice(), progress.width(), progress.depth(),
             progress.earnedXp(), progress.spendableXp(), nextExpansion));
     }
 
@@ -299,8 +306,9 @@ public final class FrontierCommands {
             String dimensions = datapacks.dimensionCount() == 0 ? "" : " Datapack dimension rules: " + datapacks.dimensionCount() + ".";
             int advancementRewards = datapacks.advancementRewardIds().size();
             String advancements = advancementRewards == 0 ? "" : " Datapack advancement rewards: " + advancementRewards + ".";
+            String difficulties = datapacks.difficultyCount() == 0 ? "" : " Datapack difficulty presets: " + datapacks.difficultyCount() + ".";
             return say(source, "Frontier settings are valid. " + settings.milestones().size()
-                + " milestones, " + settings.rewards().size() + " reward rules." + pack + upgrades + challenges + dimensions + advancements);
+                + " milestones, " + settings.rewards().size() + " reward rules." + pack + upgrades + challenges + dimensions + advancements + difficulties);
         } catch (IOException e) {
             throw ERROR.create(e.getCause() == null ? e.getMessage() : e.getCause().getMessage());
         }
@@ -332,11 +340,10 @@ public final class FrontierCommands {
 
     private static int difficulty(CommandSourceStack source, String preset, boolean confirmed) throws CommandSyntaxException {
         try {
-            var selected = Difficulty.valueOf(preset.toUpperCase(Locale.ROOT));
             var frontier = active(source);
-            frontier.changeDifficulty(selected, confirmed);
+            frontier.changeDifficulty(preset, confirmed);
             frontier.flush();
-            source.sendSuccess(() -> Component.literal("Frontier difficulty set to " + selected.id() + "."), true);
+            source.sendSuccess(() -> Component.literal("Frontier difficulty set to " + frontier.progress().settings().difficultyChoice() + "."), true);
             return 1;
         } catch (IllegalArgumentException | IllegalStateException e) {
             throw ERROR.create(e.getMessage());

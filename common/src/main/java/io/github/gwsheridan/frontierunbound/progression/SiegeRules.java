@@ -20,7 +20,7 @@ public record SiegeRules(boolean allowBaseDamage, Integer victoryXp, Integer coo
     }
 
     public static Plan plan(FrontierSettings settings, int milestone, int players) {
-        int tier = settings.difficulty().encounterTier(settings.customMultiplier());
+        int tier = settings.difficulty().encounterTier(settings.progressionMultiplier());
         int worldGrowth = Math.min(2, milestone / 8);
         int groupGrowth = 2 * (Math.clamp(players, 1, 12) - 1);
         return new Plan(tier >= 3 ? 4 : 3, 3 + tier + worldGrowth + groupGrowth, tier);

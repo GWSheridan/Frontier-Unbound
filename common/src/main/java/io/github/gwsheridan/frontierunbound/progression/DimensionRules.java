@@ -95,7 +95,7 @@ public record DimensionRules(boolean enabled, Map<String, Rule> rules) {
         }
 
         public long requirement(Step step, FrontierSettings settings, int discount) {
-            long base = settings.difficulty().requirement(step.xp(), settings.customMultiplier(), multiplier);
+            long base = settings.difficulty().requirement(step.xp(), settings.progressionMultiplier(), multiplier);
             return UpgradeDefinition.discountedCost(base, discount);
         }
 

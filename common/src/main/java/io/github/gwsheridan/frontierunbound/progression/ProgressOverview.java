@@ -3,7 +3,7 @@ package io.github.gwsheridan.frontierunbound.progression;
 public record ProgressOverview(String stage, Difficulty difficulty, int width, int originX, int originZ,
                                long earned, long spendable, int nextWidth, long expansionXp,
                                String nextStage, long stageXp, int depth, TerritoryBounds bounds,
-                               int allocatedWidth, boolean expansionReady, ChunkMap chunkMap) {
+                               int allocatedWidth, boolean expansionReady, ChunkMap chunkMap, String difficultyPresetName) {
     public static ProgressOverview from(WorldProgress progress) {
         var settings = progress.settings();
         int width = progress.width();
@@ -33,9 +33,10 @@ public record ProgressOverview(String stage, Difficulty difficulty, int width, i
             nextWidth = directionalNext < 0 ? 0 : settings.width(milestones.get(directionalNext));
             expansionXp = directionalNext < 0 ? 0 : settings.requirement(milestones.get(directionalNext));
         }
+        var preset = settings.difficultyPresets().selectedDefinition();
         return new ProgressOverview(progress.stage().name(), settings.difficulty(), width, origin.x(), origin.z(),
             progress.earnedXp(), progress.spendableXp(), nextWidth, expansionXp, nextStage, stageXp,
-            progress.depth(), progress.bounds(), progress.allocatedWidth(), ready, progress.chunkMap());
+            progress.depth(), progress.bounds(), progress.allocatedWidth(), ready, progress.chunkMap(), preset == null ? null : preset.name());
     }
 
     public double expansionProgress() {

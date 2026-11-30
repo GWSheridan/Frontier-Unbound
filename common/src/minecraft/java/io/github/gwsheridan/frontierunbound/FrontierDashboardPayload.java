@@ -6,6 +6,7 @@ import io.github.gwsheridan.frontierunbound.progression.ChunkMap;
 import io.github.gwsheridan.frontierunbound.progression.ChunkRules;
 import io.github.gwsheridan.frontierunbound.progression.ChunkTerritory;
 import io.github.gwsheridan.frontierunbound.progression.Difficulty;
+import io.github.gwsheridan.frontierunbound.progression.DifficultyPresets;
 import io.github.gwsheridan.frontierunbound.progression.DimensionOverview;
 import io.github.gwsheridan.frontierunbound.progression.DimensionRules;
 import io.github.gwsheridan.frontierunbound.progression.ProgressOverview;
@@ -36,7 +37,7 @@ public record FrontierDashboardPayload(ProgressOverview overview, long contribut
                                        HybridProgress.View hybrid, PrestigeProgress.View prestige)
     implements CustomPacketPayload {
     public static final Type<FrontierDashboardPayload> TYPE =
-        new Type<>(Identifier.fromNamespaceAndPath(FrontierServer.MOD_ID, "dashboard_v32"));
+        new Type<>(Identifier.fromNamespaceAndPath(FrontierServer.MOD_ID, "dashboard_v33"));
     public static final StreamCodec<RegistryFriendlyByteBuf, FrontierDashboardPayload> CODEC =
         StreamCodec.of((buffer, value) -> value.write(buffer), FrontierDashboardPayload::read);
     public static final FrontierDashboardPayload INACTIVE =
@@ -64,6 +65,7 @@ public record FrontierDashboardPayload(ProgressOverview overview, long contribut
         }
         buffer.writeUtf(overview.stage(), 80);
         buffer.writeEnum(overview.difficulty());
+        buffer.writeUtf(overview.difficultyPresetName() == null ? "" : overview.difficultyPresetName(), DifficultyPresets.MAX_NAME);
         buffer.writeVarInt(overview.width());
         buffer.writeInt(overview.originX());
         buffer.writeInt(overview.originZ());
@@ -216,6 +218,7 @@ public record FrontierDashboardPayload(ProgressOverview overview, long contribut
         }
         String stage = buffer.readUtf(80);
         var difficulty = buffer.readEnum(Difficulty.class);
+        String difficultyPresetName = buffer.readUtf(DifficultyPresets.MAX_NAME);
         int width = buffer.readVarInt();
         int originX = buffer.readInt();
         int originZ = buffer.readInt();
@@ -231,7 +234,8 @@ public record FrontierDashboardPayload(ProgressOverview overview, long contribut
         boolean ready = bounds != null && buffer.readBoolean();
         ChunkMap map = buffer.readBoolean() ? readChunks(buffer) : null;
         var overview = new ProgressOverview(stage, difficulty, width, originX, originZ, earned, spendable, nextWidth,
-            expansionXp, nextStage, stageXp, bounds == null ? width : bounds.depth(), bounds, allocated, ready, map);
+            expansionXp, nextStage, stageXp, bounds == null ? width : bounds.depth(), bounds, allocated, ready, map,
+            difficultyPresetName.isEmpty() ? null : difficultyPresetName);
         long contribution = buffer.readVarLong();
         int count = buffer.readVarInt();
         if (count < 0 || count > DimensionRules.MAX_DIMENSIONS) {
