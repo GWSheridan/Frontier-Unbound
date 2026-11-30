@@ -52,6 +52,8 @@ Datapacks can add shared world challenges for natural Overworld mining and playe
 
 Datapacks can supply entry gates, FXP modes, and territory steps for registered dimensions. Enable the [example dimension rules](examples/datapacks/frontier-dimensions) and turn on Dimension progression before activating a world. [Dimension rule datapacks guide](https://github.com/GWSheridan/Frontier-Unbound/wiki/Dimension-rule-datapacks)
 
+Datapacks can set one-time Frontier XP rewards for native Minecraft advancements. The [example advancement pack](examples/datapacks/frontier-advancements) adds Trail Kit and its shared reward. [Advancement reward datapacks guide](https://github.com/GWSheridan/Frontier-Unbound/wiki/Advancement-reward-datapacks)
+
 `/frontier admin export` writes the current settings snapshot. `/frontier admin backup` creates a timestamped copy of the current progression in the world directory.
 
 ## Building

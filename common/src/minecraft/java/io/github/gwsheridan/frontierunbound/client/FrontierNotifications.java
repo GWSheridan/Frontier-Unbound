@@ -30,7 +30,12 @@ public final class FrontierNotifications {
             return false;
         }
         Object[] parts = translated.getArgs();
-        if (parts.length != 2 || !(parts[0] instanceof Component heading) || !(parts[1] instanceof Component detail)) {
+        if (parts.length != 2) {
+            return false;
+        }
+        Component heading = noticeText(parts[0]);
+        Component detail = noticeText(parts[1]);
+        if (heading == null || detail == null) {
             return false;
         }
         if (OverlaySettings.current(OverlaySettings.Kind.NOTIFICATIONS).enabled()) {
@@ -39,6 +44,15 @@ public final class FrontierNotifications {
             postedAt = System.nanoTime();
         }
         return true;
+    }
+
+    private static Component noticeText(Object part) {
+        // Minecraft decodes simple literal components in translation arguments as strings.
+        return switch (part) {
+            case Component component -> component;
+            case String text -> Component.literal(text);
+            case null, default -> null;
+        };
     }
 
     public static void render(GuiGraphicsExtractor graphics) {

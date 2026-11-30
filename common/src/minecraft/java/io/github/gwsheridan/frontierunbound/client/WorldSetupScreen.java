@@ -194,7 +194,8 @@ public final class WorldSetupScreen extends Screen {
         button(message("export"), left, top + 95, half, this::exportPreset);
         var advancement = button(message("advancement_rewards"), left + panelWidth - half, top + 95, half, () ->
             minecraft.gui.setScreen(new AdvancementRewardScreen(this, draft,
-                parent.getUiState().getSettings().dataPackResources().getAdvancements().getAllAdvancements())));
+                parent.getUiState().getSettings().dataPackResources().getAdvancements().getAllAdvancements(),
+                datapacks.advancementRewardIds())));
         advancement.active = difficultyEditable();
         navigation(Page.CHOOSER, message("review"), () -> openReview(Page.DEVELOPER));
     }
@@ -288,7 +289,8 @@ public final class WorldSetupScreen extends Screen {
     private FrontierSettings applyDatapacks(FrontierSettings settings) throws IOException {
         var world = parent.getUiState().getSettings();
         return datapacks.apply(settings, id -> world.datapackDimensions().containsKey(id)
-            || world.selectedDimensions().dimensions().containsKey(ResourceKey.create(Registries.LEVEL_STEM, id)));
+            || world.selectedDimensions().dimensions().containsKey(ResourceKey.create(Registries.LEVEL_STEM, id)),
+            world.dataPackResources().getAdvancements());
     }
 
     void finishAdvancementEditor(FrontierSettings settings, boolean export) {

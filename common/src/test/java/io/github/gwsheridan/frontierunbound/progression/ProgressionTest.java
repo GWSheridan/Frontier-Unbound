@@ -26,6 +26,23 @@ class ProgressionTest {
     @TempDir Path directory;
 
     @Test
+    void datapackAdvancementRewardRequiresAnEligibleIdAndExactRule() throws IOException {
+        String id = "frontier_example:trail_kit";
+        String valid = "{\"xp\":36,\"scope\":\"WORLD\"}";
+        assertEquals(new AdvancementReward(36, AdvancementReward.Scope.WORLD),
+            ProgressFiles.readDatapackAdvancementReward(id, new StringReader(valid)));
+        assertEquals(new AdvancementReward(0, AdvancementReward.Scope.PLAYER),
+            ProgressFiles.readDatapackAdvancementReward(id, new StringReader("{\"xp\":0,\"scope\":\"PLAYER\"}")));
+        for (String invalid : List.of("{\"scope\":\"WORLD\"}", "{\"xp\":36}", "{\"xp\":1,\"xp\":2,\"scope\":\"PLAYER\"}",
+            "{\"xp\":\"36\",\"scope\":\"WORLD\"}", "{\"xp\":0,\"scope\":\"TEAM\"}", "{\"xp\":0,\"scope\":\"WORLD\",\"extra\":1}",
+            "{\"xp\":1000001,\"scope\":\"WORLD\"}", valid + valid)) {
+            assertThrows(IOException.class, () -> ProgressFiles.readDatapackAdvancementReward(id, new StringReader(invalid)));
+        }
+        assertThrows(IOException.class, () -> ProgressFiles.readDatapackAdvancementReward(
+            "frontierunbound:progression/unbound", new StringReader(valid)));
+    }
+
+    @Test
     void datapackDimensionRulePreservesOptInAndUsesBothLinkedLedgers() throws IOException {
         var rule = ProgressFiles.readDatapackDimension(new StringReader("""
             {"mode":"LINKED","entryXp":24,"multiplier":1,

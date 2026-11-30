@@ -8,6 +8,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import net.minecraft.advancements.AdvancementHolder;
@@ -29,6 +30,7 @@ final class AdvancementRewardScreen extends Screen {
     private static final int ERROR = 0xffffa99e;
     private static final int ROW_HEIGHT = 22;
     private final WorldSetupScreen parent;
+    private final Set<String> datapackRules;
     private final Map<String, Component> titles = new TreeMap<>();
     private final List<Button> rows = new ArrayList<>();
     private FrontierSettings draft;
@@ -48,10 +50,12 @@ final class AdvancementRewardScreen extends Screen {
     private Button next;
     private Button save;
 
-    AdvancementRewardScreen(WorldSetupScreen parent, FrontierSettings draft, Collection<AdvancementHolder> advancements) {
+    AdvancementRewardScreen(WorldSetupScreen parent, FrontierSettings draft, Collection<AdvancementHolder> advancements,
+                            Set<String> datapackRules) {
         super(label("title"));
         this.parent = parent;
         this.draft = draft;
+        this.datapackRules = datapackRules;
         for (var holder : advancements) {
             String id = holder.id().toString();
             if (AdvancementReward.accepts(id)) {
@@ -117,7 +121,8 @@ final class AdvancementRewardScreen extends Screen {
             if (row.visible) {
                 String id = matches.get(start + i);
                 var reward = draft.advancementRewards().get(id);
-                row.setMessage(reward == null ? name(id) : label("configured", name(id), reward.xp()));
+                String format = datapackRules.contains(id) ? "configured_datapack" : "configured";
+                row.setMessage(reward == null ? name(id) : label(format, name(id), reward.xp()));
                 row.setTooltip(Tooltip.create(Component.literal(id)));
             }
         }
@@ -152,18 +157,25 @@ final class AdvancementRewardScreen extends Screen {
     private void initRule() {
         top = Math.max(4, (height - 176) / 2);
         int amountWidth = Math.min(106, panelWidth / 3);
+        boolean fromDatapack = datapackRules.contains(selected);
         var xp = addRenderableWidget(new EditBox(font, left, top + 79, amountWidth, 20, label("amount")));
         xp.setMaxLength(7);
         xp.setValue(amount);
+        xp.setEditable(!fromDatapack);
+        var scopeButton = addRenderableWidget(CycleButton.builder(AdvancementRewardScreen::scopeName, scope).withValues(Scope.values())
+            .create(left + amountWidth + 8, top + 79, panelWidth - amountWidth - 8, 20, label("scope"),
+                (button, value) -> scope = value));
+        scopeButton.active = !fromDatapack;
+        if (fromDatapack) {
+            button(CommonComponents.GUI_BACK, left, top + 145, panelWidth, this::onClose);
+            return;
+        }
         xp.setResponder(value -> {
             amount = value;
             invalid = false;
             status = null;
             save.active = parsedAmount() >= 0;
         });
-        addRenderableWidget(CycleButton.builder(AdvancementRewardScreen::scopeName, scope).withValues(Scope.values())
-            .create(left + amountWidth + 8, top + 79, panelWidth - amountWidth - 8, 20, label("scope"),
-                (button, value) -> scope = value));
         int third = (panelWidth - 10) / 3;
         button(CommonComponents.GUI_BACK, left, top + 145, third, this::onClose);
         var remove = button(label("remove"), left + third + 5, top + 145, third, this::removeRule);
@@ -238,7 +250,8 @@ final class AdvancementRewardScreen extends Screen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-        graphics.centeredText(font, selected == null ? title : label("edit"), width / 2, top, GOLD);
+        boolean fromDatapack = selected != null && datapackRules.contains(selected);
+        graphics.centeredText(font, selected == null ? title : label(fromDatapack ? "datapack" : "edit"), width / 2, top, GOLD);
         if (selected == null) {
             if (matches.isEmpty()) {
                 graphics.text(font, label("no_results"), left, top + 48, MUTED);
@@ -251,7 +264,7 @@ final class AdvancementRewardScreen extends Screen {
             drawLines(graphics, label(titles.containsKey(selected) ? "id" : "missing_id", selected), top + 42, MUTED, 2);
             graphics.text(font, label("amount"), left, top + 67, TEXT);
             boolean badAmount = !amount.isEmpty() && parsedAmount() < 0;
-            var guidance = badAmount ? label("range", AdvancementReward.MAX_XP) : label("zero");
+            var guidance = fromDatapack ? label("datapack_source") : badAmount ? label("range", AdvancementReward.MAX_XP) : label("zero");
             drawLines(graphics, status == null ? guidance : status, top + 108, invalid || badAmount ? ERROR : MUTED, 2);
         }
         super.extractRenderState(graphics, mouseX, mouseY, delta);

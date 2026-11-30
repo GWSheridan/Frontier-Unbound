@@ -295,6 +295,38 @@ public final class ProgressFiles {
         return rewards;
     }
 
+    public static AdvancementReward readDatapackAdvancementReward(String id, Reader reader) throws IOException {
+        if (!AdvancementReward.accepts(id)) {
+            throw new IOException("Expected an eligible exact advancement ID. Frontier progression goals cannot award FXP.");
+        }
+        var json = new JsonReader(reader);
+        json.setStrictness(Strictness.STRICT);
+        var fields = new HashSet<String>();
+        Long xp = null;
+        AdvancementReward.Scope scope = null;
+        try {
+            json.beginObject();
+            while (json.hasNext()) {
+                String field = json.nextName();
+                if (!fields.add(field)) {
+                    throw new IllegalArgumentException("Duplicate advancement reward field " + field);
+                }
+                switch (field) {
+                    case "xp" -> xp = Long.parseLong(readValue(json, JsonToken.NUMBER, field));
+                    case "scope" -> scope = AdvancementReward.Scope.valueOf(readValue(json, JsonToken.STRING, field));
+                    default -> throw new IllegalArgumentException("Unknown advancement reward field " + field);
+                }
+            }
+            json.endObject();
+            if (json.peek() != JsonToken.END_DOCUMENT || xp == null || scope == null) {
+                throw new IllegalArgumentException("Expected one advancement reward object with xp and scope");
+            }
+            return new AdvancementReward(xp, scope);
+        } catch (IOException | IllegalArgumentException | IllegalStateException e) {
+            throw new IOException("Invalid advancement reward at " + json.getPath() + ". " + e.getMessage(), e);
+        }
+    }
+
     public static void writeSettings(Path path, FrontierSettings settings) throws IOException {
         write(path, settings);
     }

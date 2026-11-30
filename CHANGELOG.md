@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.73
+
+- Added activation-time FXP rewards for displayed advancements from vanilla or datapacks. The reward editor identifies pack-controlled entries, and validation checks the advancement IDs before activation.
+- Added the Trail Kit example, which uses Minecraft's native inventory criteria and awards shared FXP once per world.
+- Frontier notifications with plain-text labels now use the configurable overlay.
+
 ## 0.1.0-alpha.72
 
 - Added activation-time datapack rules for registered non-Overworld dimensions. Each definition can set the FXP mode, entry gate, territory steps, and reward overrides.

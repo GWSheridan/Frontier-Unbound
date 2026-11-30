@@ -1,0 +1,22 @@
+{
+  "parent": "minecraft:story/root",
+  "display": {
+    "icon": {"id": "minecraft:compass"},
+    "title": {"text": "Trail Kit"},
+    "description": {"text": "Collect a compass and a torch for your first expedition."},
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "compass": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {"items": [{"items": "minecraft:compass"}]}
+    },
+    "torch": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {"items": [{"items": "minecraft:torch"}]}
+    }
+  },
+  "requirements": [["compass"], ["torch"]]
+}

@@ -297,8 +297,10 @@ public final class FrontierCommands {
             String upgrades = datapacks.upgradeCount() == 0 ? "" : " Datapack upgrades: " + datapacks.upgradeCount() + ".";
             String challenges = datapacks.challengeCount() == 0 ? "" : " Datapack challenges: " + datapacks.challengeCount() + ".";
             String dimensions = datapacks.dimensionCount() == 0 ? "" : " Datapack dimension rules: " + datapacks.dimensionCount() + ".";
+            int advancementRewards = datapacks.advancementRewardIds().size();
+            String advancements = advancementRewards == 0 ? "" : " Datapack advancement rewards: " + advancementRewards + ".";
             return say(source, "Frontier settings are valid. " + settings.milestones().size()
-                + " milestones, " + settings.rewards().size() + " reward rules." + pack + upgrades + challenges + dimensions);
+                + " milestones, " + settings.rewards().size() + " reward rules." + pack + upgrades + challenges + dimensions + advancements);
         } catch (IOException e) {
             throw ERROR.create(e.getCause() == null ? e.getMessage() : e.getCause().getMessage());
         }
