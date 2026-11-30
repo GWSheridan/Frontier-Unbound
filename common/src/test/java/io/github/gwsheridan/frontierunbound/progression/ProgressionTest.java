@@ -85,6 +85,7 @@ class ProgressionTest {
         legacyRules.remove("territoryMasterXp");
         legacyRules.remove("frontierChampionXp");
         legacyRules.remove("realmConquerorXp");
+        legacyRules.remove("worldArchitectXp");
         Files.writeString(save, legacy.toString());
 
         var restored = ProgressFiles.readWorld(save);
@@ -134,6 +135,7 @@ class ProgressionTest {
         var legacyRules = legacy.getAsJsonObject("settings").getAsJsonObject("prestige");
         legacyRules.remove("frontierChampionXp");
         legacyRules.remove("realmConquerorXp");
+        legacyRules.remove("worldArchitectXp");
         Files.writeString(save, legacy.toString());
 
         var restored = ProgressFiles.readWorld(save);
@@ -178,7 +180,9 @@ class ProgressionTest {
         Path save = directory.resolve("alpha63-prestige.json");
         ProgressFiles.writeWorld(save, champion);
         var legacy = com.google.gson.JsonParser.parseString(Files.readString(save)).getAsJsonObject();
-        legacy.getAsJsonObject("settings").getAsJsonObject("prestige").remove("realmConquerorXp");
+        var legacyRules = legacy.getAsJsonObject("settings").getAsJsonObject("prestige");
+        legacyRules.remove("realmConquerorXp");
+        legacyRules.remove("worldArchitectXp");
         Files.writeString(save, legacy.toString());
 
         var restored = ProgressFiles.readWorld(save);
@@ -206,6 +210,42 @@ class ProgressionTest {
         assertTrue(saved.hasPrestigeRank(alex, Rank.FRONTIER_CHAMPION));
         assertTrue(saved.hasPrestigeRank(alex, Rank.REALM_CONQUEROR));
         assertFalse(saved.hasPrestigeRank(sam, Rank.REALM_CONQUEROR));
+        assertEquals(Rank.WORLD_ARCHITECT, saved.prestige(alex).rank());
+        assertEquals(PrestigeProgress.Status.COLLECTING, saved.prestige(alex).status());
+    }
+
+    @Test
+    void worldArchitectUsesPriorPrestigeFxPAndRequiresRealmConqueror() throws IOException {
+        var world = start(defaults().withDifficulty(Difficulty.NORMAL));
+        var alex = UUID.randomUUID();
+        var sam = UUID.randomUUID();
+        world.award(null, world.settings().requirement(world.settings().milestones().getLast()));
+        world.award(alex, 49999);
+        world.award(sam, 50000);
+        var conqueror = world.withWorldExplorer(alex).withPrestigeClaim(alex, Rank.TERRITORY_MASTER)
+            .withPrestigeClaim(alex, Rank.FRONTIER_CHAMPION).withPrestigeClaim(alex, Rank.REALM_CONQUEROR);
+        Path save = directory.resolve("alpha64-prestige.json");
+        ProgressFiles.writeWorld(save, conqueror);
+        var legacy = com.google.gson.JsonParser.parseString(Files.readString(save)).getAsJsonObject();
+        legacy.getAsJsonObject("settings").getAsJsonObject("prestige").remove("worldArchitectXp");
+        Files.writeString(save, legacy.toString());
+
+        var restored = ProgressFiles.readWorld(save);
+        assertEquals(new PrestigeProgress.View(Rank.WORLD_ARCHITECT, PrestigeProgress.Status.COLLECTING, 49999, 50000),
+            restored.prestige(alex));
+        assertEquals(Rank.REALM_CONQUEROR, restored.prestige(alex).earnedRank());
+        assertThrows(IllegalStateException.class, () -> restored.withPrestigeClaim(sam, Rank.WORLD_ARCHITECT));
+        assertThrows(IllegalStateException.class, () -> restored.withPrestigeClaim(alex, Rank.WORLD_ARCHITECT));
+        restored.award(alex, 1);
+        var architect = restored.withPrestigeClaim(alex, Rank.WORLD_ARCHITECT);
+        assertEquals(restored.spendableXp(), architect.spendableXp());
+        assertEquals(restored.bounds(), architect.bounds());
+        assertThrows(IllegalStateException.class, () -> architect.withPrestigeClaim(alex, Rank.WORLD_ARCHITECT));
+        ProgressFiles.writeWorld(save, architect);
+        var saved = ProgressFiles.readWorld(save);
+        assertTrue(saved.hasPrestigeRank(alex, Rank.REALM_CONQUEROR));
+        assertTrue(saved.hasPrestigeRank(alex, Rank.WORLD_ARCHITECT));
+        assertFalse(saved.hasPrestigeRank(sam, Rank.WORLD_ARCHITECT));
         assertEquals(PrestigeProgress.Status.CLAIMED, saved.prestige(alex).status());
     }
 
@@ -215,7 +255,9 @@ class ProgressionTest {
         ProgressFiles.writeSettings(preset, defaults());
         var json = com.google.gson.JsonParser.parseString(Files.readString(preset)).getAsJsonObject();
         json.add("prestige", com.google.gson.JsonParser.parseString(
-            "{\"worldExplorerXp\":0,\"territoryMasterXp\":1,\"frontierChampionXp\":10,\"realmConquerorXp\":20}"));
+            """
+            {"worldExplorerXp":0,"territoryMasterXp":1,"frontierChampionXp":10,"realmConquerorXp":20,"worldArchitectXp":30}
+            """));
         Files.writeString(preset, json.toString());
         var settings = ProgressFiles.readSettings(preset).withDifficulty(Difficulty.NORMAL)
             .withExpansionMode(FrontierSettings.ExpansionMode.DIRECTIONAL);
@@ -234,10 +276,14 @@ class ProgressionTest {
         assertEquals(10, master.prestige(id).required());
         assertEquals(PrestigeProgress.Status.COLLECTING, master.prestige(id).status());
         master.award(id, 9);
-        assertEquals(20, master.withPrestigeClaim(id, Rank.FRONTIER_CHAMPION).prestige(id).required());
+        var champion = master.withPrestigeClaim(id, Rank.FRONTIER_CHAMPION);
+        assertEquals(20, champion.prestige(id).required());
+        champion.award(id, 10);
+        assertEquals(30, champion.withPrestigeClaim(id, Rank.REALM_CONQUEROR).prestige(id).required());
         assertThrows(IllegalArgumentException.class, () -> new PrestigeRules(true, 0L, -1L));
         assertThrows(IllegalArgumentException.class, () -> new PrestigeRules(true, 0L, 0L, -1L));
         assertThrows(IllegalArgumentException.class, () -> new PrestigeRules(true, 0L, 0L, 0L, -1L));
+        assertThrows(IllegalArgumentException.class, () -> new PrestigeRules(true, 0L, 0L, 0L, 0L, -1L));
         json.add("prestige", com.google.gson.JsonParser.parseString("{\"enabled\":false}"));
         Files.writeString(preset, json.toString());
         var disabled = start(ProgressFiles.readSettings(preset));

@@ -65,7 +65,8 @@
     "worldExplorerXp": 2500,
     "territoryMasterXp": 7500,
     "frontierChampionXp": 15000,
-    "realmConquerorXp": 30000
+    "realmConquerorXp": 30000,
+    "worldArchitectXp": 50000
   },
   "startingWidth": 1,
   "maximumWidth": 59999968,

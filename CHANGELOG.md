@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-alpha.65
+
+- Added World Architect, the fifth Prestige rank, with a native advancement and a configurable requirement of 50,000 cumulative personal post-Unbound FXP by default.
+- Existing Prestige ranks and their FXP carry forward.
+
 ## 0.1.0-alpha.64
 
 - Added Realm Conqueror, the fourth Prestige rank, with a native advancement and a configurable requirement of 30,000 cumulative personal post-Unbound FXP by default.
