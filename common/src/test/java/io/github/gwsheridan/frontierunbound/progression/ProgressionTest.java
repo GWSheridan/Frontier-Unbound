@@ -86,6 +86,7 @@ class ProgressionTest {
         legacyRules.remove("frontierChampionXp");
         legacyRules.remove("realmConquerorXp");
         legacyRules.remove("worldArchitectXp");
+        legacyRules.remove("ascendantXp");
         Files.writeString(save, legacy.toString());
 
         var restored = ProgressFiles.readWorld(save);
@@ -136,6 +137,7 @@ class ProgressionTest {
         legacyRules.remove("frontierChampionXp");
         legacyRules.remove("realmConquerorXp");
         legacyRules.remove("worldArchitectXp");
+        legacyRules.remove("ascendantXp");
         Files.writeString(save, legacy.toString());
 
         var restored = ProgressFiles.readWorld(save);
@@ -183,6 +185,7 @@ class ProgressionTest {
         var legacyRules = legacy.getAsJsonObject("settings").getAsJsonObject("prestige");
         legacyRules.remove("realmConquerorXp");
         legacyRules.remove("worldArchitectXp");
+        legacyRules.remove("ascendantXp");
         Files.writeString(save, legacy.toString());
 
         var restored = ProgressFiles.readWorld(save);
@@ -227,7 +230,9 @@ class ProgressionTest {
         Path save = directory.resolve("alpha64-prestige.json");
         ProgressFiles.writeWorld(save, conqueror);
         var legacy = com.google.gson.JsonParser.parseString(Files.readString(save)).getAsJsonObject();
-        legacy.getAsJsonObject("settings").getAsJsonObject("prestige").remove("worldArchitectXp");
+        var legacyRules = legacy.getAsJsonObject("settings").getAsJsonObject("prestige");
+        legacyRules.remove("worldArchitectXp");
+        legacyRules.remove("ascendantXp");
         Files.writeString(save, legacy.toString());
 
         var restored = ProgressFiles.readWorld(save);
@@ -246,6 +251,43 @@ class ProgressionTest {
         assertTrue(saved.hasPrestigeRank(alex, Rank.REALM_CONQUEROR));
         assertTrue(saved.hasPrestigeRank(alex, Rank.WORLD_ARCHITECT));
         assertFalse(saved.hasPrestigeRank(sam, Rank.WORLD_ARCHITECT));
+        assertEquals(Rank.ASCENDANT, saved.prestige(alex).rank());
+        assertEquals(PrestigeProgress.Status.COLLECTING, saved.prestige(alex).status());
+    }
+
+    @Test
+    void ascendantContinuesFromAnExistingWorldArchitectSave() throws IOException {
+        var world = start(defaults().withDifficulty(Difficulty.NORMAL));
+        var alex = UUID.randomUUID();
+        var sam = UUID.randomUUID();
+        world.award(null, world.settings().requirement(world.settings().milestones().getLast()));
+        world.award(alex, 74999);
+        world.award(sam, 75000);
+        var architect = world.withWorldExplorer(alex).withPrestigeClaim(alex, Rank.TERRITORY_MASTER)
+            .withPrestigeClaim(alex, Rank.FRONTIER_CHAMPION).withPrestigeClaim(alex, Rank.REALM_CONQUEROR)
+            .withPrestigeClaim(alex, Rank.WORLD_ARCHITECT);
+        Path save = directory.resolve("alpha65-prestige.json");
+        ProgressFiles.writeWorld(save, architect);
+        var legacy = com.google.gson.JsonParser.parseString(Files.readString(save)).getAsJsonObject();
+        legacy.getAsJsonObject("settings").getAsJsonObject("prestige").remove("ascendantXp");
+        Files.writeString(save, legacy.toString());
+
+        var restored = ProgressFiles.readWorld(save);
+        assertEquals(new PrestigeProgress.View(Rank.ASCENDANT, PrestigeProgress.Status.COLLECTING, 74999, 75000),
+            restored.prestige(alex));
+        assertEquals(Rank.WORLD_ARCHITECT, restored.prestige(alex).earnedRank());
+        assertThrows(IllegalStateException.class, () -> restored.withPrestigeClaim(sam, Rank.ASCENDANT));
+        assertThrows(IllegalStateException.class, () -> restored.withPrestigeClaim(alex, Rank.ASCENDANT));
+        restored.award(alex, 1);
+        var ascendant = restored.withPrestigeClaim(alex, Rank.ASCENDANT);
+        assertEquals(restored.spendableXp(), ascendant.spendableXp());
+        assertEquals(restored.bounds(), ascendant.bounds());
+        assertThrows(IllegalStateException.class, () -> ascendant.withPrestigeClaim(alex, Rank.ASCENDANT));
+        ProgressFiles.writeWorld(save, ascendant);
+        var saved = ProgressFiles.readWorld(save);
+        assertTrue(saved.hasPrestigeRank(alex, Rank.WORLD_ARCHITECT));
+        assertTrue(saved.hasPrestigeRank(alex, Rank.ASCENDANT));
+        assertFalse(saved.hasPrestigeRank(sam, Rank.ASCENDANT));
         assertEquals(PrestigeProgress.Status.CLAIMED, saved.prestige(alex).status());
     }
 
@@ -256,7 +298,8 @@ class ProgressionTest {
         var json = com.google.gson.JsonParser.parseString(Files.readString(preset)).getAsJsonObject();
         json.add("prestige", com.google.gson.JsonParser.parseString(
             """
-            {"worldExplorerXp":0,"territoryMasterXp":1,"frontierChampionXp":10,"realmConquerorXp":20,"worldArchitectXp":30}
+            {"worldExplorerXp":0,"territoryMasterXp":1,"frontierChampionXp":10,
+             "realmConquerorXp":20,"worldArchitectXp":30,"ascendantXp":50}
             """));
         Files.writeString(preset, json.toString());
         var settings = ProgressFiles.readSettings(preset).withDifficulty(Difficulty.NORMAL)
@@ -279,11 +322,15 @@ class ProgressionTest {
         var champion = master.withPrestigeClaim(id, Rank.FRONTIER_CHAMPION);
         assertEquals(20, champion.prestige(id).required());
         champion.award(id, 10);
-        assertEquals(30, champion.withPrestigeClaim(id, Rank.REALM_CONQUEROR).prestige(id).required());
+        var conqueror = champion.withPrestigeClaim(id, Rank.REALM_CONQUEROR);
+        assertEquals(30, conqueror.prestige(id).required());
+        conqueror.award(id, 10);
+        assertEquals(50, conqueror.withPrestigeClaim(id, Rank.WORLD_ARCHITECT).prestige(id).required());
         assertThrows(IllegalArgumentException.class, () -> new PrestigeRules(true, 0L, -1L));
         assertThrows(IllegalArgumentException.class, () -> new PrestigeRules(true, 0L, 0L, -1L));
         assertThrows(IllegalArgumentException.class, () -> new PrestigeRules(true, 0L, 0L, 0L, -1L));
         assertThrows(IllegalArgumentException.class, () -> new PrestigeRules(true, 0L, 0L, 0L, 0L, -1L));
+        assertThrows(IllegalArgumentException.class, () -> new PrestigeRules(true, 0L, 0L, 0L, 0L, 0L, -1L));
         json.add("prestige", com.google.gson.JsonParser.parseString("{\"enabled\":false}"));
         Files.writeString(preset, json.toString());
         var disabled = start(ProgressFiles.readSettings(preset));
