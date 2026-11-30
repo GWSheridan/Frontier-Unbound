@@ -90,7 +90,8 @@ public final class PrestigeProgress {
         FRONTIER_CHAMPION("frontier_champion", "Frontier Champion"),
         REALM_CONQUEROR("realm_conqueror", "Realm Conqueror"),
         WORLD_ARCHITECT("world_architect", "World Architect"),
-        ASCENDANT("ascendant", "Ascendant");
+        ASCENDANT("ascendant", "Ascendant"),
+        ETERNAL_PIONEER("eternal_pioneer", "Eternal Pioneer");
 
         private static final Rank[] ORDER = values();
         private final String id;

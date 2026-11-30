@@ -37,7 +37,7 @@ final class FrontierPrestigeCommands {
             case NEEDS_UNBOUND -> "Reach the world's final stage to begin Prestige.";
             case COLLECTING -> "%s · %,d of %,d personal post-Unbound FXP.".formatted(rank, view.earned(), view.required());
             case READY -> rank + " is ready to claim. Open Prestige at a Frontier Nexus or use /frontier prestige claim.";
-            case CLAIMED -> "Prestige rank · " + rank + ".";
+            case CLAIMED -> "Prestige rank · " + rank + ". All Prestige ranks earned.";
         });
     }
 

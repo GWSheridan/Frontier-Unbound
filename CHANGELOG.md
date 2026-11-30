@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-alpha.67
+
+- Completed the seven-rank Prestige ladder with Eternal Pioneer and its native advancement. The final rank defaults to 100,000 cumulative personal post-Unbound FXP and can be configured.
+- The Nexus and Prestige status command confirm when all ranks are earned. Existing ranks and FXP carry forward.
+
 ## 0.1.0-alpha.66
 
 - Added Ascendant, the sixth Prestige rank, with a native advancement and a configurable requirement of 75,000 cumulative personal post-Unbound FXP by default.
