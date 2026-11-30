@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-alpha.62
+
+- Added Territory Master, the second Prestige rank, with a native advancement and a configurable requirement of 7,500 cumulative personal post-Unbound FXP by default.
+- The Frontier Nexus shows the next rank and the one already earned. Existing World Explorer ranks and saved Prestige FXP carry forward.
+
 ## 0.1.0-alpha.61
 
 - Added the first Prestige rank, World Explorer, with a Frontier Nexus panel and a native advancement.

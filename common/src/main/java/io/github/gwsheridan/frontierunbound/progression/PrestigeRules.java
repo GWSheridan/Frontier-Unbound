@@ -1,13 +1,27 @@
 package io.github.gwsheridan.frontierunbound.progression;
 
-public record PrestigeRules(Boolean enabled, Long worldExplorerXp) {
-    public static final PrestigeRules DEFAULT = new PrestigeRules(true, 2500L);
+import io.github.gwsheridan.frontierunbound.progression.PrestigeProgress.Rank;
+
+public record PrestigeRules(Boolean enabled, Long worldExplorerXp, Long territoryMasterXp) {
+    public static final PrestigeRules DEFAULT = new PrestigeRules(null, null, null);
+
+    public PrestigeRules(Boolean enabled, Long worldExplorerXp) {
+        this(enabled, worldExplorerXp, null);
+    }
 
     public PrestigeRules {
         enabled = enabled == null ? true : enabled;
         worldExplorerXp = worldExplorerXp == null ? 2500L : worldExplorerXp;
-        if (worldExplorerXp < 0) {
-            throw new IllegalArgumentException("World Explorer must require zero or more personal post-Unbound FXP");
+        territoryMasterXp = territoryMasterXp == null ? 7500L : territoryMasterXp;
+        if (worldExplorerXp < 0 || territoryMasterXp < 0) {
+            throw new IllegalArgumentException("Prestige ranks must require zero or more personal post-Unbound FXP");
         }
+    }
+
+    long requiredXp(Rank rank) {
+        return switch (rank) {
+            case WORLD_EXPLORER -> worldExplorerXp;
+            case TERRITORY_MASTER -> territoryMasterXp;
+        };
     }
 }

@@ -60,7 +60,7 @@
     "void_survey": {"target": 6, "xp": 175}
   },
   "siege": {"allowBaseDamage": false, "victoryXp": 150, "cooldownSeconds": 180, "timeLimitSeconds": 300},
-  "prestige": {"enabled": true, "worldExplorerXp": 2500},
+  "prestige": {"enabled": true, "worldExplorerXp": 2500, "territoryMasterXp": 7500},
   "startingWidth": 1,
   "maximumWidth": 59999968,
   "animationTicks": 12,

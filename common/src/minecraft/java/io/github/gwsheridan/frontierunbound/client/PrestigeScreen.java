@@ -3,6 +3,7 @@ package io.github.gwsheridan.frontierunbound.client;
 import static io.github.gwsheridan.frontierunbound.client.FrontierDashboardClient.format;
 
 import io.github.gwsheridan.frontierunbound.progression.PrestigeProgress;
+import io.github.gwsheridan.frontierunbound.progression.PrestigeProgress.Rank;
 import io.github.gwsheridan.frontierunbound.progression.PrestigeProgress.Status;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -31,11 +32,11 @@ final class PrestigeScreen extends Screen {
         top = Math.max(4, (height - 162) / 2);
         actions = Math.min(top + 136, height - 24);
         int half = (panel - 6) / 2;
-        claim = addRenderableWidget(Button.builder(label("claim"), button -> {
+        claim = addRenderableWidget(Button.builder(label("claim", rankName(Rank.WORLD_EXPLORER)), button -> {
             var view = view();
             var connection = minecraft.getConnection();
             if (view != null && view.status() == Status.READY && connection != null) {
-                connection.sendCommand("frontier prestige claim");
+                connection.sendCommand("frontier prestige claim " + view.rank().id());
             }
         }).bounds(left, actions, half, 20).build());
         addRenderableWidget(Button.builder(CommonComponents.GUI_BACK, button -> onClose())
@@ -47,7 +48,8 @@ final class PrestigeScreen extends Screen {
     public void tick() {
         var view = view();
         claim.active = view != null && view.status() == Status.READY && minecraft.getConnection() != null;
-        claim.setMessage(view != null && view.status() == Status.CLAIMED ? label("claimed") : label("claim"));
+        Rank rank = view == null ? Rank.WORLD_EXPLORER : view.rank();
+        claim.setMessage(view != null && view.status() == Status.CLAIMED ? label("claimed") : label("claim", rankName(rank)));
     }
 
     @Override
@@ -75,26 +77,29 @@ final class PrestigeScreen extends Screen {
             graphics.fill(left, top + 26, right, bottom, NexusScreen.PANEL);
             graphics.fill(left, top + 26, left + 2, bottom, NexusScreen.GOLD);
         }
-        line(graphics, label("world_explorer"), top + 35, NexusScreen.GOLD);
         if (view == null) {
             line(graphics, label("inactive"), top + 52, NexusScreen.TEXT);
         } else {
+            line(graphics, rankName(view.rank()), top + 35, NexusScreen.GOLD);
             line(graphics, status(view), top + 52, NexusScreen.TEXT);
             boolean counts = view.status() == Status.COLLECTING || view.status() == Status.READY || view.status() == Status.CLAIMED;
             if (counts) {
                 line(graphics, label("xp", format(view.earned()), format(view.required())), top + 70, NexusScreen.MUTED);
-                if (top + 99 < actions - 3) {
+                if (top + 109 < actions - 3) {
                     int span = right - left - 20;
                     double ratio = view.status() == Status.CLAIMED || view.required() == 0 ? 1
                         : Math.min(1, (double) view.earned() / view.required());
                     int filled = (int) (span * ratio);
-                    graphics.fill(left + 10, top + 92, right - 10, top + 99, NexusScreen.BACKGROUND);
+                    graphics.fill(left + 10, top + 102, right - 10, top + 109, NexusScreen.BACKGROUND);
                     if (filled > 0) {
-                        graphics.fill(left + 10, top + 92, left + 10 + filled, top + 99, 0xff57c298);
+                        graphics.fill(left + 10, top + 102, left + 10 + filled, top + 109, 0xff57c298);
                     }
                 }
             } else if (view.status() == Status.NEEDS_UNBOUND) {
                 line(graphics, label("after_unbound", format(view.required())), top + 70, NexusScreen.MUTED);
+            }
+            if (view.earnedRank() != null && view.status() != Status.CLAIMED) {
+                line(graphics, label("current_rank", rankName(view.earnedRank())), top + 86, NexusScreen.MUTED);
             }
         }
         super.extractRenderState(graphics, mouseX, mouseY, tickDelta);
@@ -125,5 +130,9 @@ final class PrestigeScreen extends Screen {
 
     private static Component label(String key, Object... arguments) {
         return Component.translatable("frontierunbound.prestige." + key, arguments);
+    }
+
+    private static Component rankName(Rank rank) {
+        return label(rank.id());
     }
 }

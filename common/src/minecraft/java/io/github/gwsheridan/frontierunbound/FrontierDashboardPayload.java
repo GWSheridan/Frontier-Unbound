@@ -34,7 +34,7 @@ public record FrontierDashboardPayload(ProgressOverview overview, long contribut
                                        HybridProgress.View hybrid, PrestigeProgress.View prestige)
     implements CustomPacketPayload {
     public static final Type<FrontierDashboardPayload> TYPE =
-        new Type<>(Identifier.fromNamespaceAndPath(FrontierServer.MOD_ID, "dashboard_v24"));
+        new Type<>(Identifier.fromNamespaceAndPath(FrontierServer.MOD_ID, "dashboard_v25"));
     public static final StreamCodec<RegistryFriendlyByteBuf, FrontierDashboardPayload> CODEC =
         StreamCodec.of((buffer, value) -> value.write(buffer), FrontierDashboardPayload::read);
     public static final FrontierDashboardPayload INACTIVE =
@@ -188,6 +188,7 @@ public record FrontierDashboardPayload(ProgressOverview overview, long contribut
             buffer.writeVarLong(hybrid.earned());
             buffer.writeVarInt(hybrid.claimMask());
         }
+        buffer.writeEnum(prestige.rank());
         buffer.writeEnum(prestige.status());
         buffer.writeVarLong(prestige.earned());
         buffer.writeVarLong(prestige.required());
@@ -290,15 +291,18 @@ public record FrontierDashboardPayload(ProgressOverview overview, long contribut
     }
 
     private static PrestigeProgress.View readPrestige(RegistryFriendlyByteBuf buffer, long contribution) {
+        var rank = buffer.readEnum(PrestigeProgress.Rank.class);
         var status = buffer.readEnum(PrestigeProgress.Status.class);
         long earned = buffer.readVarLong();
         long required = buffer.readVarLong();
         if (earned < 0 || earned > contribution || required < 0
             || status == PrestigeProgress.Status.COLLECTING && earned >= required
-            || status == PrestigeProgress.Status.READY && earned < required) {
+            || status == PrestigeProgress.Status.READY && earned < required
+            || status == PrestigeProgress.Status.CLAIMED && rank.next() != null
+            || status == PrestigeProgress.Status.NEEDS_UNBOUND && (rank != PrestigeProgress.Rank.WORLD_EXPLORER || earned != 0)) {
             throw new DecoderException("Invalid Frontier Prestige progress");
         }
-        return new PrestigeProgress.View(status, earned, required);
+        return new PrestigeProgress.View(rank, status, earned, required);
     }
 
     private static HybridProgress.View readHybrid(RegistryFriendlyByteBuf buffer, long contribution) {

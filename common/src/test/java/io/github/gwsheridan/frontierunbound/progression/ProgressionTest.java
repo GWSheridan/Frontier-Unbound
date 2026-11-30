@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
+import io.github.gwsheridan.frontierunbound.progression.PrestigeProgress.Rank;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.StringReader;
@@ -69,11 +70,56 @@ class ProgressionTest {
     }
 
     @Test
+    void territoryMasterUsesSavedCumulativeFxPAndCannotBeClaimedOutOfOrderOrTwice() throws IOException {
+        var world = start(defaults().withDifficulty(Difficulty.NORMAL));
+        var alex = UUID.randomUUID();
+        var sam = UUID.randomUUID();
+        world.award(null, world.settings().requirement(world.settings().milestones().getLast()));
+        world.award(alex, 7499);
+        world.award(sam, 7500);
+        var explorer = world.withWorldExplorer(alex);
+        Path save = directory.resolve("alpha61-prestige.json");
+        ProgressFiles.writeWorld(save, explorer);
+        var legacy = com.google.gson.JsonParser.parseString(Files.readString(save)).getAsJsonObject();
+        legacy.getAsJsonObject("settings").getAsJsonObject("prestige").remove("territoryMasterXp");
+        Files.writeString(save, legacy.toString());
+
+        var restored = ProgressFiles.readWorld(save);
+        assertEquals(Rank.WORLD_EXPLORER, restored.prestige(alex).earnedRank());
+        assertEquals(Rank.TERRITORY_MASTER, restored.prestige(alex).rank());
+        assertEquals(7499, restored.prestige(alex).earned());
+        assertEquals(7500, restored.prestige(alex).required());
+        assertEquals(PrestigeProgress.Status.COLLECTING, restored.prestige(alex).status());
+        assertThrows(IllegalStateException.class, () -> restored.withPrestigeClaim(alex, Rank.TERRITORY_MASTER));
+        assertThrows(IllegalStateException.class, () -> restored.withPrestigeClaim(sam, Rank.TERRITORY_MASTER));
+        assertEquals(Rank.WORLD_EXPLORER, restored.prestige(sam).rank());
+
+        restored.award(null, 100);
+        assertEquals(PrestigeProgress.Status.COLLECTING, restored.prestige(alex).status());
+        restored.award(alex, 1);
+        assertEquals(PrestigeProgress.Status.READY, restored.prestige(alex).status());
+        assertThrows(IllegalStateException.class, () -> restored.withWorldExplorer(alex));
+        var master = restored.withPrestigeClaim(alex, Rank.TERRITORY_MASTER);
+        assertThrows(IllegalStateException.class, () -> master.withPrestigeClaim(alex, Rank.TERRITORY_MASTER));
+        assertEquals(restored.earnedXp(), master.earnedXp());
+        assertEquals(restored.spendableXp(), master.spendableXp());
+        assertEquals(restored.bounds(), master.bounds());
+
+        ProgressFiles.writeWorld(save, master);
+        var saved = ProgressFiles.readWorld(save);
+        assertTrue(saved.hasWorldExplorer(alex));
+        assertTrue(saved.hasPrestigeRank(alex, Rank.TERRITORY_MASTER));
+        assertFalse(saved.hasPrestigeRank(sam, Rank.TERRITORY_MASTER));
+        assertEquals(Rank.TERRITORY_MASTER, saved.prestige(alex).earnedRank());
+        assertEquals(PrestigeProgress.Status.CLAIMED, saved.prestige(alex).status());
+    }
+
+    @Test
     void prestigeRequirementsLoadFromPresetsAndSurviveSettingsCopies() throws IOException {
         Path preset = directory.resolve("prestige-settings.json");
         ProgressFiles.writeSettings(preset, defaults());
         var json = com.google.gson.JsonParser.parseString(Files.readString(preset)).getAsJsonObject();
-        json.add("prestige", com.google.gson.JsonParser.parseString("{\"worldExplorerXp\":0}"));
+        json.add("prestige", com.google.gson.JsonParser.parseString("{\"worldExplorerXp\":0,\"territoryMasterXp\":1}"));
         Files.writeString(preset, json.toString());
         var settings = ProgressFiles.readSettings(preset).withDifficulty(Difficulty.NORMAL)
             .withExpansionMode(FrontierSettings.ExpansionMode.DIRECTIONAL);
@@ -82,7 +128,13 @@ class ProgressionTest {
         assertEquals(PrestigeProgress.Status.NEEDS_UNBOUND, world.prestige(id).status());
         world.award(null, settings.requirement(settings.milestones().getLast()));
         assertEquals(PrestigeProgress.Status.READY, world.prestige(id).status());
-        assertTrue(world.withWorldExplorer(id).hasWorldExplorer(id));
+        var explorer = world.withWorldExplorer(id);
+        assertTrue(explorer.hasWorldExplorer(id));
+        assertEquals(1, explorer.prestige(id).required());
+        assertEquals(PrestigeProgress.Status.COLLECTING, explorer.prestige(id).status());
+        explorer.award(id, 1);
+        assertEquals(PrestigeProgress.Status.READY, explorer.prestige(id).status());
+        assertThrows(IllegalArgumentException.class, () -> new PrestigeRules(true, 0L, -1L));
         json.add("prestige", com.google.gson.JsonParser.parseString("{\"enabled\":false}"));
         Files.writeString(preset, json.toString());
         var disabled = start(ProgressFiles.readSettings(preset));

@@ -8,6 +8,7 @@ import io.github.gwsheridan.frontierunbound.progression.DimensionRules;
 import io.github.gwsheridan.frontierunbound.progression.FrontierSettings;
 import io.github.gwsheridan.frontierunbound.progression.FrontierSettings.Activity;
 import io.github.gwsheridan.frontierunbound.progression.NexusTier;
+import io.github.gwsheridan.frontierunbound.progression.PrestigeProgress.Rank;
 import io.github.gwsheridan.frontierunbound.progression.ProgressOverview;
 import io.github.gwsheridan.frontierunbound.progression.ProgressFiles;
 import io.github.gwsheridan.frontierunbound.progression.SiegeRules;
@@ -609,16 +610,17 @@ public final class FrontierServer {
             Component.translatableWithFallback("frontierunbound.hybrid." + reward.id() + ".name", reward.id())));
     }
 
-    void claimWorldExplorer(ServerPlayer player) throws IOException {
+    void claimPrestige(ServerPlayer player, Rank requested) throws IOException {
         if (!eligible(player) || !player.isAlive()) {
-            throw new IllegalStateException("You must be alive in Survival or Adventure to claim World Explorer.");
+            throw new IllegalStateException("Claim Prestige in Survival or Adventure.");
         }
-        storeProgress(progress.withWorldExplorer(player.getUUID()));
-        syncPrestigeAdvancement(player);
+        var rank = requested == null ? progress.prestige(player.getUUID()).rank() : requested;
+        storeProgress(progress.withPrestigeClaim(player.getUUID(), rank));
+        syncPrestigeAdvancements(player);
         syncDashboard(player, ProgressOverview.from(progress));
         player.sendOverlayMessage(FrontierNotice.message(
             Component.translatableWithFallback("frontierunbound.prestige.claimed_notice", "Prestige rank earned"),
-            Component.translatableWithFallback("frontierunbound.prestige.world_explorer", "World Explorer")));
+            Component.translatableWithFallback("frontierunbound.prestige." + rank.id(), rank.displayName())));
     }
 
     private void saveMultiplayer(WorldProgress next) throws IOException {
@@ -1766,12 +1768,14 @@ public final class FrontierServer {
         for (String id : completed) {
             grantAdvancement(player, id, "frontier_goal");
         }
-        syncPrestigeAdvancement(player);
+        syncPrestigeAdvancements(player);
     }
 
-    private void syncPrestigeAdvancement(ServerPlayer player) {
-        if (progress.hasWorldExplorer(player.getUUID())) {
-            grantAdvancement(player, "prestige/world_explorer", "rank_claimed");
+    private void syncPrestigeAdvancements(ServerPlayer player) {
+        for (Rank rank : Rank.values()) {
+            if (progress.hasPrestigeRank(player.getUUID(), rank)) {
+                grantAdvancement(player, "prestige/" + rank.id(), "rank_claimed");
+            }
         }
     }
 

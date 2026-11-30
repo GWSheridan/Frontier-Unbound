@@ -1,0 +1,15 @@
+{
+  "parent": "frontierunbound:prestige/world_explorer",
+  "display": {
+    "icon": {"id": "minecraft:filled_map"},
+    "title": {"translate": "frontierunbound.prestige.territory_master"},
+    "description": {"translate": "frontierunbound.prestige.territory_master_description"},
+    "frame": "challenge",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": true
+  },
+  "criteria": {
+    "rank_claimed": {"trigger": "minecraft:impossible"}
+  }
+}

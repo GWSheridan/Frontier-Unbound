@@ -4,6 +4,7 @@ import static net.minecraft.commands.Commands.literal;
 
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import io.github.gwsheridan.frontierunbound.progression.PrestigeProgress.Rank;
 import java.io.IOException;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
@@ -14,9 +15,13 @@ final class FrontierPrestigeCommands {
     }
 
     static LiteralArgumentBuilder<CommandSourceStack> root() {
+        var claim = literal("claim").executes(context -> claim(context.getSource(), null));
+        for (Rank rank : Rank.values()) {
+            claim.then(literal(rank.id()).executes(context -> claim(context.getSource(), rank)));
+        }
         return literal("prestige").executes(context -> status(context.getSource()))
             .then(literal("status").executes(context -> status(context.getSource())))
-            .then(literal("claim").executes(context -> claim(context.getSource())));
+            .then(claim);
     }
 
     private static int status(CommandSourceStack source) throws CommandSyntaxException {
@@ -26,20 +31,21 @@ final class FrontierPrestigeCommands {
                 ? "Prestige is enabled in this world." : "Prestige is disabled in this world.");
         }
         var view = world.prestige(player.getUUID());
+        String rank = view.rank().displayName();
         return FrontierCommands.say(source, switch (view.status()) {
             case DISABLED -> "Prestige is disabled in this world.";
             case NEEDS_UNBOUND -> "Reach the world's final stage to begin Prestige.";
-            case COLLECTING -> "World Explorer · %d of %d personal post-Unbound FXP.".formatted(view.earned(), view.required());
-            case READY -> "World Explorer is ready to claim. Open Prestige at a Frontier Nexus or use /frontier prestige claim.";
-            case CLAIMED -> "Prestige rank · World Explorer.";
+            case COLLECTING -> "%s · %,d of %,d personal post-Unbound FXP.".formatted(rank, view.earned(), view.required());
+            case READY -> rank + " is ready to claim. Open Prestige at a Frontier Nexus or use /frontier prestige claim.";
+            case CLAIMED -> "Prestige rank · " + rank + ".";
         });
     }
 
-    private static int claim(CommandSourceStack source) throws CommandSyntaxException {
+    private static int claim(CommandSourceStack source, Rank requested) throws CommandSyntaxException {
         var player = source.getPlayerOrException();
         var frontier = FrontierCommands.active(source);
         try {
-            frontier.claimWorldExplorer(player);
+            frontier.claimPrestige(player, requested);
             return 1;
         } catch (IOException | IllegalStateException exception) {
             player.sendOverlayMessage(FrontierNotice.message(

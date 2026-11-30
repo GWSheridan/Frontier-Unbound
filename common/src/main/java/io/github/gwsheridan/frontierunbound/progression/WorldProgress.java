@@ -223,12 +223,20 @@ public final class WorldProgress {
     }
 
     public boolean hasWorldExplorer(UUID player) {
-        return prestige.hasWorldExplorer(player);
+        return hasPrestigeRank(player, PrestigeProgress.Rank.WORLD_EXPLORER);
     }
 
     public WorldProgress withWorldExplorer(UUID player) {
+        return withPrestigeClaim(player, PrestigeProgress.Rank.WORLD_EXPLORER);
+    }
+
+    public boolean hasPrestigeRank(UUID player, PrestigeProgress.Rank rank) {
+        return prestige.hasRank(player, rank);
+    }
+
+    public WorldProgress withPrestigeClaim(UUID player, PrestigeProgress.Rank rank) {
         var updated = prestige.copy();
-        updated.claimWorldExplorer(player, settings.prestige(), completed());
+        updated.claim(player, rank, settings.prestige(), completed());
         return new WorldProgress(version, settings, origin, earnedXp, spendableXp, milestone,
             contributions, claims, placedBlocks, bounds, chunks, dimensions, upgrades, furnaceBudget,
             difficultyHistory, challengeCounts, siegeReadyAt, teams, individual, competitive, hybrid, updated);
