@@ -94,8 +94,10 @@ public enum WorldChallenge {
     }
 
     public record Rule(int target, int xp) {
+        public static final int MAX_VALUE = 1_000_000;
+
         public Rule {
-            if (target < 0 || target > 1_000_000 || xp < 0 || xp > 1_000_000) {
+            if (target < 0 || target > MAX_VALUE || xp < 0 || xp > MAX_VALUE) {
                 throw new IllegalArgumentException("Invalid Frontier world challenge target or reward");
             }
         }

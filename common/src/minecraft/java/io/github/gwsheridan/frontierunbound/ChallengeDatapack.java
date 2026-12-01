@@ -55,7 +55,7 @@ record ChallengeDatapack(List<CustomWorldChallenge> definitions, String error) {
         return merged;
     }
 
-    private static void validateEntry(CustomWorldChallenge definition) throws IOException {
+    static void validateEntry(CustomWorldChallenge definition) throws IOException {
         var entry = Identifier.parse(definition.entry());
         boolean registered = switch (definition.trigger()) {
             case MINE_BLOCK -> BuiltInRegistries.BLOCK.containsKey(entry);

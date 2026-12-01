@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-alpha.87
+
+- Added the Challenge Editor in Modpack Developer setup. Set bundled targets and rewards, or create custom Overworld mining and combat goals using the registry picker. Datapack challenges and locked presets support read-only inspection.
+
 ## 0.1.0-alpha.86
 
 - Added the Dimension Editor in Modpack Developer setup. Configure entry gates, FXP modes, multipliers, and territory steps for registered dimensions. Inspect enabled datapack rules and locked presets in read-only mode.

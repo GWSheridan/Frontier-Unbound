@@ -1,9 +1,11 @@
 package io.github.gwsheridan.frontierunbound;
 
+import io.github.gwsheridan.frontierunbound.progression.CustomWorldChallenge;
 import io.github.gwsheridan.frontierunbound.progression.FrontierSettings;
 import java.io.IOException;
 import java.util.Set;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -55,6 +57,14 @@ public final class FrontierDatapackSettings {
 
     public int challengeCount() {
         return challenges.definitions().size();
+    }
+
+    public Set<String> challengeIds() {
+        return challenges.definitions().stream().map(CustomWorldChallenge::id).collect(Collectors.toUnmodifiableSet());
+    }
+
+    public static void validateChallengeEntry(CustomWorldChallenge challenge) throws IOException {
+        ChallengeDatapack.validateEntry(challenge);
     }
 
     public int dimensionCount() {

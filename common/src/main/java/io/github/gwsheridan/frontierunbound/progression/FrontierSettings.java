@@ -301,10 +301,14 @@ public record FrontierSettings(int version, Difficulty difficulty, BigDecimal cu
         if (catalogue.size() == customChallenges.size()) {
             return this;
         }
+        return withChallengeRules(worldChallenges, List.copyOf(catalogue.values()));
+    }
+
+    public FrontierSettings withChallengeRules(Map<String, WorldChallenge.Rule> bundled, List<CustomWorldChallenge> custom) {
         return new FrontierSettings(version, difficulty, customMultiplier, difficultyLock, startingWidth,
             maximumWidth, animationTicks, starterKit, milestones, rewards, expansionMode, chunkRules,
-            dimensions, surveyUpgrade, upgrades, furnaceRewards, advancementRewards, worldChallenges, siege, prestige,
-            List.copyOf(catalogue.values()), difficultyPresets);
+            dimensions, surveyUpgrade, upgrades, furnaceRewards, advancementRewards, bundled, siege, prestige,
+            custom, difficultyPresets);
     }
 
     WorldChallenge.Rule challengeRule(String id) {

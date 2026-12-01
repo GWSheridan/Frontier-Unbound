@@ -7,6 +7,7 @@ import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Consumer;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.CycleButton;
@@ -29,9 +30,10 @@ final class RegistryBrowserScreen extends Screen {
 
     private final Screen parent;
     private final RegistryBrowserCatalog catalog;
+    private final Consumer<String> selection;
     private final EnumMap<Category, List<Entry>> entries = new EnumMap<>(Category.class);
     private final List<ResultButton> rows = new ArrayList<>();
-    private Category category = Category.BLOCKS;
+    private Category category;
     private Sort sort = Sort.ID;
     private String query = "";
     private List<Entry> matches = List.of();
@@ -45,8 +47,14 @@ final class RegistryBrowserScreen extends Screen {
     private Button next;
 
     RegistryBrowserScreen(Screen parent, WorldCreationContext world) {
-        super(message("title"));
+        this(parent, world, Category.BLOCKS, null);
+    }
+
+    RegistryBrowserScreen(Screen parent, WorldCreationContext world, Category category, Consumer<String> selection) {
+        super(selection == null ? message("title") : message("pick_title", option("category", category)));
         this.parent = parent;
+        this.category = category;
+        this.selection = selection;
         catalog = new RegistryBrowserCatalog(world);
     }
 
@@ -65,12 +73,14 @@ final class RegistryBrowserScreen extends Screen {
             filter();
         });
         int sortWidth = 112;
-        addRenderableWidget(CycleButton.builder((Category value) -> option("category", value), category)
-            .withValues(Category.values()).create(left, top + 45, panelWidth - sortWidth - 5, 20, message("category"),
-                (button, value) -> {
-                    category = value;
-                    filter();
-                }));
+        if (selection == null) {
+            addRenderableWidget(CycleButton.builder((Category value) -> option("category", value), category)
+                .withValues(Category.values()).create(left, top + 45, panelWidth - sortWidth - 5, 20, message("category"),
+                    (button, value) -> {
+                        category = value;
+                        filter();
+                    }));
+        }
         addRenderableWidget(CycleButton.builder((Sort value) -> option("sort", value), sort)
             .withValues(Sort.values()).create(left + panelWidth - sortWidth, top + 45, sortWidth, 20, message("sort"),
                 (button, value) -> {
@@ -126,7 +136,12 @@ final class RegistryBrowserScreen extends Screen {
         return addRenderableWidget(Button.builder(label, button -> action.run()).bounds(x, y, size, 20).build());
     }
 
-    private void copy(Entry entry) {
+    private void select(Entry entry) {
+        if (selection != null) {
+            selection.accept(entry.id());
+            onClose();
+            return;
+        }
         minecraft.keyboardHandler.setClipboard(entry.id());
         copied = entry.id();
         minecraft.getNarrator().saySystemNow(message("copied", copied));
@@ -150,7 +165,8 @@ final class RegistryBrowserScreen extends Screen {
             graphics.centeredText(font, message("empty"), width / 2, top + 83, SECONDARY);
         }
         graphics.centeredText(font, message("results", matches.size(), page + 1, pageCount()), width / 2, pagerY + 6, TEXT);
-        var status = copied == null ? message("copy_hint") : message("copied", copied);
+        var status = selection != null ? message("pick_hint")
+            : copied == null ? message("copy_hint") : message("copied", copied);
         graphics.text(font, fit(status.getString(), panelWidth), left, pagerY + 23, copied == null ? SECONDARY : ACCENT);
         super.extractRenderState(graphics, mouseX, mouseY, delta);
     }
@@ -174,7 +190,7 @@ final class RegistryBrowserScreen extends Screen {
 
         ResultButton(int y) {
             super(left, y, panelWidth, ROW_HEIGHT - 3, CommonComponents.EMPTY,
-                button -> copy(((ResultButton) button).entry), DEFAULT_NARRATION);
+                button -> select(((ResultButton) button).entry), DEFAULT_NARRATION);
         }
 
         void show(Entry value) {

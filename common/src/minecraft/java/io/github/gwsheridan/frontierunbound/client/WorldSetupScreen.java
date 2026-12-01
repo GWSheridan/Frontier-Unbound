@@ -223,6 +223,9 @@ public final class WorldSetupScreen extends Screen {
         button(DimensionEditorScreen.label("title"), left, top + 158, half, () ->
             minecraft.gui.setScreen(new DimensionEditorScreen(this, draft.dimensions(), datapacks.dimensionRuleIds(),
                 parent.getUiState().getSettings(), difficultyEditable())));
+        button(ChallengeEditorScreen.label("title"), left + panelWidth - half, top + 158, half, () ->
+            minecraft.gui.setScreen(new ChallengeEditorScreen(this, draft, datapacks.challengeIds(),
+                parent.getUiState().getSettings(), difficultyEditable())));
         navigation(Page.CHOOSER, message("review"), () -> openReview(Page.DEVELOPER));
     }
 
@@ -362,6 +365,15 @@ public final class WorldSetupScreen extends Screen {
         if (difficultyEditable()) {
             setDraft(draft.withDimensions(dimensions));
             presetMessage = DimensionEditorScreen.label("applied");
+            presetError = false;
+        }
+        minecraft.gui.setScreen(this);
+    }
+
+    void finishChallengeEditor(FrontierSettings updated) {
+        if (difficultyEditable()) {
+            setDraft(updated);
+            presetMessage = ChallengeEditorScreen.label("applied");
             presetError = false;
         }
         minecraft.gui.setScreen(this);
