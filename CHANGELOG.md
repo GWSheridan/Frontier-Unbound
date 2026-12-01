@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-alpha.81
+
+- Added a searchable Registry Browser to Modpack Developer setup. Browse blocks, items, entities, bosses, biomes, structures, dimensions, advancements, recipes, and tags. Select a result to copy its ID.
+
 ## 0.1.0-alpha.80
 
 - Added `/frontier admin debug` to inspect world progression, saved settings, and the effective settings that activation would use. The command identifies invalid server presets, world setup presets, and datapack settings.

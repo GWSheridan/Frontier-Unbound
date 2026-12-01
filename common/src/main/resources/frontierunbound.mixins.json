@@ -50,7 +50,8 @@
     "client.CreateWorldScreenMixin",
     "client.HudMixin",
     "client.MinecraftMixin",
-    "client.OptionsScreenMixin"
+    "client.OptionsScreenMixin",
+    "client.ReloadableServerResourcesAccessor"
   ],
   "injectors": {"defaultRequire": 1},
   "overwrites": {"requireAnnotations": true}

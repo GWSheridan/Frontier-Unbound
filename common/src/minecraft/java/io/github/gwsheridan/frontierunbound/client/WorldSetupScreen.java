@@ -197,9 +197,11 @@ public final class WorldSetupScreen extends Screen {
                 parent.getUiState().getSettings().dataPackResources().getAdvancements().getAllAdvancements(),
                 datapacks.advancementRewardIds())));
         advancement.active = difficultyEditable();
-        button(Component.translatable("frontierunbound.preview.title"), left, top + 119, panelWidth, () ->
+        button(Component.translatable("frontierunbound.preview.title"), left, top + 119, half, () ->
             minecraft.gui.setScreen(new ProgressionPreviewScreen(this, draft, difficultyName(draft.difficultyChoice()),
                 expansionName(draft.expansionMode()))));
+        button(Component.translatable("frontierunbound.registry_browser.title"), left + panelWidth - half, top + 119, half, () ->
+            minecraft.gui.setScreen(new RegistryBrowserScreen(this, parent.getUiState().getSettings())));
         navigation(Page.CHOOSER, message("review"), () -> openReview(Page.DEVELOPER));
     }
 
