@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.OptionalLong;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -332,6 +333,23 @@ public record FrontierSettings(int version, Difficulty difficulty, BigDecimal cu
     public int width(Milestone milestone) {
         return Math.clamp(milestone.width, startingWidth, maximumWidth);
     }
+
+    public ProgressionPreview previewProgression(long earnedXp) {
+        if (earnedXp < 0) {
+            throw new IllegalArgumentException("Frontier XP must be non-negative");
+        }
+        int current = reachMilestone(0, earnedXp);
+        int previous = current;
+        while (previous >= 0 && requirement(milestones.get(previous)) == earnedXp) {
+            previous--;
+        }
+        return new ProgressionPreview(current + 1, reachStage(current), width(milestones.get(current)),
+            previous < 0 ? OptionalLong.empty() : OptionalLong.of(requirement(milestones.get(previous))),
+            current + 1 == milestones.size() ? OptionalLong.empty() : OptionalLong.of(requirement(milestones.get(current + 1))));
+    }
+
+    public record ProgressionPreview(int milestonesReached, String stage, int milestoneWidth,
+                                     OptionalLong previousThreshold, OptionalLong nextThreshold) {}
 
     int reachMilestone(int current, long earned) {
         while (current + 1 < milestones.size() && earned >= requirement(milestones.get(current + 1))) {

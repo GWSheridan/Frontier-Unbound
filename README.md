@@ -12,6 +12,8 @@ Use Java 25 and install the JAR for your loader in the `mods` directory. Fabric 
 
 When you create a singleplayer world, Frontier Unbound offers a guided Casual Player setup or a Modpack Developer preset screen. Review the difficulty, starting territory, expansion mode, starter kit, and difficulty lock before creating the world.
 
+Open **Progression Preview** in Modpack Developer setup to check which stage, milestone, and Overworld territory your preset unlocks at a given FXP total. [Progression Preview guide](https://github.com/GWSheridan/Frontier-Unbound/wiki/World-setup#preview-progression)
+
 The mod looks for dry ground near the vanilla spawn and starts at Origins. With the default 1 × 1 territory, stand in the starting column and gather the block beneath you to earn the first expansion. The default starter kit supplies basic tools, food, logs and torches. Use `/frontier stats` to see the current stage, territory and next threshold.
 
 Installation, configuration and gameplay guides are available in the [Frontier Unbound Wiki](https://github.com/GWSheridan/Frontier-Unbound/wiki).

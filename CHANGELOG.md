@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-alpha.79
+
+- Added a read-only Progression Preview in Modpack Developer setup. Enter a simulated FXP total or step through the milestone thresholds to check the resulting stage, the next requirement, and the preset's Overworld territory rules.
+
 ## 0.1.0-alpha.78
 
 - Added optional EMI Port Forward integration for Minecraft 26.3 on Fabric, Forge, and NeoForge. Each Frontier Nexus tier has an Information page alongside its existing crafting recipe.

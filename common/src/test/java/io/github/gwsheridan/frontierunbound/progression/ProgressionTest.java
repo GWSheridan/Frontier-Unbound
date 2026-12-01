@@ -26,6 +26,35 @@ class ProgressionTest {
     @TempDir Path directory;
 
     @Test
+    void progressionPreviewMatchesLiveMilestonesWhenRoundedThresholdsCoincide() throws IOException {
+        var settings = defaults().withWorldOptions(Difficulty.CUSTOM, new BigDecimal("0.001"),
+            FrontierSettings.LockMode.UNLOCKED, 4, true).withMilestones(List.of(
+                new FrontierSettings.Milestone(0, 1, "origins", "Origins"),
+                new FrontierSettings.Milestone(2, 3, null, null),
+                new FrontierSettings.Milestone(6, 5, "ridge", "Ridge"),
+                new FrontierSettings.Milestone(1_500, 7, "summit", "Summit")));
+        var preview = settings.previewProgression(0);
+        assertEquals(4, preview.milestoneWidth());
+        assertTrue(preview.previousThreshold().isEmpty());
+        assertEquals(1, preview.nextThreshold().orElseThrow());
+
+        var progress = start(settings);
+        progress.award(null, 1);
+        preview = settings.previewProgression(1);
+        assertEquals(progress.milestone() + 1, preview.milestonesReached());
+        assertEquals(progress.stage().name(), preview.stage());
+        assertEquals(progress.width(), preview.milestoneWidth());
+        assertEquals(0, preview.previousThreshold().orElseThrow());
+        assertEquals(2, preview.nextThreshold().orElseThrow());
+
+        preview = settings.previewProgression(Long.MAX_VALUE);
+        assertEquals("Summit", preview.stage());
+        assertEquals(2, preview.previousThreshold().orElseThrow());
+        assertTrue(preview.nextThreshold().isEmpty());
+        assertThrows(IllegalArgumentException.class, () -> settings.previewProgression(-1));
+    }
+
+    @Test
     void namedDifficultyUsesSavedThresholdsAndWorldLocksWithoutGrantingPresetMastery() throws IOException {
         String id = "frontier_example:trailblazer";
         var definition = ProgressFiles.readDatapackDifficulty(id, new StringReader("""

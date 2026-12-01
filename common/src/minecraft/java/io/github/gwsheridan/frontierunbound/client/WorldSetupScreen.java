@@ -197,6 +197,9 @@ public final class WorldSetupScreen extends Screen {
                 parent.getUiState().getSettings().dataPackResources().getAdvancements().getAllAdvancements(),
                 datapacks.advancementRewardIds())));
         advancement.active = difficultyEditable();
+        button(Component.translatable("frontierunbound.preview.title"), left, top + 119, panelWidth, () ->
+            minecraft.gui.setScreen(new ProgressionPreviewScreen(this, draft, difficultyName(draft.difficultyChoice()),
+                expansionName(draft.expansionMode()))));
         navigation(Page.CHOOSER, message("review"), () -> openReview(Page.DEVELOPER));
     }
 
@@ -397,10 +400,10 @@ public final class WorldSetupScreen extends Screen {
 
     private void drawDeveloper(GuiGraphicsExtractor graphics) {
         drawLines(graphics, message("preset_path"), left, top + 43, panelWidth, SECONDARY, 2, false);
-        drawLines(graphics, presetMessage == null ? message("preset_location") : presetMessage, left, top + 123,
-            panelWidth, presetError ? ERROR : SECONDARY, 3, false);
+        drawLines(graphics, presetMessage == null ? message("preset_location") : presetMessage, left, top + 143,
+            panelWidth, presetError ? ERROR : SECONDARY, 2, false);
         if (!difficultyEditable()) {
-            drawLines(graphics, message("pack_locked"), left, top + 150, panelWidth, ACCENT, 2, false);
+            drawLines(graphics, message("developer_pack_locked"), left, top + 166, panelWidth, ACCENT, 1, false);
         }
     }
 
