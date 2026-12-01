@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-alpha.83
+
+- Added the Progression Editor to Modpack Developer setup. Create and edit named stages and unnamed territory milestones, review difficulty-adjusted FXP thresholds, and save the validated campaign in a world preset.
+
 ## 0.1.0-alpha.82
 
 - Added the FXP Rule Editor to Modpack Developer setup. Add, edit, remove, and reorder preset reward rules, and open the Registry Browser to find IDs.

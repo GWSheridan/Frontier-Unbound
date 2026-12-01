@@ -68,8 +68,8 @@ public final class ProgressFiles {
         try {
             json.beginArray();
             while (json.hasNext()) {
-                if (milestones.size() >= 1000) {
-                    throw new IllegalArgumentException("Expected at most 1000 milestones");
+                if (milestones.size() >= FrontierSettings.MAX_MILESTONES) {
+                    throw new IllegalArgumentException("Expected at most " + FrontierSettings.MAX_MILESTONES + " milestones");
                 }
                 milestones.add(readCampaignMilestone(json));
             }

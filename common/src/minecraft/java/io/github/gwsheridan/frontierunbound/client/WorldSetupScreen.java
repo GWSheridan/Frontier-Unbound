@@ -203,9 +203,16 @@ public final class WorldSetupScreen extends Screen {
                 expansionName(draft.expansionMode()))));
         button(Component.translatable("frontierunbound.registry_browser.title"), left + panelWidth - half, top + 119, half, () ->
             minecraft.gui.setScreen(new RegistryBrowserScreen(this, parent.getUiState().getSettings())));
-        var rewards = button(Component.translatable("frontierunbound.reward_editor.title"), left, top + 143, panelWidth, () ->
+        var rewards = button(Component.translatable("frontierunbound.reward_editor.title"), left, top + 143, half, () ->
             minecraft.gui.setScreen(new RewardRulesScreen(this, draft.rewards(), parent.getUiState().getSettings())));
         rewards.active = difficultyEditable();
+        var progression = button(ProgressionEditorScreen.label("title"), left + panelWidth - half, top + 143, half, () ->
+            minecraft.gui.setScreen(new ProgressionEditorScreen(this, draft, difficultyName(draft.difficultyChoice()))));
+        String campaignSource = datapacks.campaign().source();
+        progression.active = difficultyEditable() && campaignSource == null;
+        if (campaignSource != null) {
+            progression.setTooltip(Tooltip.create(ProgressionEditorScreen.label("datapack", campaignSource)));
+        }
         navigation(Page.CHOOSER, message("review"), () -> openReview(Page.DEVELOPER));
     }
 
@@ -316,6 +323,13 @@ public final class WorldSetupScreen extends Screen {
     void finishRewardRuleEditor(List<RewardRule> rules) {
         setDraft(draft.withRewards(rules));
         presetMessage = message("reward_rules_updated", rules.size());
+        presetError = false;
+        minecraft.gui.setScreen(this);
+    }
+
+    void finishProgressionEditor(FrontierSettings updated) {
+        setDraft(updated);
+        presetMessage = ProgressionEditorScreen.label("applied", updated.milestones().size());
         presetError = false;
         minecraft.gui.setScreen(this);
     }
