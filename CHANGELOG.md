@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-alpha.85
+
+- Added a Border Editor in Modpack Developer setup. Configure Classic widths and animation, Directional allocation, or starting and neighbouring chunk prices, claim limits, and adjacency.
+
 ## 0.1.0-alpha.84
 
 - Added a Difficulty Editor in Modpack Developer setup to create, edit, and select named FXP multipliers in a world preset. Enabled difficulty datapacks supply read-only definitions.

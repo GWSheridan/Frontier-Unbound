@@ -26,6 +26,26 @@ class ProgressionTest {
     @TempDir Path directory;
 
     @Test
+    void territoryPresetEditsPreserveOtherSettingsAndRoundTripBothModes() throws IOException {
+        var original = defaults();
+        var rules = new ChunkRules(4, 7, 3, ChunkRules.Adjacency.EDGE_OR_CORNER);
+        var edited = original.withTerritoryOptions(FrontierSettings.ExpansionMode.CHUNK, 5, 13, 40, rules);
+        var preset = directory.resolve("territory-settings.json");
+        ProgressFiles.writeSettings(preset, edited);
+        var restored = ProgressFiles.readSettings(preset);
+
+        assertEquals(edited, restored);
+        assertEquals(original, restored.withTerritoryOptions(original.expansionMode(), original.startingWidth(),
+            original.maximumWidth(), original.animationTicks(), original.chunkRules()));
+        var directional = restored.withExpansionMode(FrontierSettings.ExpansionMode.DIRECTIONAL);
+        assertEquals(5, directional.startingWidth());
+        assertEquals(13, directional.maximumWidth());
+        assertEquals(40, directional.animationTicks());
+        assertEquals(rules, directional.chunkRules());
+        assertEquals(13, directional.previewProgression(Long.MAX_VALUE).milestoneWidth());
+    }
+
+    @Test
     void rewardPresetEditsPreservePriorityAndOtherSettingsAcrossExport() throws IOException {
         var original = defaults();
         var zero = new FrontierSettings.RewardRule(FrontierSettings.Activity.MINE, "minecraft:stone", "minecraft:overworld", 0);

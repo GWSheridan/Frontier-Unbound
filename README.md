@@ -48,6 +48,8 @@ Set `difficulty` to `PEACEFUL`, `CASUAL`, `NORMAL`, `HARD`, `EXTREME`, `NIGHTMAR
 
 Set `expansionMode` to `CLASSIC`, `DIRECTIONAL`, or `CHUNK` before activation. Classic is the default for older presets. Use `chunkRules` to configure the first and subsequent purchase prices, chunk cap, and adjacency.
 
+Use **Border Editor** to edit these Overworld territory rules in Modpack Developer setup. [Border Editor guide](https://github.com/GWSheridan/Frontier-Unbound/wiki/World-setup#edit-border-rules)
+
 Use `dimensions.enabled` to opt in before activation. Set `dimensions.rules` by dimension ID to choose independent, shared or linked FXP, entry thresholds, expansion widths, and optional reward overrides. The Wiki documents the fields and gives a preset example.
 
 Reward rules match in file order. A selector can be an exact registry ID, `#namespace:tag`, `namespace:*` or `*`. Set an optional `dimension` to scope the rule. The first matching rule supplies the FXP, so a specific zero-value rule can exclude an entry before a broader rule.

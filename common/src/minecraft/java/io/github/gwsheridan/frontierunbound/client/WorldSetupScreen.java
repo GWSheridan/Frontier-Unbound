@@ -213,9 +213,12 @@ public final class WorldSetupScreen extends Screen {
         if (campaignSource != null) {
             progression.setTooltip(Tooltip.create(ProgressionEditorScreen.label("datapack", campaignSource)));
         }
-        var difficulties = button(DifficultyEditorScreen.label("title"), left, top + 154, panelWidth, () ->
+        var difficulties = button(DifficultyEditorScreen.label("title"), left, top + 154, half, () ->
             minecraft.gui.setScreen(new DifficultyEditorScreen(this, draft, datapacks.difficultyPresetIds())));
         difficulties.active = difficultyEditable();
+        var border = button(BorderEditorScreen.label("title"), left + panelWidth - half, top + 154, half, () ->
+            minecraft.gui.setScreen(new BorderEditorScreen(this, draft)));
+        border.active = difficultyEditable();
         navigation(Page.CHOOSER, message("review"), () -> openReview(Page.DEVELOPER));
     }
 
@@ -340,6 +343,13 @@ public final class WorldSetupScreen extends Screen {
     void finishDifficultyEditor(FrontierSettings updated) {
         setDraft(updated);
         presetMessage = DifficultyEditorScreen.label("applied", difficultyName(difficulty));
+        presetError = false;
+        minecraft.gui.setScreen(this);
+    }
+
+    void finishBorderEditor(FrontierSettings updated) {
+        setDraft(updated);
+        presetMessage = BorderEditorScreen.label("applied", expansionName(updated.expansionMode()));
         presetError = false;
         minecraft.gui.setScreen(this);
     }
@@ -503,7 +513,7 @@ public final class WorldSetupScreen extends Screen {
         return message("lock." + value.name().toLowerCase(Locale.ROOT));
     }
 
-    private static Component expansionName(ExpansionMode value) {
+    static Component expansionName(ExpansionMode value) {
         return message("expansion." + value.name().toLowerCase(Locale.ROOT));
     }
 

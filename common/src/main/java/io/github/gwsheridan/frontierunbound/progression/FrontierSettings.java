@@ -23,6 +23,7 @@ public record FrontierSettings(int version, Difficulty difficulty, BigDecimal cu
                                List<CustomWorldChallenge> customChallenges, DifficultyPresets difficultyPresets) {
     public static final int VERSION = 1;
     public static final int VANILLA_WIDTH = 59_999_968;
+    public static final int MAX_ANIMATION_TICKS = 1200;
     public static final int MAX_MILESTONES = 1000;
     public static final int MAX_REWARD_RULES = 10_000;
     private static final Pattern RESOURCE_ID = Pattern.compile("[a-z0-9_.-]+:[a-z0-9_./-]+");
@@ -55,7 +56,7 @@ public record FrontierSettings(int version, Difficulty difficulty, BigDecimal cu
             throw new IllegalArgumentException("Custom multiplier must be between 0.001 and 10000 with at most six decimals");
         }
         if (startingWidth < 1 || maximumWidth < startingWidth || maximumWidth > VANILLA_WIDTH
-            || animationTicks < 0 || animationTicks > 1200) {
+            || animationTicks < 0 || animationTicks > MAX_ANIMATION_TICKS) {
             throw new IllegalArgumentException("Invalid border widths or animation duration");
         }
         milestones = validatedMilestones(milestones);
@@ -234,8 +235,13 @@ public record FrontierSettings(int version, Difficulty difficulty, BigDecimal cu
     }
 
     public FrontierSettings withExpansionMode(ExpansionMode mode) {
+        return withTerritoryOptions(mode, startingWidth, maximumWidth, animationTicks, chunkRules);
+    }
+
+    public FrontierSettings withTerritoryOptions(ExpansionMode mode, int startingWidth, int maximumWidth,
+                                                 int animationTicks, ChunkRules chunkRules) {
         return new FrontierSettings(version, difficulty, customMultiplier, difficultyLock, startingWidth,
-            maximumWidth, animationTicks, starterKit, milestones, rewards, Objects.requireNonNull(mode), chunkRules,
+            maximumWidth, animationTicks, starterKit, milestones, rewards, Objects.requireNonNull(mode), Objects.requireNonNull(chunkRules),
             dimensions, surveyUpgrade, upgrades, furnaceRewards, advancementRewards, worldChallenges, siege, prestige,
             customChallenges, difficultyPresets);
     }
