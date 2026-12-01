@@ -10,8 +10,9 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
-import io.github.gwsheridan.frontierunbound.progression.Difficulty;
 import io.github.gwsheridan.frontierunbound.progression.ChunkCell;
+import io.github.gwsheridan.frontierunbound.progression.Difficulty;
+import io.github.gwsheridan.frontierunbound.progression.FrontierSettings;
 import io.github.gwsheridan.frontierunbound.progression.TerritoryBounds;
 import java.io.IOException;
 import java.util.Arrays;
@@ -87,6 +88,7 @@ public final class FrontierCommands {
                     .executes(context -> say(context.getSource(), "Activation restricts Overworld access. Review the starting width and gather online players at world spawn before running /frontier admin activate confirm."))
                     .then(literal("confirm").executes(context -> activate(context.getSource()))))
                 .then(literal("validate").executes(context -> validate(context.getSource())))
+                .then(literal("debug").executes(context -> debug(context.getSource())))
                 .then(literal("rewards").executes(context ->
                     say(context.getSource(), session(context.getSource()).datapackBlockRewardStatus())))
                 .then(literal("backup").executes(context -> backup(context.getSource())))
@@ -264,7 +266,7 @@ public final class FrontierCommands {
             say(source, "/frontier hybrid enable confirm, disable");
         }
         if (source.permissions().hasPermission(Permissions.COMMANDS_ADMIN)) {
-            say(source, "/frontier admin activate, validate, rewards, backup, export, addxp, difficulty");
+            say(source, "/frontier admin activate, validate, debug, rewards, backup, export, addxp, difficulty");
         }
         return 1;
     }
@@ -312,6 +314,34 @@ public final class FrontierCommands {
         } catch (IOException e) {
             throw ERROR.create(e.getCause() == null ? e.getMessage() : e.getCause().getMessage());
         }
+    }
+
+    private static int debug(CommandSourceStack source) throws CommandSyntaxException {
+        var frontier = session(source);
+        var progress = frontier.progress();
+        var report = new StringBuilder("Frontier diagnostics\n");
+        if (progress != null) {
+            report.append("World progression · Active\nSaved settings · ").append(debugSettings(progress.settings()));
+            if (frontier.saveFailed()) {
+                report.append("\nLatest progression write failed. See the server log.");
+            }
+        } else if (frontier.loadError() != null) {
+            report.append("World progression · Unreadable save\n").append(frontier.loadError());
+        } else {
+            report.append("World progression · Inactive");
+        }
+        try {
+            var settings = frontier.readActivationSettings();
+            report.append("\nActivation settings · Valid\nEffective preset · ").append(debugSettings(settings));
+        } catch (IOException e) {
+            report.append("\nActivation settings · Invalid\n").append(e.getMessage());
+        }
+        return say(source, report.toString());
+    }
+
+    private static String debugSettings(FrontierSettings settings) {
+        return "%s difficulty · %s expansion · %s lock".formatted(
+            settings.difficultyChoice(), settings.expansionMode(), settings.difficultyLock());
     }
 
     private static int backup(CommandSourceStack source) throws CommandSyntaxException {

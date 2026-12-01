@@ -232,6 +232,10 @@ public final class FrontierServer {
         return loadError;
     }
 
+    boolean saveFailed() {
+        return saveFailed;
+    }
+
     public void activate(boolean confirmed) throws IOException {
         if (loadError != null) {
             throw new IllegalStateException(loadError);
@@ -289,11 +293,26 @@ public final class FrontierServer {
         return dataDirectory.resolve(MOD_ID).resolve("world-setup.json");
     }
 
-    private FrontierSettings readActivationSettings() throws IOException {
-        FrontierSettings base = readSettings();
+    FrontierSettings readActivationSettings() throws IOException {
+        FrontierSettings settings;
+        try {
+            settings = readSettings();
+        } catch (IOException e) {
+            throw new IOException("Server preset · " + e.getMessage(), e);
+        }
         Path setup = worldSetupFile(server.getWorldPath(LevelResource.DATA));
-        var settings = Files.notExists(setup) ? base : base.applyWorldSetup(ProgressFiles.readSettings(setup));
-        return FrontierDatapackSettings.load(server.getResourceManager()).apply(settings, server);
+        if (!Files.notExists(setup)) {
+            try {
+                settings = settings.applyWorldSetup(ProgressFiles.readSettings(setup));
+            } catch (IOException e) {
+                throw new IOException("World setup preset · " + e.getMessage(), e);
+            }
+        }
+        try {
+            return FrontierDatapackSettings.load(server.getResourceManager()).apply(settings, server);
+        } catch (IOException e) {
+            throw new IOException("Datapack settings · " + e.getMessage(), e);
+        }
     }
 
     public Path writePreset() throws IOException {

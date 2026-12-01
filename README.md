@@ -36,6 +36,8 @@ Existing worlds require opt-in. `/frontier admin activate` explains the territor
 
 Copy the [bundled settings](common/src/main/resources/data/frontierunbound/default-settings.json) to `config/frontierunbound.json` before creating or activating a world. `/frontier admin validate` checks the file. On activation, the server saves a snapshot of those settings with world progression under `data/frontierunbound/progression.json` in the world directory.
 
+Use `/frontier admin debug` to check the settings saved with the current world and the effective settings available for activation. [Frontier diagnostics guide](https://github.com/GWSheridan/Frontier-Unbound/wiki/Commands-and-backups#frontier-diagnostics)
+
 Set `difficulty` to `PEACEFUL`, `CASUAL`, `NORMAL`, `HARD`, `EXTREME`, `NIGHTMARE`, `LEGENDARY` or `CUSTOM`. Custom uses `customMultiplier`. The difficulty lock accepts `UNLOCKED`, `SOFT`, or `PERMANENT`. Review the preset before activating a permanent lock. A soft lock requires `/frontier admin difficulty <preset> confirm`. Difficulty changes preserve the highest unlocked milestone.
 
 Set `expansionMode` to `CLASSIC`, `DIRECTIONAL`, or `CHUNK` before activation. Classic is the default for older presets. Use `chunkRules` to configure the first and subsequent purchase prices, chunk cap, and adjacency.

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-alpha.80
+
+- Added `/frontier admin debug` to inspect world progression, saved settings, and the effective settings that activation would use. The command identifies invalid server presets, world setup presets, and datapack settings.
+
 ## 0.1.0-alpha.79
 
 - Added a read-only Progression Preview in Modpack Developer setup. Enter a simulated FXP total or step through the milestone thresholds to check the resulting stage, the next requirement, and the preset's Overworld territory rules.
