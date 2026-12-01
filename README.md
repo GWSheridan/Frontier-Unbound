@@ -36,6 +36,8 @@ In a Chunk Unlocks world, open **Chunk Map** from the Dashboard. Buy the full st
 
 Enable **Dimension progression** during world setup to apply separate territory and travel rules outside the Overworld. Open **Dimensions** in the Dashboard to check entry requirements and the next expansion. Bundled rules give the Nether and the End independent Frontier XP. If a return portal cannot find a safe landing, Frontier searches near the Overworld starting territory.
 
+Use **Dimension Editor** in Modpack Developer setup to configure entry gates, FXP modes, and territory steps before creating a world. [Dimension Editor guide](https://github.com/GWSheridan/Frontier-Unbound/wiki/World-setup#edit-dimension-rules)
+
 Existing worlds require opt-in. `/frontier admin activate` explains the territory change. An administrator can then run `/frontier admin activate confirm` once the starting location and width are suitable. Activation can put existing builds outside the accessible territory.
 
 ## Configuration

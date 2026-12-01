@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-alpha.86
+
+- Added the Dimension Editor in Modpack Developer setup. Configure entry gates, FXP modes, multipliers, and territory steps for registered dimensions. Inspect enabled datapack rules and locked presets in read-only mode.
+
 ## 0.1.0-alpha.85
 
 - Added a Border Editor in Modpack Developer setup. Configure Classic widths and animation, Directional allocation, or starting and neighbouring chunk prices, claim limits, and adjacency.

@@ -61,6 +61,10 @@ public final class FrontierDatapackSettings {
         return dimensions.rules().size();
     }
 
+    public Set<String> dimensionRuleIds() {
+        return dimensions.rules().keySet();
+    }
+
     public Set<String> advancementRewardIds() {
         return advancementRewards.rewards().keySet();
     }

@@ -3,6 +3,7 @@ package io.github.gwsheridan.frontierunbound.client;
 import io.github.gwsheridan.frontierunbound.FrontierDatapackSettings;
 import io.github.gwsheridan.frontierunbound.FrontierServer;
 import io.github.gwsheridan.frontierunbound.progression.Difficulty;
+import io.github.gwsheridan.frontierunbound.progression.DimensionRules;
 import io.github.gwsheridan.frontierunbound.progression.FrontierSettings;
 import io.github.gwsheridan.frontierunbound.progression.FrontierSettings.ExpansionMode;
 import io.github.gwsheridan.frontierunbound.progression.FrontierSettings.LockMode;
@@ -88,7 +89,7 @@ public final class WorldSetupScreen extends Screen {
     protected void init() {
         panelWidth = Math.min(360, width - 16);
         left = (width - panelWidth) / 2;
-        top = page == Page.DEVELOPER ? Math.max(6, (height - 240) / 2) : Math.max(12, (height - 210) / 2);
+        top = page == Page.DEVELOPER ? Math.max(4, (height - 240) / 2) : Math.max(12, (height - 210) / 2);
         if (packSettings == null) {
             button(CommonComponents.GUI_BACK, left, top + 176, panelWidth, this::onClose);
             return;
@@ -182,8 +183,8 @@ public final class WorldSetupScreen extends Screen {
 
     private void developerOptions() {
         int importWidth = 76;
-        field("preset_path", left, top + 56, panelWidth - importWidth - 5, presetPath, 1024, value -> presetPath = value);
-        button(message("import"), left + panelWidth - importWidth, top + 56, importWidth, () -> {
+        field("preset_path", left, top + 47, panelWidth - importWidth - 5, presetPath, 1024, value -> presetPath = value);
+        button(message("import"), left + panelWidth - importWidth, top + 47, importWidth, () -> {
             try {
                 importPreset(Path.of(presetPath.strip()));
             } catch (IllegalArgumentException e) {
@@ -192,33 +193,36 @@ public final class WorldSetupScreen extends Screen {
             }
         });
         int half = (panelWidth - 5) / 2;
-        button(message("export"), left, top + 82, half, this::exportPreset);
-        var advancement = button(message("advancement_rewards"), left + panelWidth - half, top + 82, half, () ->
+        button(message("export"), left, top + 70, half, this::exportPreset);
+        var advancement = button(message("advancement_rewards"), left + panelWidth - half, top + 70, half, () ->
             minecraft.gui.setScreen(new AdvancementRewardScreen(this, draft,
                 parent.getUiState().getSettings().dataPackResources().getAdvancements().getAllAdvancements(),
                 datapacks.advancementRewardIds())));
         advancement.active = difficultyEditable();
-        button(Component.translatable("frontierunbound.preview.title"), left, top + 106, half, () ->
+        button(Component.translatable("frontierunbound.preview.title"), left, top + 92, half, () ->
             minecraft.gui.setScreen(new ProgressionPreviewScreen(this, draft, difficultyName(draft.difficultyChoice()),
                 expansionName(draft.expansionMode()))));
-        button(Component.translatable("frontierunbound.registry_browser.title"), left + panelWidth - half, top + 106, half, () ->
+        button(Component.translatable("frontierunbound.registry_browser.title"), left + panelWidth - half, top + 92, half, () ->
             minecraft.gui.setScreen(new RegistryBrowserScreen(this, parent.getUiState().getSettings())));
-        var rewards = button(Component.translatable("frontierunbound.reward_editor.title"), left, top + 130, half, () ->
+        var rewards = button(Component.translatable("frontierunbound.reward_editor.title"), left, top + 114, half, () ->
             minecraft.gui.setScreen(new RewardRulesScreen(this, draft.rewards(), parent.getUiState().getSettings())));
         rewards.active = difficultyEditable();
-        var progression = button(ProgressionEditorScreen.label("title"), left + panelWidth - half, top + 130, half, () ->
+        var progression = button(ProgressionEditorScreen.label("title"), left + panelWidth - half, top + 114, half, () ->
             minecraft.gui.setScreen(new ProgressionEditorScreen(this, draft, difficultyName(draft.difficultyChoice()))));
         String campaignSource = datapacks.campaign().source();
         progression.active = difficultyEditable() && campaignSource == null;
         if (campaignSource != null) {
             progression.setTooltip(Tooltip.create(ProgressionEditorScreen.label("datapack", campaignSource)));
         }
-        var difficulties = button(DifficultyEditorScreen.label("title"), left, top + 154, half, () ->
+        var difficulties = button(DifficultyEditorScreen.label("title"), left, top + 136, half, () ->
             minecraft.gui.setScreen(new DifficultyEditorScreen(this, draft, datapacks.difficultyPresetIds())));
         difficulties.active = difficultyEditable();
-        var border = button(BorderEditorScreen.label("title"), left + panelWidth - half, top + 154, half, () ->
+        var border = button(BorderEditorScreen.label("title"), left + panelWidth - half, top + 136, half, () ->
             minecraft.gui.setScreen(new BorderEditorScreen(this, draft)));
         border.active = difficultyEditable();
+        button(DimensionEditorScreen.label("title"), left, top + 158, half, () ->
+            minecraft.gui.setScreen(new DimensionEditorScreen(this, draft.dimensions(), datapacks.dimensionRuleIds(),
+                parent.getUiState().getSettings(), difficultyEditable())));
         navigation(Page.CHOOSER, message("review"), () -> openReview(Page.DEVELOPER));
     }
 
@@ -233,7 +237,7 @@ public final class WorldSetupScreen extends Screen {
 
     private void navigation(Page back, Component label, Runnable action) {
         int half = (panelWidth - 8) / 2;
-        int y = top + (page == Page.DEVELOPER ? 213 : 176);
+        int y = top + (page == Page.DEVELOPER ? 216 : 176);
         button(CommonComponents.GUI_BACK, left, y, half, () -> show(back));
         advance = button(label, left + panelWidth - half, y, half, action);
     }
@@ -354,6 +358,15 @@ public final class WorldSetupScreen extends Screen {
         minecraft.gui.setScreen(this);
     }
 
+    void finishDimensionEditor(DimensionRules dimensions) {
+        if (difficultyEditable()) {
+            setDraft(draft.withDimensions(dimensions));
+            presetMessage = DimensionEditorScreen.label("applied");
+            presetError = false;
+        }
+        minecraft.gui.setScreen(this);
+    }
+
     private void exportPreset() {
         Path file = PRESET_DIRECTORY.resolve("frontier-" + UUID.randomUUID() + ".json");
         try {
@@ -448,10 +461,10 @@ public final class WorldSetupScreen extends Screen {
 
     private void drawDeveloper(GuiGraphicsExtractor graphics) {
         drawLines(graphics, message("preset_path"), left, top + 34, panelWidth, SECONDARY, 2, false);
-        drawLines(graphics, presetMessage == null ? message("preset_location") : presetMessage, left, top + 178,
+        drawLines(graphics, presetMessage == null ? message("preset_location") : presetMessage, left, top + 182,
             panelWidth, presetError ? ERROR : SECONDARY, 2, false);
         if (!difficultyEditable()) {
-            drawLines(graphics, message("developer_pack_locked"), left, top + 200, panelWidth, ACCENT, 1, false);
+            drawLines(graphics, message("developer_pack_locked"), left, top + 204, panelWidth, ACCENT, 1, false);
         }
     }
 

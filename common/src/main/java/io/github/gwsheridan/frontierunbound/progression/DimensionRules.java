@@ -12,6 +12,7 @@ public record DimensionRules(boolean enabled, Map<String, Rule> rules) {
     public static final String END = "minecraft:the_end";
     public static final int END_ARENA_WIDTH = 256;
     public static final int MAX_DIMENSIONS = 1024;
+    public static final int MAX_STEPS = 1000;
 
     private static final Map<String, Rule> DEFAULTS = Map.of(
         NETHER, new Rule(Mode.INDEPENDENT, 120, BigDecimal.ONE,
@@ -76,7 +77,7 @@ public record DimensionRules(boolean enabled, Map<String, Rule> rules) {
             }
             steps = List.copyOf(steps);
             rewards = rewards == null ? List.of() : List.copyOf(rewards);
-            if (steps.isEmpty() || steps.size() > 1000 || rewards.size() > 10000
+            if (steps.isEmpty() || steps.size() > MAX_STEPS || rewards.size() > 10000
                 || steps.getFirst().xp() != 0 || steps.getFirst().overworldXp() != 0) {
                 throw new IllegalArgumentException("Dimension steps must begin at zero FXP.");
             }
