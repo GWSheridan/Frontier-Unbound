@@ -16,6 +16,8 @@ Open **Progression Preview** in Modpack Developer setup to check which stage, mi
 
 Use **Progression Editor** to change milestone thresholds, territory widths, and stage names before creating a world. [Progression Editor guide](https://github.com/GWSheridan/Frontier-Unbound/wiki/World-setup#edit-progression-milestones)
 
+Use **Difficulty Editor** to create named FXP multipliers, select a difficulty for the world, and export it with the preset. [Difficulty Editor guide](https://github.com/GWSheridan/Frontier-Unbound/wiki/World-setup#edit-difficulty-presets)
+
 Open **Registry Browser** in Modpack Developer setup to find and copy Minecraft, mod, and datapack IDs for your preset. [Registry Browser guide](https://github.com/GWSheridan/Frontier-Unbound/wiki/World-setup#browse-registries)
 
 The mod looks for dry ground near the vanilla spawn and starts at Origins. With the default 1 × 1 territory, stand in the starting column and gather the block beneath you to earn the first expansion. The default starter kit supplies basic tools, food, logs and torches. Use `/frontier stats` to see the current stage, territory and next threshold.

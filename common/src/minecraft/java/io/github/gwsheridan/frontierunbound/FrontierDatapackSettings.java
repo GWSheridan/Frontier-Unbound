@@ -69,6 +69,10 @@ public final class FrontierDatapackSettings {
         return difficulties.definitions().size();
     }
 
+    public Set<String> difficultyPresetIds() {
+        return difficulties.definitions().keySet();
+    }
+
     public FrontierSettings apply(FrontierSettings settings, MinecraftServer server) throws IOException {
         return apply(settings, id -> server.levelKeys().contains(ResourceKey.create(Registries.DIMENSION, id)),
             server.getAdvancements());
