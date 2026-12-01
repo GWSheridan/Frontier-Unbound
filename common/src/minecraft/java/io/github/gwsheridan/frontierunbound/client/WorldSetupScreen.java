@@ -6,6 +6,7 @@ import io.github.gwsheridan.frontierunbound.progression.Difficulty;
 import io.github.gwsheridan.frontierunbound.progression.FrontierSettings;
 import io.github.gwsheridan.frontierunbound.progression.FrontierSettings.ExpansionMode;
 import io.github.gwsheridan.frontierunbound.progression.FrontierSettings.LockMode;
+import io.github.gwsheridan.frontierunbound.progression.FrontierSettings.RewardRule;
 import io.github.gwsheridan.frontierunbound.progression.ProgressFiles;
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -87,7 +88,7 @@ public final class WorldSetupScreen extends Screen {
     protected void init() {
         panelWidth = Math.min(360, width - 16);
         left = (width - panelWidth) / 2;
-        top = Math.max(12, (height - 210) / 2);
+        top = page == Page.DEVELOPER ? Math.max(8, (height - 232) / 2) : Math.max(12, (height - 210) / 2);
         if (packSettings == null) {
             button(CommonComponents.GUI_BACK, left, top + 176, panelWidth, this::onClose);
             return;
@@ -202,6 +203,9 @@ public final class WorldSetupScreen extends Screen {
                 expansionName(draft.expansionMode()))));
         button(Component.translatable("frontierunbound.registry_browser.title"), left + panelWidth - half, top + 119, half, () ->
             minecraft.gui.setScreen(new RegistryBrowserScreen(this, parent.getUiState().getSettings())));
+        var rewards = button(Component.translatable("frontierunbound.reward_editor.title"), left, top + 143, panelWidth, () ->
+            minecraft.gui.setScreen(new RewardRulesScreen(this, draft.rewards(), parent.getUiState().getSettings())));
+        rewards.active = difficultyEditable();
         navigation(Page.CHOOSER, message("review"), () -> openReview(Page.DEVELOPER));
     }
 
@@ -216,8 +220,9 @@ public final class WorldSetupScreen extends Screen {
 
     private void navigation(Page back, Component label, Runnable action) {
         int half = (panelWidth - 8) / 2;
-        button(CommonComponents.GUI_BACK, left, top + 176, half, () -> show(back));
-        advance = button(label, left + panelWidth - half, top + 176, half, action);
+        int y = top + (page == Page.DEVELOPER ? 202 : 176);
+        button(CommonComponents.GUI_BACK, left, y, half, () -> show(back));
+        advance = button(label, left + panelWidth - half, y, half, action);
     }
 
     private Button button(Component label, int x, int y, int size, Runnable action) {
@@ -305,6 +310,13 @@ public final class WorldSetupScreen extends Screen {
         if (export) {
             exportPreset();
         }
+        minecraft.gui.setScreen(this);
+    }
+
+    void finishRewardRuleEditor(List<RewardRule> rules) {
+        setDraft(draft.withRewards(rules));
+        presetMessage = message("reward_rules_updated", rules.size());
+        presetError = false;
         minecraft.gui.setScreen(this);
     }
 
@@ -402,10 +414,10 @@ public final class WorldSetupScreen extends Screen {
 
     private void drawDeveloper(GuiGraphicsExtractor graphics) {
         drawLines(graphics, message("preset_path"), left, top + 43, panelWidth, SECONDARY, 2, false);
-        drawLines(graphics, presetMessage == null ? message("preset_location") : presetMessage, left, top + 143,
+        drawLines(graphics, presetMessage == null ? message("preset_location") : presetMessage, left, top + 166,
             panelWidth, presetError ? ERROR : SECONDARY, 2, false);
         if (!difficultyEditable()) {
-            drawLines(graphics, message("developer_pack_locked"), left, top + 166, panelWidth, ACCENT, 1, false);
+            drawLines(graphics, message("developer_pack_locked"), left, top + 189, panelWidth, ACCENT, 1, false);
         }
     }
 

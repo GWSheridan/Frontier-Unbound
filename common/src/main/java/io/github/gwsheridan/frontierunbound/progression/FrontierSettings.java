@@ -23,6 +23,7 @@ public record FrontierSettings(int version, Difficulty difficulty, BigDecimal cu
                                List<CustomWorldChallenge> customChallenges, DifficultyPresets difficultyPresets) {
     public static final int VERSION = 1;
     public static final int VANILLA_WIDTH = 59_999_968;
+    public static final int MAX_REWARD_RULES = 10_000;
     private static final Pattern RESOURCE_ID = Pattern.compile("[a-z0-9_.-]+:[a-z0-9_./-]+");
     private static final Pattern STAGE_ID = Pattern.compile("[a-z0-9_]+");
     private static final BigDecimal MIN_CUSTOM_MULTIPLIER = new BigDecimal("0.001");
@@ -58,8 +59,8 @@ public record FrontierSettings(int version, Difficulty difficulty, BigDecimal cu
         }
         milestones = validatedMilestones(milestones);
         rewards = List.copyOf(Objects.requireNonNull(rewards, "rewards"));
-        if (rewards.size() > 10000) {
-            throw new IllegalArgumentException("Expected at most 10000 reward rules");
+        if (rewards.size() > MAX_REWARD_RULES) {
+            throw new IllegalArgumentException("Expected at most " + MAX_REWARD_RULES + " reward rules");
         }
     }
 
@@ -248,6 +249,12 @@ public record FrontierSettings(int version, Difficulty difficulty, BigDecimal cu
         return new FrontierSettings(version, difficulty, customMultiplier, difficultyLock, startingWidth,
             maximumWidth, animationTicks, starterKit, milestones, rewards, expansionMode, chunkRules,
             dimensions, surveyUpgrade, upgrades, furnaceRewards, value, worldChallenges, siege, prestige, customChallenges, difficultyPresets);
+    }
+
+    public FrontierSettings withRewards(List<RewardRule> value) {
+        return new FrontierSettings(version, difficulty, customMultiplier, difficultyLock, startingWidth,
+            maximumWidth, animationTicks, starterKit, milestones, value, expansionMode, chunkRules, dimensions,
+            surveyUpgrade, upgrades, furnaceRewards, advancementRewards, worldChallenges, siege, prestige, customChallenges, difficultyPresets);
     }
 
     FrontierSettings withUpgrades(List<UpgradeDefinition> value) {

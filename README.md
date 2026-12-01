@@ -48,6 +48,8 @@ Use `dimensions.enabled` to opt in before activation. Set `dimensions.rules` by 
 
 Reward rules match in file order. A selector can be an exact registry ID, `#namespace:tag`, `namespace:*` or `*`. Set an optional `dimension` to scope the rule. The first matching rule supplies the FXP, so a specific zero-value rule can exclude an entry before a broader rule.
 
+Use **FXP Rule Editor** in Modpack Developer setup to edit these rules and their priority in a world preset. [FXP Rule Editor guide](https://github.com/GWSheridan/Frontier-Unbound/wiki/World-setup#edit-fxp-rules)
+
 Datapacks can set base mining FXP for exact block IDs. Install the [example block reward pack](examples/datapacks/frontier-block-rewards), use `/reload`, then check `/frontier admin rewards`. [Block reward datapacks guide](https://github.com/GWSheridan/Frontier-Unbound/wiki/Block-reward-datapacks)
 
 Datapacks can define the stages and expansion milestones saved when a world activates Frontier. Enable the [example campaign](examples/datapacks/frontier-campaign) during world creation or before activating an existing world. [Campaign datapacks guide](https://github.com/GWSheridan/Frontier-Unbound/wiki/Campaign-datapacks)

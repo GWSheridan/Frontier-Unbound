@@ -26,6 +26,24 @@ class ProgressionTest {
     @TempDir Path directory;
 
     @Test
+    void rewardPresetEditsPreservePriorityAndOtherSettingsAcrossExport() throws IOException {
+        var original = defaults();
+        var zero = new FrontierSettings.RewardRule(FrontierSettings.Activity.MINE, "minecraft:stone", "minecraft:overworld", 0);
+        var general = new FrontierSettings.RewardRule(FrontierSettings.Activity.MINE, "minecraft:*", null, 7);
+        var edited = original.withRewards(List.of(zero, general));
+        var export = directory.resolve("reward-rules.json");
+        ProgressFiles.writeSettings(export, edited);
+        var restored = ProgressFiles.readSettings(export);
+
+        assertEquals(List.of(zero, general), restored.rewards());
+        assertEquals(original, restored.withRewards(original.rewards()));
+        assertEquals(0, restored.reward(FrontierSettings.Activity.MINE, "minecraft:stone", "minecraft:overworld", tag -> false));
+        assertEquals(7, restored.reward(FrontierSettings.Activity.MINE, "minecraft:stone", "minecraft:the_nether", tag -> false));
+        assertEquals(7, restored.withRewards(List.of(general, zero))
+            .reward(FrontierSettings.Activity.MINE, "minecraft:stone", "minecraft:overworld", tag -> false));
+    }
+
+    @Test
     void progressionPreviewMatchesLiveMilestonesWhenRoundedThresholdsCoincide() throws IOException {
         var settings = defaults().withWorldOptions(Difficulty.CUSTOM, new BigDecimal("0.001"),
             FrontierSettings.LockMode.UNLOCKED, 4, true).withMilestones(List.of(

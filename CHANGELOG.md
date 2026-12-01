@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-alpha.82
+
+- Added the FXP Rule Editor to Modpack Developer setup. Add, edit, remove, and reorder preset reward rules, and open the Registry Browser to find IDs.
+
 ## 0.1.0-alpha.81
 
 - Added a searchable Registry Browser to Modpack Developer setup. Browse blocks, items, entities, bosses, biomes, structures, dimensions, advancements, recipes, and tags. Select a result to copy its ID.
